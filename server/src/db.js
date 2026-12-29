@@ -63,7 +63,7 @@ const STARTER_PACKS = [
     name: 'Mikaz Opti v2.4',
     version: 'v2.4',
     category: 'pack-opti',
-    description: 'Pack optimisé ultra fluide avec ciel personnalisé, routes propres et preset ReShade lumineux.',
+    description: 'Pack optimisé ultra fluide avec ciel personnalisé, data optimisé et preset .ini lumineux.',
     sizeLabel: '1.24 Go',
     accentColor: '#e53935',
     hasMods: true,
@@ -76,21 +76,21 @@ const STARTER_PACKS = [
     name: 'Mikaz Neige Winter',
     version: 'v1.8',
     category: 'pack-neige',
-    description: 'Ambiance neige & fêtes avec shaders doux sans perte de FPS.',
+    description: 'Ambiance neige & fêtes avec shaders doux et preset ReShade .ini sans perte de FPS.',
     sizeLabel: '2.10 Go',
     accentColor: '#c62828',
     hasMods: true,
-    hasData: false,
+    hasData: true,
     hasReshade: true,
     downloads: 89,
   },
   {
     id: 'pack-fps-boost',
-    name: 'Blood FX Crimson',
+    name: 'Routes & Ciel Propre',
     version: 'v3.0',
-    category: 'blood-fx',
-    description: 'Effets Blood FX nets et légers installés directement dans le dossier mods/effects.',
-    sizeLabel: '48 Mo',
+    category: 'mods',
+    description: 'Pack de mods propre installé directement dans le dossier FiveM.app\\mods.',
+    sizeLabel: '480 Mo',
     accentColor: '#f59e0b',
     hasMods: true,
     hasData: false,
@@ -148,14 +148,12 @@ async function initDb() {
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_reshade BOOLEAN NOT NULL DEFAULT FALSE;
     `);
 
-    // Backfill new content columns from legacy flags if needed
+    // Migrate deprecated categories (PvP, Roleplay, FPS, blood-fx, hud, mods-realiste) to the 6 clean categories
     await pool.query(`
-      UPDATE packs
-      SET has_mods = COALESCE(has_mods, delete_current_mods),
-          has_data = COALESCE(has_data, replace_data),
-          has_reshade = COALESCE(has_reshade, install_reshade)
-      WHERE has_mods = FALSE AND has_data = FALSE AND has_reshade = FALSE
-        AND (delete_current_mods = TRUE OR replace_data = TRUE OR install_reshade = TRUE);
+      UPDATE packs SET category = 'pack-opti'
+      WHERE category IN ('PvP', 'Roleplay', 'FPS', 'Graphique', '');
+      UPDATE packs SET category = 'mods'
+      WHERE category IN ('mods-realiste', 'blood-fx', 'hud');
     `);
 
     const existingAdmin = await pool.query(

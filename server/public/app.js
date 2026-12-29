@@ -5,13 +5,12 @@ const CATEGORY_LABELS = {
   'pack-neige': 'Pack Neige',
   'pack-gf': 'Pack GF',
   'mods': 'Mods',
-  'mods-realiste': 'Mods Réaliste',
-  'blood-fx': 'Blood FX',
-  'hud': 'HUD',
 };
 
+const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'mods'];
+
 function categoryLabel(cat) {
-  return CATEGORY_LABELS[cat] || cat || 'Pack Opti';
+  return CATEGORY_LABELS[cat] || 'Pack Opti';
 }
 
 const state = {
@@ -21,7 +20,7 @@ const state = {
   selectedFile: null,
   selectedPreviewImage: null,
   publicPacks: [],
-  activeCategory: 'ALL',
+  activeCategory: 'pack-opti',
 };
 
 const el = (id) => document.getElementById(id);
@@ -131,14 +130,24 @@ function openPackPreview(pack) {
   el('packPreviewModal').classList.remove('hidden');
 }
 
+function updateCategoryCounts() {
+  document.querySelectorAll('#categoryFilters .filter-pill').forEach((pill) => {
+    const cat = pill.getAttribute('data-cat');
+    const count = state.publicPacks.filter((p) => (p.category || 'pack-opti') === cat).length;
+    pill.textContent = count > 0 ? `${categoryLabel(cat)} (${count})` : categoryLabel(cat);
+    pill.classList.toggle('active', cat === state.activeCategory);
+  });
+}
+
 function renderCatalogue() {
+  updateCategoryCounts();
   const grid = el('catalogueGrid');
-  const filtered = state.activeCategory === 'ALL'
-    ? state.publicPacks
-    : state.publicPacks.filter((p) => (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase());
+  const filtered = state.publicPacks.filter(
+    (p) => (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase()
+  );
 
   if (filtered.length === 0) {
-    grid.innerHTML = '<div class="cat-card">Aucun pack dans cette catégorie pour le moment.</div>';
+    grid.innerHTML = `<div class="cat-card" style="grid-column:1/-1;text-align:center;padding:34px;color:var(--muted);">Aucun contenu publié dans <strong>${escapeHtml(categoryLabel(state.activeCategory))}</strong> pour le moment.</div>`;
     return;
   }
 
@@ -153,9 +162,9 @@ function renderCatalogue() {
         <h3>${escapeHtml(p.name)}</h3>
         <p class="cat-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.')}</p>
         <div class="cat-contents">
-          <span class="content-chip ${p.hasMods ? 'present' : ''}">${p.hasMods ? '✓ Mods inclus' : 'Sans Mods'}</span>
-          <span class="content-chip ${p.hasData ? 'present' : ''}">${p.hasData ? '✓ Data inclus' : 'Sans Data'}</span>
-          <span class="content-chip ${p.hasReshade ? 'present' : ''}">${p.hasReshade ? '✓ ReShade inclus' : 'Sans ReShade'}</span>
+          <span class="content-chip ${p.hasMods ? 'present' : ''}">${p.hasMods ? '✓ Mods' : 'Sans Mods'}</span>
+          <span class="content-chip ${p.hasData ? 'present' : ''}">${p.hasData ? '✓ Data' : 'Sans Data'}</span>
+          <span class="content-chip ${p.hasReshade ? 'present' : ''}">${p.hasReshade ? '✓ .ini ReShade' : 'Sans .ini'}</span>
         </div>
         <div class="cat-actions-row">
           <button type="button" class="btn btn-ghost btn-sm" data-view-id="${escapeHtml(p.id)}">Voir le pack</button>
@@ -181,12 +190,13 @@ async function loadPublicPacks() {
   try {
     const { packs } = await apiFetch('/api/packs/public');
     state.publicPacks = packs;
-    el('previewPackCount').textContent = `${packs.length} pack${packs.length > 1 ? 's' : ''}`;
+    const onlyPacks = packs.filter((p) => p.category !== 'mods');
+    el('previewPackCount').textContent = `${packs.length} élément${packs.length > 1 ? 's' : ''}`;
     const list = el('publicPacksList');
-    if (packs.length === 0) {
+    if (onlyPacks.length === 0) {
       list.innerHTML = '<div class="preview-pack-row"><div>Aucun pack publié.</div></div>';
     } else {
-      list.innerHTML = packs.slice(0, 3).map((p) => `
+      list.innerHTML = onlyPacks.slice(0, 3).map((p) => `
         <div class="preview-pack-row">
           <div>
             <div class="preview-pack-name">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:11px;">${escapeHtml(p.version)}</span></div>
@@ -195,6 +205,11 @@ async function loadPublicPacks() {
           <span class="preview-install-tag">Dézipper &amp; Appliquer</span>
         </div>
       `).join('');
+    }
+    // If active category has 0 items, auto-select first non-empty category
+    if (!packs.some((p) => p.category === state.activeCategory)) {
+      const firstPopulated = PACK_CATEGORIES.find((c) => packs.some((p) => p.category === c));
+      if (firstPopulated) state.activeCategory = firstPopulated;
     }
     renderCatalogue();
   } catch (err) {
@@ -249,7 +264,7 @@ async function loadAdminData() {
       container.innerHTML = packsRes.packs.map((p) => `
         <div class="admin-pack-item">
           <div>
-            <div class="admin-pack-title">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(p.version)} • ${escapeHtml(p.category || 'PvP')}</span></div>
+            <div class="admin-pack-title">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(p.version)} • ${escapeHtml(categoryLabel(p.category))}</span></div>
             <div class="admin-pack-meta">${escapeHtml(p.sizeLabel)} • ${p.downloads} téléchargements ${p.hasArchive ? '• Archive .zip réelle' : '• Pack aperçu'}</div>
             <div class="admin-pack-opts">${escapeHtml(contentSummary(p))}</div>
           </div>
@@ -290,7 +305,7 @@ async function loadAdminData() {
 async function inspectZipFile(file) {
   if (!file || !file.name.toLowerCase().endsWith('.zip')) return;
   try {
-    const sliceStart = Math.max(0, file.size - 131072);
+    const sliceStart = Math.max(0, file.size - 524288);
     const buf = await file.slice(sliceStart, file.size).arrayBuffer();
     const bytes = new Uint8Array(buf);
     const decoder = new TextDecoder('utf-8', { fatal: false });
@@ -350,8 +365,12 @@ function setFeedback(element, message, type) {
 
 async function restoreSession() {
   try {
-    const { user } = await apiFetch('/api/auth/me');
-    state.user = user;
+    const data = await apiFetch('/api/auth/me');
+    state.user = data.user;
+    if (data.token) {
+      state.token = data.token;
+      localStorage.setItem('mikaz_token', data.token);
+    }
   } catch {
     state.token = null;
     localStorage.removeItem('mikaz_token');
@@ -468,12 +487,25 @@ function setupEventListeners() {
   });
   fileInput.addEventListener('change', () => handleChosenFile(fileInput.files[0]));
 
+  el('packCategory').addEventListener('change', () => {
+    if (el('packCategory').value === 'mods') {
+      el('optHasMods').checked = true;
+    }
+  });
+
   const pdz = el('previewDropzone');
   const previewInput = el('previewImageFile');
   const handlePreviewFile = (file) => {
     if (!file) return;
     state.selectedPreviewImage = file;
     el('previewDropLabel').textContent = `Image : ${file.name}`;
+    const reader = new FileReader();
+    reader.onload = () => {
+      el('previewThumbImg').src = reader.result;
+      el('previewThumbImg').classList.remove('hidden');
+      el('previewDropIcon').classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
   };
   pdz.addEventListener('click', () => previewInput.click());
   pdz.addEventListener('dragover', (e) => { e.preventDefault(); pdz.classList.add('dragover'); });
@@ -537,6 +569,8 @@ function setupEventListeners() {
           el('dropzoneLabel').textContent = 'Archive .zip du pack';
           el('dropzoneSub').textContent = 'Dézippée auto dans Mikaz.exe';
           el('previewDropLabel').textContent = 'Photo d\'aperçu (optionnel)';
+          el('previewThumbImg').classList.add('hidden');
+          el('previewDropIcon').classList.remove('hidden');
           await Promise.all([loadAdminData(), loadPublicPacks()]);
         } else {
           setFeedback(fb, res.error || 'Erreur lors de l’upload.', 'error');

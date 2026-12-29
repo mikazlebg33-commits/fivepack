@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -58,12 +59,52 @@ static std::wstring Utf8ToWide(const std::string& str) {
     return out;
 }
 
+static bool ExtractJsonBool(const std::string& json, const std::string& key, bool defaultVal = false) {
+    std::string pattern = "\"" + key + "\"";
+    size_t pos = json.find(pattern);
+    if (pos == std::string::npos) return defaultVal;
+    pos = json.find(':', pos + pattern.size());
+    if (pos == std::string::npos) return defaultVal;
+    pos++;
+    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n')) pos++;
+    if (json.compare(pos, 4, "true") == 0) return true;
+    if (json.compare(pos, 5, "false") == 0) return false;
+    return defaultVal;
+}
+
+static std::wstring ToLowerWide(std::wstring s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t ch) {
+        return static_cast<wchar_t>(std::towlower(ch));
+    });
+    return s;
+}
+
 static std::string WideToUtf8(const std::wstring& wstr) {
     if (wstr.empty()) return "";
     int needed = WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), nullptr, 0, nullptr, nullptr);
     std::string out(needed, '\0');
     WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), out.data(), needed, nullptr, nullptr);
     return out;
+}
+
+static bool ExtractJsonBool(const std::string& json, const std::string& key, bool defaultVal = false) {
+    std::string pattern = "\"" + key + "\"";
+    size_t pos = json.find(pattern);
+    if (pos == std::string::npos) return defaultVal;
+    pos = json.find(':', pos + pattern.size());
+    if (pos == std::string::npos) return defaultVal;
+    pos++;
+    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n')) pos++;
+    if (json.compare(pos, 4, "true") == 0) return true;
+    if (json.compare(pos, 5, "false") == 0) return false;
+    return defaultVal;
+}
+
+static std::wstring ToLowerWide(std::wstring s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t ch) {
+        return static_cast<wchar_t>(std::towlower(ch));
+    });
+    return s;
 }
 
 static std::string JsonEscape(const std::string& s) {
@@ -89,6 +130,26 @@ static std::string JsonEscape(const std::string& s) {
         }
     }
     return out;
+}
+
+static bool ExtractJsonBool(const std::string& json, const std::string& key, bool defaultVal = false) {
+    std::string pattern = "\"" + key + "\"";
+    size_t pos = json.find(pattern);
+    if (pos == std::string::npos) return defaultVal;
+    pos = json.find(':', pos + pattern.size());
+    if (pos == std::string::npos) return defaultVal;
+    pos++;
+    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n')) pos++;
+    if (json.compare(pos, 4, "true") == 0) return true;
+    if (json.compare(pos, 5, "false") == 0) return false;
+    return defaultVal;
+}
+
+static std::wstring ToLowerWide(std::wstring s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t ch) {
+        return static_cast<wchar_t>(std::towlower(ch));
+    });
+    return s;
 }
 
 // Lightweight JSON string field extractor for flat bridge messages from JS
@@ -124,6 +185,26 @@ static std::string ExtractJsonString(const std::string& json, const std::string&
         }
     }
     return out;
+}
+
+static bool ExtractJsonBool(const std::string& json, const std::string& key, bool defaultVal = false) {
+    std::string pattern = "\"" + key + "\"";
+    size_t pos = json.find(pattern);
+    if (pos == std::string::npos) return defaultVal;
+    pos = json.find(':', pos + pattern.size());
+    if (pos == std::string::npos) return defaultVal;
+    pos++;
+    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n')) pos++;
+    if (json.compare(pos, 4, "true") == 0) return true;
+    if (json.compare(pos, 5, "false") == 0) return false;
+    return defaultVal;
+}
+
+static std::wstring ToLowerWide(std::wstring s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t ch) {
+        return static_cast<wchar_t>(std::towlower(ch));
+    });
+    return s;
 }
 
 static void DispatchJsonToWebView(const std::string& json) {
@@ -168,7 +249,7 @@ static ParsedUrl ParseBaseUrl(const std::string& raw) {
     return res;
 }
 
-static std::filesystem::path GetAppDataDir() {
+static std::filesystem::path GetLocalAppDataRoot() {
     PWSTR path = nullptr;
     std::filesystem::path base;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &path))) {
@@ -177,10 +258,151 @@ static std::filesystem::path GetAppDataDir() {
     } else {
         base = std::filesystem::temp_directory_path();
     }
-    std::filesystem::path dir = base / L"Mikaz";
+    return base;
+}
+
+static std::filesystem::path GetAppDataDir() {
+    std::filesystem::path dir = GetLocalAppDataRoot() / L"Mikaz";
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     return dir;
+}
+
+static std::filesystem::path GetDefaultFiveMAppDir() {
+    return GetLocalAppDataRoot() / L"FiveM" / L"FiveM.app";
+}
+
+static std::filesystem::path GetConfiguredFiveMAppDir() {
+    std::filesystem::path cfg = GetAppDataDir() / L"fivem_path.txt";
+    std::error_code ec;
+    if (std::filesystem::exists(cfg, ec)) {
+        std::ifstream in(cfg, std::ios::binary);
+        std::ostringstream ss;
+        ss << in.rdbuf();
+        std::string raw = ss.str();
+        while (!raw.empty() && (raw.back() == '\r' || raw.back() == '\n' || raw.back() == ' ')) raw.pop_back();
+        if (!raw.empty()) {
+            std::filesystem::path custom = Utf8ToWide(raw);
+            if (std::filesystem::exists(custom, ec)) return custom;
+        }
+    }
+    return GetDefaultFiveMAppDir();
+}
+
+static std::filesystem::path UnwrapPackRoot(std::filesystem::path root) {
+    std::error_code ec;
+    for (int depth = 0; depth < 4; ++depth) {
+        std::vector<std::filesystem::path> dirs;
+        bool hasFiles = false;
+        for (const auto& entry : std::filesystem::directory_iterator(root, ec)) {
+            if (entry.is_regular_file(ec)) {
+                hasFiles = true;
+                break;
+            }
+            if (entry.is_directory(ec)) {
+                std::wstring low = ToLowerWide(entry.path().filename().wstring());
+                if (low == L"data" || low == L"mods" || low == L"citizen" || low == L"plugins" || low == L"reshade-shaders") {
+                    return root;
+                }
+                dirs.push_back(entry.path());
+            }
+        }
+        if (hasFiles || dirs.size() != 1) break;
+        root = dirs[0];
+    }
+    return root;
+}
+
+static std::filesystem::path FindSubdirBFS(const std::filesystem::path& root, const std::wstring& targetLower,
+                                          const std::vector<std::wstring>& skipDirs) {
+    std::error_code ec;
+    std::deque<std::pair<std::filesystem::path, int>> q;
+    q.push_back({root, 0});
+    while (!q.empty()) {
+        auto [cur, depth] = q.front();
+        q.pop_front();
+        if (depth > 4) continue;
+        for (const auto& entry : std::filesystem::directory_iterator(cur, ec)) {
+            if (!entry.is_directory(ec)) continue;
+            std::wstring nameLow = ToLowerWide(entry.path().filename().wstring());
+            if (nameLow == targetLower) return entry.path();
+            if (std::find(skipDirs.begin(), skipDirs.end(), nameLow) == skipDirs.end()) {
+                q.push_back({entry.path(), depth + 1});
+            }
+        }
+    }
+    return {};
+}
+
+static std::filesystem::path FindPackDataDir(const std::filesystem::path& root) {
+    std::error_code ec;
+    auto citizenData = root / L"citizen" / L"common" / L"data";
+    if (std::filesystem::is_directory(citizenData, ec)) return citizenData;
+    return FindSubdirBFS(root, L"data", {L"mods", L"plugins", L"reshade-shaders"});
+}
+
+static std::filesystem::path FindPackModsDir(const std::filesystem::path& root) {
+    return FindSubdirBFS(root, L"mods", {L"citizen", L"plugins", L"reshade-shaders"});
+}
+
+static std::vector<std::filesystem::path> FindPackIniFiles(const std::filesystem::path& root) {
+    std::vector<std::filesystem::path> out;
+    std::error_code ec;
+    std::deque<std::pair<std::filesystem::path, int>> q;
+    q.push_back({root, 0});
+    while (!q.empty()) {
+        auto [cur, depth] = q.front();
+        q.pop_front();
+        if (depth > 3) continue;
+        for (const auto& entry : std::filesystem::directory_iterator(cur, ec)) {
+            if (entry.is_regular_file(ec)) {
+                if (ToLowerWide(entry.path().extension().wstring()) == L".ini") {
+                    out.push_back(entry.path());
+                }
+            } else if (entry.is_directory(ec)) {
+                std::wstring nameLow = ToLowerWide(entry.path().filename().wstring());
+                if (nameLow != L"data" && nameLow != L"mods" && nameLow != L"citizen" && nameLow != L"shaders" && nameLow != L"textures") {
+                    q.push_back({entry.path(), depth + 1});
+                }
+            }
+        }
+    }
+    return out;
+}
+
+static std::vector<std::filesystem::path> FindRootRpfFiles(const std::filesystem::path& root) {
+    std::vector<std::filesystem::path> out;
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(root, ec)) {
+        if (entry.is_regular_file(ec) && ToLowerWide(entry.path().extension().wstring()) == L".rpf") {
+            out.push_back(entry.path());
+        }
+    }
+    return out;
+}
+
+static bool IsPreviewStubArchive(const std::filesystem::path& extractedDir) {
+    std::error_code ec;
+    auto manifest = extractedDir / L"mikaz-manifest.json";
+    if (!std::filesystem::exists(manifest, ec)) return false;
+    std::ifstream in(manifest, std::ios::binary);
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    std::string content = ss.str();
+    return content.find("\"isPreviewStub\": true") != std::string::npos ||
+           content.find("\"isPreviewStub\":true") != std::string::npos;
+}
+
+static bool CopyDirectoryContents(const std::filesystem::path& srcDir, const std::filesystem::path& dstDir, std::error_code& ec) {
+    std::filesystem::create_directories(dstDir, ec);
+    if (ec) return false;
+    std::filesystem::copy(
+        srcDir,
+        dstDir,
+        std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing,
+        ec
+    );
+    return !ec;
 }
 
 static bool ExtractZipArchive(const std::filesystem::path& zipPath, const std::filesystem::path& destDir, int& outFileCount) {
@@ -392,13 +614,144 @@ static void HandleDownloadPack(const std::string& id, const std::string& path,
             unzipped = ExtractZipArchive(destPath, extractedDir, extractedFiles);
         }
 
+        bool isPreviewStub = IsPreviewStubArchive(extractedDir);
+        std::filesystem::path packRoot = UnwrapPackRoot(extractedDir);
+        bool hasDataDir = !isPreviewStub && !FindPackDataDir(packRoot).empty();
+        bool hasModsContent = !isPreviewStub && (!FindPackModsDir(packRoot).empty() || !FindRootRpfFiles(packRoot).empty());
+        auto iniFiles = isPreviewStub ? std::vector<std::filesystem::path>{} : FindPackIniFiles(packRoot);
+
+        std::ostringstream iniNames;
+        for (size_t i = 0; i < iniFiles.size(); ++i) {
+            if (i > 0) iniNames << ", ";
+            iniNames << WideToUtf8(iniFiles[i].filename().wstring());
+        }
+
         std::ostringstream done;
         done << "{\"id\":\"" << JsonEscape(id) << "\",\"ok\":true,\"savedPath\":\""
              << JsonEscape(WideToUtf8(destPath.wstring())) << "\",\"extractedPath\":\""
              << JsonEscape(WideToUtf8(extractedDir.wstring())) << "\",\"unzipped\":"
              << (unzipped ? "true" : "false") << ",\"extractedFiles\":" << extractedFiles
+             << ",\"isPreviewStub\":" << (isPreviewStub ? "true" : "false")
+             << ",\"foundData\":" << (hasDataDir ? "true" : "false")
+             << ",\"foundMods\":" << (hasModsContent ? "true" : "false")
+             << ",\"foundIniCount\":" << iniFiles.size()
+             << ",\"foundIniNames\":\"" << JsonEscape(iniNames.str()) << "\""
              << ",\"bytes\":" << received << "}";
         DispatchJsonToWebView(done.str());
+    }).detach();
+}
+
+static void HandleApplyPack(const std::string& id, const std::string& extractedPathUtf8,
+                            const std::string& category, bool applyData, bool applyMods,
+                            bool deleteOldMods, bool applyIni) {
+    std::thread([id, extractedPathUtf8, category, applyData, applyMods, deleteOldMods, applyIni]() {
+        std::filesystem::path extractedDir = Utf8ToWide(extractedPathUtf8);
+        std::error_code ec;
+        if (extractedPathUtf8.empty() || !std::filesystem::exists(extractedDir, ec)) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Dossier extrait introuvable.\"}");
+            return;
+        }
+
+        if (IsPreviewStubArchive(extractedDir)) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"previewOnly\":true,\"summary\":\"Pack d'aperçu sans archive .zip réelle (aucun fichier FiveM modifié).\"}");
+            return;
+        }
+
+        std::filesystem::path fiveMApp = GetConfiguredFiveMAppDir();
+        if (!std::filesystem::exists(fiveMApp, ec)) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Dossier FiveM.app introuvable à : " + JsonEscape(WideToUtf8(fiveMApp.wstring())) + "\"}");
+            return;
+        }
+
+        std::filesystem::path packRoot = UnwrapPackRoot(extractedDir);
+        std::vector<std::string> appliedActions;
+
+        // 1. Replace Data in <FiveM.app>\citizen\common\data
+        if (applyData) {
+            std::filesystem::path srcData = FindPackDataDir(packRoot);
+            if (!srcData.empty()) {
+                std::filesystem::path targetData = fiveMApp / L"citizen" / L"common" / L"data";
+                if (std::filesystem::exists(targetData, ec)) {
+                    std::filesystem::remove_all(targetData, ec);
+                    if (ec) {
+                        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de supprimer l'ancien data (ferme FiveM avant d'installer).\"}");
+                        return;
+                    }
+                }
+                if (!CopyDirectoryContents(srcData, targetData, ec)) {
+                    DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Erreur lors de la copie du nouveau dossier data.\"}");
+                    return;
+                }
+                appliedActions.push_back("Data remplacé dans citizen\\common\\data");
+            }
+        }
+
+        // 2. Replace (or install) Mods in <FiveM.app>\mods
+        if (applyMods || category == "mods") {
+            std::filesystem::path srcMods = FindPackModsDir(packRoot);
+            std::filesystem::path targetMods = fiveMApp / L"mods";
+
+            if (!srcMods.empty()) {
+                if (deleteOldMods && std::filesystem::exists(targetMods, ec)) {
+                    std::filesystem::remove_all(targetMods, ec);
+                    if (ec) {
+                        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de supprimer l'ancien dossier mods (ferme FiveM avant d'installer).\"}");
+                        return;
+                    }
+                }
+                if (!CopyDirectoryContents(srcMods, targetMods, ec)) {
+                    DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Erreur lors de la copie du dossier mods.\"}");
+                    return;
+                }
+                appliedActions.push_back(deleteOldMods ? "Anciens mods supprimés et remplacés" : "Mods ajoutés dans FiveM.app\\mods");
+            } else if (category == "mods") {
+                auto rpfFiles = FindRootRpfFiles(packRoot);
+                if (!rpfFiles.empty()) {
+                    if (deleteOldMods && std::filesystem::exists(targetMods, ec)) {
+                        std::filesystem::remove_all(targetMods, ec);
+                        if (ec) {
+                            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de supprimer l'ancien dossier mods (ferme FiveM).\"}");
+                            return;
+                        }
+                    }
+                    std::filesystem::create_directories(targetMods, ec);
+                    for (const auto& rpf : rpfFiles) {
+                        std::filesystem::copy_file(rpf, targetMods / rpf.filename(), std::filesystem::copy_options::overwrite_existing, ec);
+                        if (ec) {
+                            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Erreur copie mod .rpf vers FiveM.app\\mods.\"}");
+                            return;
+                        }
+                    }
+                    appliedActions.push_back("Fichiers .rpf installés dans FiveM.app\\mods");
+                }
+            }
+        }
+
+        // 3. Auto-detect .ini files and copy them into <FiveM.app>\plugins
+        if (applyIni) {
+            auto iniFiles = FindPackIniFiles(packRoot);
+            if (!iniFiles.empty()) {
+                std::filesystem::path targetPlugins = fiveMApp / L"plugins";
+                std::filesystem::create_directories(targetPlugins, ec);
+                int copiedCount = 0;
+                for (const auto& ini : iniFiles) {
+                    std::filesystem::copy_file(ini, targetPlugins / ini.filename(), std::filesystem::copy_options::overwrite_existing, ec);
+                    if (!ec) copiedCount++;
+                }
+                appliedActions.push_back(std::to_string(copiedCount) + " fichier(s) .ini installé(s) dans plugins");
+            }
+        }
+
+        std::string summary;
+        for (size_t i = 0; i < appliedActions.size(); ++i) {
+            if (i > 0) summary += " • ";
+            summary += appliedActions[i];
+        }
+        if (summary.empty()) {
+            summary = "Archive extraite (aucun élément correspondant coché/trouvé).";
+        }
+
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"previewOnly\":false,\"summary\":\"" + JsonEscape(summary) + "\",\"fiveMPath\":\"" + JsonEscape(WideToUtf8(fiveMApp.wstring())) + "\"}");
     }).detach();
 }
 
@@ -442,6 +795,53 @@ static void HandleWebMessage(const std::string& json) {
             ExtractJsonString(json, "token"),
             ExtractJsonString(json, "fileName")
         );
+        return;
+    }
+    if (action == "apply_pack") {
+        HandleApplyPack(
+            id,
+            ExtractJsonString(json, "extractedPath"),
+            ExtractJsonString(json, "category"),
+            ExtractJsonBool(json, "applyData", false),
+            ExtractJsonBool(json, "applyMods", false),
+            ExtractJsonBool(json, "deleteOldMods", true),
+            ExtractJsonBool(json, "applyIni", false)
+        );
+        return;
+    }
+    if (action == "get_fivem_info") {
+        std::filesystem::path p = GetConfiguredFiveMAppDir();
+        std::error_code ec;
+        bool exists = std::filesystem::exists(p, ec);
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"path\":\"" + JsonEscape(WideToUtf8(p.wstring())) + "\",\"exists\":" + (exists ? "true" : "false") + "}");
+        return;
+    }
+    if (action == "choose_fivem_dir") {
+        BROWSEINFOW bi = {};
+        bi.hwndOwner = g_hwnd;
+        bi.lpszTitle = L"Sélectionne ton dossier FiveM.app (ex: AppData\\Local\\FiveM\\FiveM.app)";
+        bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+        PIDLIST_ABSOLUTE pidl = SHBrowseForFolderW(&bi);
+        if (pidl) {
+            wchar_t chosen[MAX_PATH] = {};
+            if (SHGetPathFromIDListW(pidl, chosen)) {
+                std::filesystem::path p(chosen);
+                std::error_code ec;
+                if (std::filesystem::exists(p / L"FiveM.app", ec)) {
+                    p = p / L"FiveM.app";
+                }
+                std::string utf8 = WideToUtf8(p.wstring());
+                std::ofstream out(GetAppDataDir() / L"fivem_path.txt", std::ios::binary | std::ios::trunc);
+                out.write(utf8.data(), static_cast<std::streamsize>(utf8.size()));
+                bool exists = std::filesystem::exists(p, ec);
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"path\":\"" + JsonEscape(utf8) + "\",\"exists\":" + (exists ? "true" : "false") + "}");
+            } else {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Dossier invalide\"}");
+            }
+            CoTaskMemFree(pidl);
+        } else {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"cancelled\":true}");
+        }
         return;
     }
     if (action == "save_token") {

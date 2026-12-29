@@ -4,7 +4,7 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.createHash('sha256').update(
   (process.env.ADMIN_PASSWORD || 'fivepack-dev-secret-change-in-prod') + ':fivepack-jwt'
 ).digest('hex');
 
-const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 365; // 365 days (1 year)
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');

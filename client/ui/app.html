@@ -424,6 +424,24 @@
       box-shadow: 0 6px 18px var(--accent-glow);
     }
     .btn-admin-web { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 9px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .fivem-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 11.5px;
+    }
+    .fivem-path-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .fivem-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+    .fivem-badge.ok { background: var(--green-soft); color: var(--green); }
+    .fivem-badge.missing { background: var(--accent-soft); color: var(--accent); }
+    .fivem-path-txt { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Consolas, monospace; font-size: 11px; }
+    .btn-mini-path { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); border-radius: 7px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .btn-mini-path:hover { border-color: var(--accent-border); }
 
     .hero-row { display: grid; grid-template-columns: 1.5fr 0.9fr; gap: 16px; }
     .hero-banner {
@@ -762,15 +780,23 @@
         </div>
       </div>
 
+      <div class="fivem-bar">
+        <div class="fivem-path-info">
+          <span class="fivem-badge ok" id="fiveMBadge">FiveM détecté ✓</span>
+          <span class="fivem-path-txt" id="fiveMPathTxt">Détection du dossier FiveM.app...</span>
+        </div>
+        <button type="button" class="btn-mini-path" id="changeFiveMBtn">Changer dossier FiveM</button>
+      </div>
+
       <div class="hero-row">
         <div class="hero-banner">
           <div>
             <span class="hero-tag">Changement de pack • Mikaz</span>
-            <h2 class="hero-title">Dézippage auto &amp;<br />installation en 1 clic.</h2>
+            <h2 class="hero-title">Dézippage &amp; installation<br />FiveM en 1 clic.</h2>
             <div class="hero-stats">
-              <div class="hero-stat"><strong id="statPackCount">0</strong><span>packs disponibles</span></div>
-              <div class="hero-stat"><strong>Auto</strong><span>extraction .zip</span></div>
-              <div class="hero-stat"><strong>À la carte</strong><span>options joueur</span></div>
+              <div class="hero-stat"><strong id="statPackCount">0</strong><span>éléments dispo</span></div>
+              <div class="hero-stat"><strong>Auto</strong><span>dézippage .zip</span></div>
+              <div class="hero-stat"><strong>Data/Mods/.ini</strong><span>installation réelle</span></div>
             </div>
           </div>
           <div class="ring-box">
@@ -788,19 +814,19 @@
         <div class="options-card">
           <div>
             <h3 id="selectedPackTitle">Contenu du pack</h3>
-            <div class="options-sub">Tu choisiras quoi remplacer au téléchargement</div>
+            <div class="options-sub">Tu choisis quoi remplacer avant l'installation</div>
           </div>
           <div class="opt-list">
             <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient des Mods</span>
+              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient Mods (FiveM.app\mods)</span>
               <span class="opt-state yes" id="optPreviewMods">Oui</span>
             </div>
             <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient un dossier Data</span>
+              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient Data (citizen\common\data)</span>
               <span class="opt-state yes" id="optPreviewData">Oui</span>
             </div>
             <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient un ReShade</span>
+              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient .ini (FiveM.app\plugins)</span>
               <span class="opt-state no" id="optPreviewReshade">Non</span>
             </div>
           </div>
@@ -809,20 +835,16 @@
 
       <div class="section-row">
         <h2>Catalogue des packs &amp; mods FiveM</h2>
-        <span>Clique sur « Voir » pour l'aperçu photo ou « Télécharger »</span>
+        <span>Clique sur « Voir le pack » pour l'aperçu photo ou « Télécharger »</span>
       </div>
 
       <div class="cat-bar" id="catBar">
-        <button type="button" class="cat-tab active" data-cat="ALL">Tous</button>
-        <button type="button" class="cat-tab" data-cat="pack-opti">Pack Opti</button>
+        <button type="button" class="cat-tab active" data-cat="pack-opti">Pack Opti</button>
         <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
         <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
         <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
         <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
         <button type="button" class="cat-tab" data-cat="mods">Mods</button>
-        <button type="button" class="cat-tab" data-cat="mods-realiste">Mods Réaliste</button>
-        <button type="button" class="cat-tab" data-cat="blood-fx">Blood FX</button>
-        <button type="button" class="cat-tab" data-cat="hud">HUD</button>
       </div>
 
       <div class="packs-grid" id="packsGrid"></div>
@@ -865,8 +887,8 @@
             <input type="checkbox" id="uOptMods" />
             <span class="u-chk"></span>
             <span class="u-opt-text">
-              <strong>Remplacer les mods actuels</strong>
-              <small>Supprime les anciens mods puis applique ceux du pack (simulé)</small>
+              <strong>Supprimer et remplacer les mods actuels</strong>
+              <small>Supprime FiveM.app\mods puis installe les nouveaux mods</small>
             </span>
           </label>
 
@@ -874,8 +896,8 @@
             <input type="checkbox" id="uOptData" />
             <span class="u-chk"></span>
             <span class="u-opt-text">
-              <strong>Remplacer le data</strong>
-              <small>Remplace le dossier data de FiveM (simulé)</small>
+              <strong>Supprimer et remplacer le data actuel</strong>
+              <small>Supprime citizen\common\data puis copie le nouveau data</small>
             </span>
           </label>
 
@@ -883,8 +905,8 @@
             <input type="checkbox" id="uOptReshade" />
             <span class="u-chk"></span>
             <span class="u-opt-text">
-              <strong>Installer le ReShade</strong>
-              <small>Installe les shaders et presets du pack (simulé)</small>
+              <strong>Installer le fichier .ini (ReShade)</strong>
+              <small>Détection auto du .ini puis copie dans FiveM.app\plugins</small>
             </span>
           </label>
         </div>
@@ -920,11 +942,9 @@
       'pack-neige': 'Pack Neige',
       'pack-gf': 'Pack GF',
       'mods': 'Mods',
-      'mods-realiste': 'Mods Réaliste',
-      'blood-fx': 'Blood FX',
-      'hud': 'HUD',
     };
-    const catLabel = (c) => CATEGORY_LABELS[c] || c || 'Pack Opti';
+    const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'mods'];
+    const catLabel = (c) => CATEGORY_LABELS[c] || 'Pack Opti';
 
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
@@ -932,7 +952,7 @@
       packs: [],
       selectedId: null,
       activePack: null,
-      activeCategory: 'ALL',
+      activeCategory: 'pack-opti',
       pendingRequests: new Map(),
       reqSeq: 1,
       activeDownloadId: null,
@@ -1084,10 +1104,20 @@
       });
     });
 
+    function updateCategoryTabs() {
+      document.querySelectorAll('#catBar .cat-tab').forEach((tab) => {
+        const cat = tab.getAttribute('data-cat');
+        const cnt = state.packs.filter((p) => (p.category || 'pack-opti') === cat).length;
+        tab.textContent = cnt > 0 ? `${catLabel(cat)} (${cnt})` : catLabel(cat);
+        tab.classList.toggle('active', cat === state.activeCategory);
+      });
+    }
+
     function renderPacks() {
+      updateCategoryTabs();
       const q = el('searchInput').value.trim().toLowerCase();
       const filtered = state.packs.filter((p) => {
-        const matchCat = state.activeCategory === 'ALL' || (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase();
+        const matchCat = (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase();
         const matchQ = p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
         return matchCat && matchQ;
       });
@@ -1096,7 +1126,7 @@
       const grid = el('packsGrid');
 
       if (filtered.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;opacity:0.65;padding:24px;">Aucun pack dans cette catégorie.</div>';
+        grid.innerHTML = `<div style="grid-column:1/-1;opacity:0.65;padding:28px;text-align:center;">Aucun élément dans <strong>${escapeHtml(catLabel(state.activeCategory))}</strong> pour le moment.</div>`;
         return;
       }
 
@@ -1116,7 +1146,7 @@
             <div class="pack-badges">
               <span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span>
               <span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span>
-              <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ ReShade' : 'Sans ReShade'}</span>
+              <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ .ini ReShade' : 'Sans .ini'}</span>
             </div>
             <div class="pack-card-actions">
               <button type="button" class="btn-view" data-view="${escapeHtml(p.id)}">Voir le pack</button>
@@ -1158,27 +1188,31 @@
     function openUserOptionsModal(pack) {
       updateSelectedPanel(pack);
       state.activePack = pack;
-      const hasM = Boolean(pack.hasMods ?? pack.deleteCurrentMods);
-      const hasD = Boolean(pack.hasData ?? pack.replaceData);
-      const hasR = Boolean(pack.hasReshade ?? pack.installReshade);
+      const isModCat = (pack.category === 'mods');
+      const hasArchive = Boolean(pack.hasArchive);
+      const hasM = isModCat || hasArchive || Boolean(pack.hasMods ?? pack.deleteCurrentMods);
+      const hasD = !isModCat && (hasArchive || Boolean(pack.hasData ?? pack.replaceData));
+      const hasR = !isModCat && (hasArchive || Boolean(pack.hasReshade ?? pack.installReshade));
 
       el('installTitle').textContent = `Installer : ${pack.name}`;
-      el('installSub').textContent = 'Coche ce que tu veux appliquer — le .zip sera décompressé automatiquement.';
+      el('installSub').textContent = isModCat
+        ? 'Installation directe dans FiveM.app\\mods (dézippage auto).'
+        : 'Coche ce que tu veux remplacer dans FiveM (ferme FiveM avant).';
       el('installConfigPane').classList.remove('hidden');
       el('installProgressPane').classList.add('hidden');
       el('installModal').classList.remove('hidden');
 
-      const setupOpt = (cardId, inputId, available) => {
+      const setupOpt = (cardId, inputId, available, defaultChecked) => {
         const card = el(cardId);
         const inp = el(inputId);
         card.classList.toggle('disabled', !available);
         inp.disabled = !available;
-        inp.checked = available;
+        inp.checked = available && defaultChecked;
       };
-      setupOpt('uCardMods', 'uOptMods', hasM);
-      setupOpt('uCardData', 'uOptData', hasD);
-      setupOpt('uCardReshade', 'uOptReshade', hasR);
-      el('uOptAll').checked = hasM || hasD || hasR;
+      setupOpt('uCardMods', 'uOptMods', hasM, Boolean(isModCat || pack.hasMods));
+      setupOpt('uCardData', 'uOptData', hasD, Boolean(!isModCat && pack.hasData));
+      setupOpt('uCardReshade', 'uOptReshade', hasR, Boolean(!isModCat && pack.hasReshade));
+      el('uOptAll').checked = el('uOptMods').checked || el('uOptData').checked || el('uOptReshade').checked;
     }
 
     el('uOptAll').addEventListener('change', () => {
@@ -1192,12 +1226,11 @@
       el('installModal').classList.add('hidden');
     });
 
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
     el('startInstallBtn').addEventListener('click', async () => {
       const pack = state.activePack;
       if (!pack) return;
 
+      const isModCat = (pack.category === 'mods');
       const useMods = el('uOptMods').checked;
       const useData = el('uOptData').checked;
       const useReshade = el('uOptReshade').checked;
@@ -1211,9 +1244,9 @@
       const steps = [
         { key: 'dl', label: 'Téléchargement de l’archive .zip', enabled: true },
         { key: 'unzip', label: 'Décompression automatique (.zip)', enabled: true },
-        { key: 'mods', label: 'Remplacer les mods actuels (simulé)', enabled: useMods },
-        { key: 'data', label: 'Remplacer le data (simulé)', enabled: useData },
-        { key: 'reshade', label: 'Installer le ReShade (simulé)', enabled: useReshade },
+        { key: 'data', label: 'Remplacer data (citizen\\common\\data)', enabled: useData },
+        { key: 'mods', label: isModCat ? 'Installer dans FiveM.app\\mods' : 'Supprimer & remplacer mods', enabled: useMods || isModCat },
+        { key: 'reshade', label: 'Détecter .ini → FiveM.app\\plugins', enabled: useReshade },
       ];
 
       el('installSteps').innerHTML = steps.map((s) => `
@@ -1242,34 +1275,35 @@
 
         el('step_unzip').classList.add('done');
         el('step_st_unzip').textContent = dlRes.unzipped ? `${dlRes.extractedFiles} fichiers extraits ✓` : 'Extrait ✓';
-        el('installBar').style.width = '75%';
+        el('installBar').style.width = '78%';
+        el('installLog').textContent = 'Installation dans ton dossier FiveM...';
 
-        const isDirectMod = ['mods', 'mods-realiste', 'blood-fx', 'hud'].includes(pack.category);
-        const modTargetLabel = pack.category === 'blood-fx'
-          ? 'FiveM\\citizen\\common\\data\\effects\\'
-          : pack.category === 'hud'
-            ? 'FiveM\\citizen\\platform\\data\\'
-            : 'FiveM Application Data\\mods\\';
+        const applyRes = await nativeCall('apply_pack', {
+          extractedPath: dlRes.extractedPath || '',
+          category: pack.category || 'pack-opti',
+          applyData: useData,
+          applyMods: useMods || isModCat,
+          deleteOldMods: useMods,
+          applyIni: useReshade,
+        });
 
-        const simSteps = [
-          { key: 'mods', enabled: useMods || isDirectMod, msg: `Simulation : installation dans ${modTargetLabel}...`, pct: 84 },
-          { key: 'data', enabled: useData, msg: 'Simulation : remplacement du dossier data...', pct: 92 },
-          { key: 'reshade', enabled: useReshade, msg: 'Simulation : installation des shaders ReShade...', pct: 98 },
-        ];
-        for (const s of simSteps) {
-          if (!s.enabled) continue;
-          el(`step_${s.key}`).classList.add('active');
-          el(`step_st_${s.key}`).textContent = 'En cours...';
-          el('installLog').textContent = s.msg;
-          el('installBar').style.width = `${s.pct}%`;
-          await sleep(480);
-          el(`step_${s.key}`).classList.remove('active');
-          el(`step_${s.key}`).classList.add('done');
-          el(`step_st_${s.key}`).textContent = 'OK (simulé) ✓';
+        const markDone = (key, found, msgOk, msgSkip) => {
+          el(`step_${key}`).classList.add('done');
+          el(`step_st_${key}`).textContent = found ? msgOk : msgSkip;
+        };
+
+        if (applyRes.previewOnly) {
+          if (useData) markDone('data', false, '', 'Aperçu (pas de .zip)');
+          if (useMods || isModCat) markDone('mods', false, '', 'Aperçu (pas de .zip)');
+          if (useReshade) markDone('reshade', false, '', 'Aperçu (pas de .zip)');
+        } else {
+          if (useData) markDone('data', dlRes.foundData, 'Remplacé ✓', 'Absent du .zip');
+          if (useMods || isModCat) markDone('mods', dlRes.foundMods, 'Installé ✓', 'Absent du .zip');
+          if (useReshade) markDone('reshade', dlRes.foundIniCount > 0, dlRes.foundIniNames || 'Copié ✓', 'Aucun .ini');
         }
 
         el('installBar').style.width = '100%';
-        el('installLog').textContent = `Pack dézippé dans : ${dlRes.extractedPath || '%LOCALAPPDATA%\\Mikaz\\extracted'}`;
+        el('installLog').textContent = applyRes.summary || 'Installation terminée !';
       } catch (err) {
         el('installLog').textContent = `Erreur : ${err.message}`;
       } finally {
@@ -1281,6 +1315,26 @@
       el('installModal').classList.add('hidden');
     });
 
+    async function refreshFiveMInfo() {
+      try {
+        const info = await nativeCall('get_fivem_info');
+        el('fiveMPathTxt').textContent = info.path || '%LOCALAPPDATA%\\FiveM\\FiveM.app';
+        el('fiveMBadge').textContent = info.exists ? 'FiveM détecté ✓' : 'FiveM introuvable';
+        el('fiveMBadge').className = `fivem-badge ${info.exists ? 'ok' : 'missing'}`;
+      } catch (_) {}
+    }
+
+    el('changeFiveMBtn').addEventListener('click', async () => {
+      try {
+        const info = await nativeCall('choose_fivem_dir');
+        if (info && info.path) {
+          el('fiveMPathTxt').textContent = info.path;
+          el('fiveMBadge').textContent = info.exists ? 'FiveM détecté ✓' : 'Dossier non valide';
+          el('fiveMBadge').className = `fivem-badge ${info.exists ? 'ok' : 'missing'}`;
+        }
+      } catch (_) {}
+    });
+
     async function loadPacks() {
       const res = await nativeCall('http_request', {
         method: 'GET',
@@ -1290,6 +1344,10 @@
       const data = JSON.parse(res.body);
       if (res.status >= 400) throw new Error(data.error || 'Session expirée');
       state.packs = data.packs || [];
+      if (!state.packs.some((p) => (p.category || 'pack-opti') === state.activeCategory)) {
+        const firstPopulated = PACK_CATEGORIES.find((c) => state.packs.some((p) => p.category === c));
+        if (firstPopulated) state.activeCategory = firstPopulated;
+      }
       renderPacks();
     }
 
@@ -1302,6 +1360,7 @@
       el('openAdminBtn').classList.toggle('hidden', user.role !== 'admin');
       el('loginView').classList.add('hidden');
       el('appView').classList.remove('hidden');
+      refreshFiveMInfo();
     }
 
     async function saveSessionToken(token) {
@@ -1373,6 +1432,10 @@
         });
         const data = JSON.parse(res.body);
         if (res.status === 200 && data.user) {
+          if (data.token) {
+            state.token = data.token;
+            await saveSessionToken(data.token);
+          }
           enterApp(data.user);
           await loadPacks();
         } else {

@@ -144,11 +144,11 @@
           <div class="spotlight-left">
             <img src="/assets/mikaz-logo.webp" alt="Mikaz" class="spotlight-img" />
             <div>
-              <h3>Mikaz Pack Engine — Décompression native</h3>
-              <p>Plus besoin de WinRAR ni d'extraire manuellement tes archives : chaque pack <code>.zip</code> est extrait automatiquement et prêt à être appliqué selon tes cases cochées.</p>
+              <h3>Mikaz Pack Engine — Installation FiveM automatique</h3>
+              <p>Chaque archive <code>.zip</code> est décompressée automatiquement et placée au bon endroit sur n'importe quel PC : <code>citizen\common\data</code>, <code>FiveM.app\mods</code> et vos presets <code>.ini</code> dans <code>FiveM.app\plugins</code>.</p>
             </div>
           </div>
-          <a href="#catalogue" class="btn btn-ghost">Voir le catalogue →</a>
+          <a href="#catalogue" class="btn btn-ghost">Voir les packs →</a>
         </div>
       </section>
 
@@ -157,7 +157,7 @@
         <div class="section-heading">
           <span class="section-kicker">FONCTIONS</span>
           <h2>Tout ce qu'il faut pour gérer tes packs, réglé</h2>
-          <p>Chaque étape du téléchargement à l'application est pensée pour être rapide, claire et sans erreur.</p>
+          <p>Du téléchargement à l'installation dans FiveM, tout est automatisé et compatible avec tous les PC Windows.</p>
         </div>
 
         <div class="features-grid">
@@ -166,10 +166,10 @@
               <div class="feature-icon red">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>
               </div>
-              <span class="feat-tag auto">AUTO</span>
+              <span class="feat-tag auto">AUTO UNZIP</span>
             </div>
-            <h3>Dézippage .zip automatique</h3>
-            <p>Dès qu'un pack en <code>.zip</code> est téléchargé par <strong>Mikaz.exe</strong>, l'archive est automatiquement décompressée dans un dossier propre sans aucune action manuelle.</p>
+            <h3>Dézippage &amp; remplacement Data / Mods</h3>
+            <p>Ton archive <code>.zip</code> est décompressée automatiquement. L'ancien <code>data</code> dans <code>citizen\common</code> et les anciens <code>mods</code> sont supprimés puis remplacés proprement.</p>
           </article>
 
           <article class="feature-card">
@@ -180,7 +180,7 @@
               <span class="feat-tag green">AU CHOIX</span>
             </div>
             <h3>Options cochées par le joueur</h3>
-            <p>Au moment d'appliquer un pack, c'est toi qui coches ce que tu veux : remplacer les mods actuels, remplacer le data, installer le ReShade ou tout remplacer d'un coup.</p>
+            <p>Au moment d'appliquer un pack, tu choisis tes cases : remplacer les mods, remplacer le data, installer le preset <code>.ini</code> ou tout appliquer d'un coup.</p>
           </article>
 
           <article class="feature-card">
@@ -188,65 +188,61 @@
               <div class="feature-icon gold">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               </div>
-              <span class="feat-tag gold">CONTENU CLAIR</span>
+              <span class="feat-tag gold">DÉTECTION .INI</span>
             </div>
-            <h3>Détection du contenu du pack</h3>
-            <p>L'admin indique simplement ce que contient le pack (Mods, Data, ReShade) — le site analyse même les <code>.zip</code> à l'upload pour afficher le contenu exact.</p>
+            <h3>Détection auto des .ini &amp; contenu</h3>
+            <p>N'importe quel fichier <code>.ini</code> présent dans le pack est détecté automatiquement quel que soit son nom et copié dans <code>FiveM.app\plugins</code>.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-top">
               <div class="feature-icon blue">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
               </div>
-              <span class="feat-tag blue">PROTÉGÉ</span>
+              <span class="feat-tag blue">TOUS LES PC</span>
             </div>
-            <h3>Accès par compte obligatoire</h3>
-            <p>Chaque utilisateur crée son compte ici pour accéder à <strong>Mikaz.exe</strong>. L'upload et la gestion du catalogue restent strictement réservés au panel admin.</p>
+            <h3>Compatible 100% des PC Windows</h3>
+            <p>Le dossier <code>%LOCALAPPDATA%\FiveM\FiveM.app</code> est détecté dynamiquement pour chaque utilisateur Windows — aucun chemin fixe lié à un seul PC.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-top">
               <div class="feature-icon purple">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               </div>
-              <span class="feat-tag purple">NATIF C++</span>
+              <span class="feat-tag purple">APERÇU PHOTO</span>
             </div>
-            <h3>Application fluide &amp; thèmes</h3>
-            <p>Client C++ léger avec animations fluides, barre de progression en temps réel, mode clair/sombre et couleurs d'accentuation personnalisables.</p>
+            <h3>Bouton « Voir le pack » avec photo</h3>
+            <p>Chaque pack dispose de sa bannière et d'une photo d'aperçu personnalisée pour voir le rendu exact en jeu avant même de le télécharger.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-top">
               <div class="feature-icon red">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               </div>
-              <span class="feat-tag auto">TEMPS RÉEL</span>
+              <span class="feat-tag auto">SESSION LONGUE</span>
             </div>
-            <h3>Catalogue toujours à jour</h3>
-            <p>Dès que Mikaz ajoute ou met à jour un pack sur le panel admin du site, tous les joueurs le voient instantanément dans l'application en un clic sur Actualiser.</p>
+            <h3>Connexion persistante &amp; sécurité</h3>
+            <p>Cookies longue durée sur le site et « Rester connecté » dans <strong>Mikaz.exe</strong> : tu restes connecté même après chaque mise à jour.</p>
           </article>
         </div>
       </section>
 
-      <!-- CATALOGUE PUBLIC -->
+      <!-- CATALOGUE PUBLIC (SANS SECTION TOUT / SANS BLOOD FX / SANS HUD) -->
       <section class="catalogue container" id="catalogue">
         <div class="catalogue-head">
           <div>
             <span class="section-kicker">CATALOGUE EN LIGNE</span>
-            <h2>Packs disponibles sur Mikaz.exe</h2>
+            <h2>Packs &amp; Mods disponibles sur Mikaz.exe</h2>
           </div>
           <div class="filter-pills" id="categoryFilters">
-            <button type="button" class="filter-pill active" data-cat="ALL">Tous</button>
-            <button type="button" class="filter-pill" data-cat="pack-opti">Pack Opti</button>
+            <button type="button" class="filter-pill active" data-cat="pack-opti">Pack Opti</button>
             <button type="button" class="filter-pill" data-cat="pack-alltime">Pack Alltime</button>
             <button type="button" class="filter-pill" data-cat="pack-onetime">Pack Onetime</button>
             <button type="button" class="filter-pill" data-cat="pack-neige">Pack Neige</button>
             <button type="button" class="filter-pill" data-cat="pack-gf">Pack GF</button>
             <button type="button" class="filter-pill" data-cat="mods">Mods</button>
-            <button type="button" class="filter-pill" data-cat="mods-realiste">Mods Réaliste</button>
-            <button type="button" class="filter-pill" data-cat="blood-fx">Blood FX</button>
-            <button type="button" class="filter-pill" data-cat="hud">HUD</button>
           </div>
         </div>
         <div class="catalogue-grid" id="catalogueGrid"></div>
@@ -311,10 +307,7 @@
                 <option value="pack-onetime">Pack Onetime</option>
                 <option value="pack-neige">Pack Neige</option>
                 <option value="pack-gf">Pack GF</option>
-                <option value="mods">Mods (dossier mods)</option>
-                <option value="mods-realiste">Mods Réaliste (dossier mods)</option>
-                <option value="blood-fx">Blood FX (dossier effects)</option>
-                <option value="hud">HUD (dossier hud)</option>
+                <option value="mods">Mods (section Mods uniquement)</option>
               </select>
             </label>
           </div>
@@ -336,7 +329,8 @@
 
             <div class="dropzone" id="previewDropzone">
               <input type="file" id="previewImageFile" accept="image/*" hidden />
-              <div class="dropzone-icon">
+              <img id="previewThumbImg" class="preview-thumb hidden" alt="Aperçu" />
+              <div class="dropzone-icon" id="previewDropIcon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               </div>
               <div class="dropzone-title" id="previewDropLabel">Photo d'aperçu (optionnel)</div>

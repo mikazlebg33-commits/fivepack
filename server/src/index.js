@@ -46,6 +46,55 @@ function parseBool(v) {
   return v === true || v === 'true' || v === '1' || v === 'on' || v === 'oui';
 }
 
+const VALID_CATEGORIES = new Set([
+  'pack-opti',
+  'pack-alltime',
+  'pack-onetime',
+  'pack-neige',
+  'pack-gf',
+  'mods',
+]);
+
+function normalizeCategory(cat) {
+  const c = String(cat || '').trim().toLowerCase();
+  if (VALID_CATEGORIES.has(c)) return c;
+  if (c.includes('mod') || c === 'blood-fx' || c === 'hud') return 'mods';
+  return 'pack-opti';
+}
+
+// Inspect tail of uploaded .zip file to auto-detect data/, mods/, and *.ini
+function inspectZipCentralDirectory(filePath) {
+  try {
+    const stat = fs.statSync(filePath);
+    const readSize = Math.min(stat.size, 262144);
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(readSize);
+    fs.readSync(fd, buf, 0, readSize, stat.size - readSize);
+    fs.closeSync(fd);
+
+    const names = [];
+    for (let i = 0; i < buf.length - 46; i++) {
+      if (buf[i] === 0x50 && buf[i + 1] === 0x4b && buf[i + 2] === 0x01 && buf[i + 3] === 0x02) {
+        const nameLen = buf.readUInt16LE(i + 28);
+        const extraLen = buf.readUInt16LE(i + 30);
+        const cmtLen = buf.readUInt16LE(i + 32);
+        if (i + 46 + nameLen <= buf.length) {
+          names.push(buf.subarray(i + 46, i + 46 + nameLen).toString('utf8').toLowerCase());
+        }
+        i += 45 + nameLen + extraLen + cmtLen;
+      }
+    }
+    if (names.length === 0) return null;
+    return {
+      hasData: names.some((n) => /(^|\/)data(\/|$)/.test(n)),
+      hasMods: names.some((n) => /(^|\/)mods(\/|$)/.test(n) || n.endsWith('.rpf')),
+      hasReshade: names.some((n) => n.endsWith('.ini') || n.includes('reshade')),
+    };
+  } catch {
+    return null;
+  }
+}
+
 function buildZipBuffer(files) {
   const crcTable = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -140,7 +189,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, brand: 'Mikaz', database: db.usePostgres() ? 'postgres' : 'local', version: '2.0.0' });
+  res.json({ ok: true, brand: 'Mikaz', database: db.usePostgres() ? 'postgres' : 'local', version: '3.0.0' });
 });
 
 app.get('/api/client/download', (_req, res) => {
@@ -196,7 +245,16 @@ app.post('/api/auth/logout', (_req, res) => {
 });
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
-  res.json({ user: req.user });
+  // Refresh cookie TTL on visit so the user stays logged in permanently across visits/updates
+  const safeUser = {
+    id: req.user.id,
+    username: req.user.username,
+    displayName: req.user.displayName,
+    role: req.user.role,
+  };
+  const refreshedToken = signToken(safeUser);
+  setSessionCookie(res, refreshedToken);
+  res.json({ user: safeUser, token: refreshedToken });
 });
 
 app.get('/api/packs/public', async (_req, res) => {
@@ -273,6 +331,7 @@ app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
           name: pack.name,
           version: pack.version,
           category: pack.category,
+          isPreviewStub: true,
           contents: {
             hasMods: pack.hasMods,
             hasData: pack.hasData,
@@ -283,18 +342,9 @@ app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
       },
       {
         name: 'README.txt',
-        content: `Mikaz Pack: ${pack.name} (${pack.version})\nContient Mods: ${pack.hasMods ? 'Oui' : 'Non'}\nContient Data: ${pack.hasData ? 'Oui' : 'Non'}\nContient ReShade: ${pack.hasReshade ? 'Oui' : 'Non'}\n`,
+        content: `Mikaz Pack: ${pack.name} (${pack.version})\nContient Mods: ${pack.hasMods ? 'Oui' : 'Non'}\nContient Data: ${pack.hasData ? 'Oui' : 'Non'}\nContient .ini (ReShade): ${pack.hasReshade ? 'Oui' : 'Non'}\nNote: Aucune archive .zip n'a encore été uploadée par l'admin pour ce pack d'aperçu.\n`,
       },
     ];
-    if (pack.hasMods) {
-      zipFiles.push({ name: 'mods/mikaz_mods_preview.txt', content: 'Contenu Mods du pack (mode apercu Mikaz)\n' });
-    }
-    if (pack.hasData) {
-      zipFiles.push({ name: 'citizen/common/data/visualsettings_preview.txt', content: 'Contenu Data du pack (mode apercu Mikaz)\n' });
-    }
-    if (pack.hasReshade) {
-      zipFiles.push({ name: 'reshade-shaders/MikazPreset.ini', content: '[MikazPreset]\nMode=Apercu\n' });
-    }
 
     const zipBuf = buildZipBuffer(zipFiles);
     res.setHeader('Content-Type', 'application/zip');
@@ -325,15 +375,28 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
 
     const fileSize = packFile ? packFile.size : 0;
     const sizeLabel = (body.sizeLabel || '').trim() || (packFile ? formatBytes(fileSize) : 'Aperçu');
+    const category = normalizeCategory(body.category);
 
-    const hasMods = parseBool(body.hasMods ?? body.deleteCurrentMods);
-    const hasData = parseBool(body.hasData ?? body.replaceData);
-    const hasReshade = parseBool(body.hasReshade ?? body.installReshade);
+    let hasMods = parseBool(body.hasMods ?? body.deleteCurrentMods);
+    let hasData = parseBool(body.hasData ?? body.replaceData);
+    let hasReshade = parseBool(body.hasReshade ?? body.installReshade);
+
+    if (packFile) {
+      const detected = inspectZipCentralDirectory(packFile.path);
+      if (detected) {
+        hasMods = hasMods || detected.hasMods;
+        hasData = hasData || detected.hasData;
+        hasReshade = hasReshade || detected.hasReshade;
+      }
+    }
+    if (category === 'mods') {
+      hasMods = true;
+    }
 
     const pack = await db.createPack({
       name,
       version: (body.version || 'v1.0').trim(),
-      category: (body.category || 'pack-opti').trim(),
+      category,
       description: (body.description || '').trim(),
       sizeLabel,
       fileName: packFile ? packFile.originalname : null,
