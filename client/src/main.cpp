@@ -1221,7 +1221,7 @@ static void HandleWebMessage(const std::string& json) {
             std::filesystem::path packRoot = UnwrapPackRoot(extractDir);
             bool foundData = !FindPackDataDir(packRoot).empty();
             bool foundMods = !FindPackModsDir(packRoot).empty() || !FindRootRpfFiles(packRoot).empty();
-            auto inis = FindIniFiles(packRoot);
+            auto inis = FindPackIniFiles(packRoot);
             DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"extractedPath\":\"" + JsonEscape(WideToUtf8(extractDir.wstring())) + "\",\"extractedFiles\":" + std::to_string(count) + ",\"foundData\":" + (foundData ? "true" : "false") + ",\"foundMods\":" + (foundMods ? "true" : "false") + ",\"foundIniCount\":" + std::to_string(inis.size()) + "}");
         }).detach();
         return;
