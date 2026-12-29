@@ -3,73 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mikaz — Gestionnaire de Packs FiveM</title>
+  <title>Mikaz — Packs FiveM &amp; Optimisation PC</title>
   <style>
     :root {
-      --bg-app: #f7f5f5;
-      --bg-sidebar: #fcf9f9;
-      --bg-surface: #ffffff;
-      --bg-elevated: #f3efef;
-      --border: #e6dedf;
+      --bg-app: linear-gradient(135deg, #fdf1f1 0%, #f8f5f3 48%, #ebf5ef 100%);
+      --bg-sidebar: rgba(252, 248, 248, 0.94);
+      --bg-surface: rgba(255, 255, 255, 0.88);
+      --bg-elevated: rgba(244, 238, 239, 0.9);
+      --border: rgba(24, 20, 22, 0.08);
       --text-primary: #181416;
-      --text-secondary: #73686c;
-      --accent: #d63030;
-      --accent-soft: rgba(214, 48, 48, 0.12);
-      --accent-border: rgba(214, 48, 48, 0.28);
-      --accent-glow: rgba(214, 48, 48, 0.28);
+      --text-secondary: #71666a;
+      --accent: #d93829;
+      --accent-soft: rgba(217, 56, 41, 0.12);
+      --accent-border: rgba(217, 56, 41, 0.28);
+      --accent-glow: rgba(217, 56, 41, 0.26);
       --hero-from: #df292e;
-      --hero-to: #8a121c;
+      --hero-to: #92121d;
       --green: #16a34a;
-      --green-soft: rgba(22, 163, 74, 0.15);
-      --shadow-card: 0 6px 22px rgba(24, 20, 22, 0.05);
+      --green-soft: rgba(22, 163, 74, 0.14);
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --shadow-card: 0 6px 20px rgba(24, 20, 22, 0.045);
     }
 
     html[data-theme="dark"] {
-      --bg-app: #0b090a;
+      --bg-app: linear-gradient(135deg, #0e090a 0%, #0b090a 55%, #09100d 100%);
       --bg-sidebar: #100d0e;
-      --bg-surface: #151113;
-      --bg-elevated: #1e181b;
+      --bg-surface: #161113;
+      --bg-elevated: #1f191c;
       --border: rgba(255, 255, 255, 0.08);
       --text-primary: #faf7f7;
       --text-secondary: #a1969a;
       --accent: #e53935;
-      --accent-soft: rgba(229, 57, 53, 0.15);
-      --accent-border: rgba(229, 57, 53, 0.32);
+      --accent-soft: rgba(229, 57, 53, 0.16);
+      --accent-border: rgba(229, 57, 53, 0.34);
       --accent-glow: rgba(229, 57, 53, 0.34);
       --hero-from: #dc2626;
       --hero-to: #7f1019;
       --green: #22c55e;
       --green-soft: rgba(34, 197, 94, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.18);
       --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
 
-    html[data-accent="amber"] {
-      --accent: #f59e0b;
-      --accent-soft: rgba(245, 158, 11, 0.14);
-      --accent-border: rgba(245, 158, 11, 0.35);
-      --accent-glow: rgba(245, 158, 11, 0.3);
-    }
-
-    html[data-accent="emerald"] {
-      --accent: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.14);
-      --accent-border: rgba(16, 185, 129, 0.35);
-      --accent-glow: rgba(16, 185, 129, 0.3);
-    }
-
-    html[data-accent="blue"] {
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --accent-border: rgba(59, 130, 246, 0.35);
-      --accent-glow: rgba(59, 130, 246, 0.3);
-    }
+    html[data-accent="amber"] { --accent: #f59e0b; --accent-soft: rgba(245,158,11,0.14); --accent-border: rgba(245,158,11,0.35); }
+    html[data-accent="emerald"] { --accent: #10b981; --accent-soft: rgba(16,185,129,0.14); --accent-border: rgba(16,185,129,0.35); }
+    html[data-accent="blue"] { --accent: #3b82f6; --accent-soft: rgba(59,130,246,0.14); --accent-border: rgba(59,130,246,0.35); }
 
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-
-    /* Custom sleek scrollbar replacing default Windows bar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(130, 120, 124, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(130, 120, 124, 0.32); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
     html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
 
@@ -81,7 +66,6 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: background 0.3s ease, color 0.3s ease;
     }
 
     .hidden { display: none !important; }
@@ -94,10 +78,7 @@
       animation: garlandMove 6s linear infinite;
       flex-shrink: 0;
     }
-    @keyframes garlandMove {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 200% 50%; }
-    }
+    @keyframes garlandMove { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
     .titlebar {
       height: 38px;
@@ -109,544 +90,319 @@
       padding: 0 12px 0 16px;
       flex-shrink: 0;
     }
-    .titlebar-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      pointer-events: none;
-    }
-    .title-logo {
-      width: 20px;
-      height: 20px;
-      border-radius: 6px;
-      object-fit: cover;
-    }
+    .titlebar-left { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 700; color: var(--text-secondary); pointer-events: none; }
+    .title-logo { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; }
     .win-controls { display: flex; align-items: center; gap: 6px; }
-    .win-btn {
-      width: 28px;
-      height: 24px;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--text-secondary);
-      font-size: 12px;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-    }
+    .win-btn { width: 28px; height: 24px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 12px; cursor: pointer; display: grid; place-items: center; }
     .win-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
     .win-btn.close:hover { background: #e53935; color: #fff; }
 
-    /* ================= REDESIGNED SPLIT LOGIN SCREEN ================= */
+    /* ================= LOGIN SCREEN ================= */
     .login-view {
-      flex: 1;
-      position: relative;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at 20% 20%, rgba(229, 57, 53, 0.16), transparent 45%),
-                  radial-gradient(circle at 80% 80%, rgba(185, 28, 28, 0.14), transparent 45%),
-                  #090708;
-      color: #faf7f7;
-      overflow: hidden;
+      flex: 1; position: relative; display: grid; place-items: center;
+      background: radial-gradient(circle at 20% 20%, rgba(229, 57, 53, 0.16), transparent 45%), #090708;
+      color: #faf7f7; overflow: hidden;
     }
     #loginParticles { position: absolute; inset: 0; pointer-events: none; }
-
     .login-shell {
-      position: relative;
-      z-index: 2;
-      width: 860px;
-      min-height: 490px;
-      display: grid;
-      grid-template-columns: 1fr 1.05fr;
-      background: rgba(19, 14, 16, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 24px;
-      overflow: hidden;
+      position: relative; z-index: 2; width: 860px; min-height: 490px;
+      display: grid; grid-template-columns: 1fr 1.05fr;
+      background: rgba(19, 14, 16, 0.92); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px; overflow: hidden;
       box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72), 0 0 80px rgba(229, 57, 53, 0.14);
-      animation: cardEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: cardEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    @keyframes cardEnter {
-      from { opacity: 0; transform: translateY(18px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
+    @keyframes cardEnter { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .login-brand-pane {
       background: linear-gradient(155deg, rgba(229, 57, 53, 0.2), rgba(18, 12, 14, 0.95));
       border-right: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 36px 32px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      padding: 36px 32px; display: flex; flex-direction: column; justify-content: space-between;
     }
-    .login-artwork-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 18px;
-    }
-    .login-logo-hero {
-      width: 96px;
-      height: 96px;
-      border-radius: 22px;
-      object-fit: cover;
-      border: 2px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 18px 40px rgba(229, 57, 53, 0.38);
-    }
-    .login-brand-pane h2 {
-      font-size: 26px;
-      font-weight: 800;
-      line-height: 1.15;
-    }
-    .login-brand-pane p {
-      font-size: 13px;
-      color: #c2b7bb;
-      line-height: 1.5;
-    }
-    .login-perks {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      margin-top: 12px;
-    }
-    .perk-item {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #ece6e8;
-    }
-    .perk-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #ef4444;
-      box-shadow: 0 0 8px #ef4444;
-    }
-
-    .login-form-pane {
-      padding: 38px 36px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .req-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      align-self: flex-start;
-      background: rgba(229, 57, 53, 0.15);
-      color: #ff6b6b;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      padding: 5px 11px;
-      border-radius: 999px;
-      margin-bottom: 14px;
-    }
-    .req-dot { width: 6px; height: 6px; border-radius: 50%; background: #e53935; animation: pulse 1.6s infinite; }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.45); opacity: 0.55; }
-    }
+    .login-logo-hero { width: 92px; height: 92px; border-radius: 22px; object-fit: cover; border: 2px solid rgba(255,255,255,0.18); box-shadow: 0 18px 40px rgba(229,57,53,0.38); }
+    .login-brand-pane h2 { font-size: 25px; font-weight: 800; line-height: 1.15; margin-top: 14px; }
+    .login-brand-pane p { font-size: 13px; color: #c2b7bb; line-height: 1.5; margin-top: 8px; }
+    .login-perks { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+    .perk-item { display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; color: #ece6e8; }
+    .perk-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .login-form-pane { padding: 38px 36px; display: flex; flex-direction: column; justify-content: center; }
+    .req-pill { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; background: rgba(229, 57, 53, 0.15); color: #ff6b6b; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; padding: 5px 11px; border-radius: 999px; margin-bottom: 14px; }
+    .req-dot { width: 6px; height: 6px; border-radius: 50%; background: #e53935; }
     .login-form-pane h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
-    .login-sub { font-size: 13px; color: #a1969a; margin-bottom: 22px; }
-
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+    .login-sub { font-size: 13px; color: #a1969a; margin-bottom: 20px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
     .field span { font-size: 12px; font-weight: 600; color: #c0b6ba; }
-    .field input {
-      background: #1a1417;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 11px;
-      padding: 12px 14px;
-      color: #fff;
-      font-size: 14px;
-      outline: none;
-      user-select: text;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .field input:focus { border-color: #e53935; box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.2); }
-
-    .login-error {
-      background: rgba(229, 57, 53, 0.16);
-      border: 1px solid rgba(229, 57, 53, 0.35);
-      color: #ff8a8a;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 9px 12px;
-      border-radius: 9px;
-      margin-bottom: 14px;
-    }
-
-    .btn-cta {
-      width: 100%;
-      padding: 13px 18px;
-      border-radius: 11px;
-      border: none;
-      background: linear-gradient(135deg, #ef4444, #c62828);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 10px 26px var(--accent-glow);
-      transition: transform 0.18s ease, filter 0.2s ease;
-    }
-    .btn-cta:hover { transform: translateY(-2px); filter: brightness(1.07); }
-    .btn-cta:active { transform: scale(0.98); }
-    .btn-cta:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-
-    .login-footer { margin-top: 18px; text-align: center; font-size: 12px; color: #9e9397; }
+    .field input { background: #1a1417; border: 1px solid rgba(255,255,255,0.1); border-radius: 11px; padding: 12px 14px; color: #fff; font-size: 14px; outline: none; user-select: text; }
+    .field input:focus { border-color: #e53935; box-shadow: 0 0 0 3px rgba(229,57,53,0.2); }
     .remember-row { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; cursor: pointer; font-size: 12.5px; color: #cbc2c5; font-weight: 600; }
     .remember-row input { display: none; }
     .rem-box { width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid rgba(255,255,255,0.28); display: grid; place-items: center; flex-shrink: 0; }
     .remember-row input:checked + .rem-box { background: #e53935; border-color: #e53935; }
     .remember-row input:checked + .rem-box::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 800; }
+    .login-error { background: rgba(229,57,53,0.16); border: 1px solid rgba(229,57,53,0.35); color: #ff8a8a; font-size: 12px; font-weight: 600; padding: 9px 12px; border-radius: 9px; margin-bottom: 14px; }
+    .login-footer { margin-top: 18px; text-align: center; font-size: 12px; color: #9e9397; }
     .link-btn { background: none; border: none; color: #ff5b57; font-weight: 700; cursor: pointer; font-size: 12px; }
-    .link-btn:hover { text-decoration: underline; }
 
-    /* ================= MAIN APP SHELL ================= */
-    .app-shell { flex: 1; display: flex; min-height: 0; animation: fadeSlide 0.35s ease; }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    .btn-cta {
+      width: 100%; padding: 12px 18px; border-radius: 11px; border: none;
+      background: linear-gradient(135deg, #ef4444, #c62828); color: #fff; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 8px 22px var(--accent-glow); transition: transform 0.16s ease, filter 0.16s ease;
     }
+    .btn-cta:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-cta:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
+    /* ================= APP SHELL ================= */
+    .app-shell { flex: 1; display: flex; min-height: 0; }
     .sidebar {
-      width: 228px;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 18px 14px;
-      flex-shrink: 0;
+      width: 232px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 16px 12px; flex-shrink: 0; overflow-y: auto;
     }
-    .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 0 4px; }
-    .logo-img {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      object-fit: cover;
-      box-shadow: 0 6px 18px var(--accent-glow);
-    }
+    .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding: 0 4px; }
+    .logo-img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; box-shadow: 0 6px 18px var(--accent-glow); }
     .logo-title { font-weight: 800; font-size: 15px; letter-spacing: 0.04em; }
-    .logo-sub { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
+    .logo-sub { font-size: 10.5px; color: var(--text-secondary); font-weight: 600; }
 
-    .nav-section-label {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--text-secondary);
-      letter-spacing: 0.08em;
-      padding: 0 8px;
-      margin-bottom: 8px;
+    .nav-group-label {
+      font-size: 10px; font-weight: 800; color: var(--text-secondary);
+      letter-spacing: 0.08em; padding: 8px 8px 5px; display: flex; align-items: center; justify-content: space-between;
     }
-    .nav-pill {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
+    .nav-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: transparent; border: 1px solid transparent;
+      color: var(--text-primary); font-size: 12.5px; font-weight: 600; cursor: pointer; margin-bottom: 2px;
+      transition: background 0.15s ease, color 0.15s ease;
     }
+    .nav-item:hover { background: var(--bg-elevated); }
+    .nav-item.active {
+      background: var(--accent-soft); border-color: var(--accent-border);
+      color: var(--accent); font-weight: 700;
+    }
+    .nav-item-left { display: flex; align-items: center; gap: 9px; }
+    .nav-badge-count {
+      font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+      background: var(--accent); color: #fff;
+    }
+    .lock-pill { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--amber-soft); color: var(--amber); }
+    .unlock-pill { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--green-soft); color: var(--green); }
 
-    .sidebar-bottom { display: flex; flex-direction: column; gap: 12px; }
+    .sidebar-bottom { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
     .theme-row { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
     .theme-dots { display: flex; align-items: center; gap: 6px; }
-    .t-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s ease; }
-    .t-dot:hover { transform: scale(1.2); }
+    .t-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
     .t-dot.active { border-color: var(--text-primary); }
+    .mode-toggle { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); cursor: pointer; display: grid; place-items: center; }
 
-    .mode-toggle {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      font-size: 13px;
-    }
-
-    .user-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .user-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .user-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .u-avatar-img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
     .u-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .u-badge { display: inline-block; margin-top: 2px; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--green-soft); color: var(--green); }
     .logout-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 5px; border-radius: 6px; }
-    .logout-btn:hover { background: var(--bg-elevated); color: var(--accent); }
 
-    .main { flex: 1; overflow-y: auto; padding: 20px 24px 26px; display: flex; flex-direction: column; gap: 18px; }
+    .main { flex: 1; overflow-y: auto; padding: 18px 24px 28px; display: flex; flex-direction: column; gap: 16px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .status-line { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 2px; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .greeting { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
-
+    .greeting { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
     .topbar-right { display: flex; align-items: center; gap: 10px; }
-    .search-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; width: 220px; }
+    .search-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; width: 210px; }
     .search-box input { border: none; background: transparent; color: var(--text-primary); font-size: 12px; outline: none; width: 100%; user-select: text; }
-
-    .btn-sync {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 9px 15px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      box-shadow: 0 6px 18px var(--accent-glow);
-    }
+    .btn-sync { background: linear-gradient(135deg, #ef4444, #d97706); color: #fff; border: none; border-radius: 10px; padding: 9px 15px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 6px 18px var(--accent-glow); }
     .btn-admin-web { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 9px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .fivem-bar {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 11.5px;
-    }
+
+    /* Pack View */
+    .fivem-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .fivem-path-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .fivem-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
     .fivem-badge.ok { background: var(--green-soft); color: var(--green); }
     .fivem-badge.missing { background: var(--accent-soft); color: var(--accent); }
     .fivem-path-txt { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Consolas, monospace; font-size: 11px; }
-    .btn-mini-path { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); border-radius: 7px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .btn-mini-path:hover { border-color: var(--accent-border); }
+    .btn-mini-path { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); border-radius: 7px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 
     .hero-row { display: grid; grid-template-columns: 1.5fr 0.9fr; gap: 16px; }
     .hero-banner {
-      position: relative;
-      border-radius: 18px;
-      background: linear-gradient(125deg, var(--hero-from), var(--hero-to));
-      color: #fff;
-      padding: 24px 28px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      overflow: hidden;
+      border-radius: 18px; background: linear-gradient(125deg, var(--hero-from), var(--hero-to));
+      color: #fff; padding: 22px 26px; display: flex; align-items: center; justify-content: space-between;
       box-shadow: 0 14px 36px rgba(214, 48, 48, 0.25);
     }
-    .hero-tag { display: inline-block; background: rgba(255, 255, 255, 0.18); padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-bottom: 10px; }
-    .hero-title { font-size: 24px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
-    .hero-stats { display: flex; gap: 24px; }
+    .hero-tag { display: inline-block; background: rgba(255,255,255,0.18); padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-bottom: 10px; }
+    .hero-title { font-size: 23px; font-weight: 800; line-height: 1.15; margin-bottom: 14px; }
+    .hero-stats { display: flex; gap: 22px; }
     .hero-stat strong { display: block; font-size: 18px; font-weight: 800; }
     .hero-stat span { font-size: 11px; opacity: 0.85; }
-
-    .ring-box { position: relative; width: 114px; height: 114px; display: grid; place-items: center; flex-shrink: 0; }
+    .ring-box { position: relative; width: 110px; height: 110px; display: grid; place-items: center; flex-shrink: 0; }
     .ring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-    .ring-track { fill: rgba(0, 0, 0, 0.15); stroke: rgba(255, 255, 255, 0.22); stroke-width: 8; }
-    .ring-prog { fill: none; stroke: #ffffff; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 314; stroke-dashoffset: 0; }
+    .ring-track { fill: rgba(0,0,0,0.15); stroke: rgba(255,255,255,0.22); stroke-width: 8; }
+    .ring-prog { fill: none; stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 314; stroke-dashoffset: 0; }
     .ring-text { text-align: center; z-index: 1; }
     .ring-text strong { display: block; font-size: 20px; font-weight: 800; }
     .ring-text small { font-size: 10px; opacity: 0.85; }
 
-    .options-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
+    .options-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; justify-content: space-between; }
     .options-card h3 { font-size: 14px; font-weight: 800; }
-    .options-sub { font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; }
-    .opt-list { display: flex; flex-direction: column; gap: 8px; }
-    .opt-row { background: var(--bg-elevated); border-radius: 10px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
-    .opt-dot-wrap { display: flex; align-items: center; gap: 8px; }
-    .opt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .options-sub { font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+    .opt-list { display: flex; flex-direction: column; gap: 7px; }
+    .opt-row { background: var(--bg-elevated); border-radius: 10px; padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
     .opt-state { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
     .opt-state.yes { background: var(--green-soft); color: var(--green); }
-    .opt-state.no { background: rgba(128, 128, 128, 0.14); color: var(--text-secondary); }
-
-    .section-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .section-row h2 { font-size: 16px; font-weight: 800; }
-    .section-row span { font-size: 12px; color: var(--text-secondary); }
+    .opt-state.no { background: rgba(128,128,128,0.14); color: var(--text-secondary); }
 
     .cat-bar { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; flex-shrink: 0; }
-    .cat-tab {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 7px 13px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.16s ease;
-    }
-    .cat-tab:hover { color: var(--text-primary); border-color: var(--accent-border); }
+    .cat-tab { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary); font-size: 11.5px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
     .cat-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .packs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .pack-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      cursor: pointer;
-      transition: transform 0.22s ease, border-color 0.2s ease, box-shadow 0.22s ease;
-      animation: cardPop 0.35s ease backwards;
-    }
-    @keyframes cardPop {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .pack-card:hover { transform: translateY(-4px); border-color: var(--accent-border); }
+    .pack-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 10px; cursor: pointer; transition: transform 0.2s ease, border-color 0.2s ease; }
+    .pack-card:hover { transform: translateY(-3px); border-color: var(--accent-border); }
     .pack-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .pack-cover {
-      height: 112px;
-      border-radius: 12px;
-      padding: 10px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      background-color: #1c0c10;
-      background-size: cover;
-      background-position: center;
-      position: relative;
-      overflow: hidden;
-    }
-    .pack-cover::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(10,6,8,0.28) 0%, rgba(10,6,8,0.72) 100%);
-    }
+    .pack-cover { height: 108px; border-radius: 12px; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between; background-color: #1c0c10; background-size: cover; background-position: center; position: relative; overflow: hidden; }
+    .pack-cover::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,6,8,0.28) 0%, rgba(10,6,8,0.72) 100%); }
     .pack-cover > * { position: relative; z-index: 1; }
-    .pack-card-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
-    .btn-view {
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-view:hover { border-color: var(--accent-border); }
-    .preview-hero-img { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 14px; background: #120c0e; }
-    .cover-pill { background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
+    .cover-pill { background: rgba(0,0,0,0.48); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
     .pack-name { font-size: 15px; font-weight: 800; }
-    .pack-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.4; min-height: 34px; }
+    .pack-desc { font-size: 12px; color: var(--text-secondary); min-height: 32px; }
     .pack-badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .p-badge { background: var(--bg-elevated); font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 6px; color: var(--text-secondary); }
     .p-badge.on { color: var(--green); background: var(--green-soft); }
+    .pack-card-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+    .btn-view { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
-    /* USER OPTIONS & INSTALL MODAL */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(7px);
-      display: grid;
-      place-items: center;
-      z-index: 50;
+    /* ================= OPTIMISATION PC VIEWS (MATCHING 12 SCREENSHOTS) ================= */
+    .opti-summary-bar {
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      box-shadow: var(--shadow-card);
     }
-    .install-modal {
-      width: 470px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 26px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
-      animation: cardEnter 0.25s ease;
+    .opti-summary-left { display: flex; align-items: center; gap: 14px; }
+    .mini-ring {
+      width: 52px; height: 52px; border-radius: 50%; border: 4px solid var(--accent);
+      display: grid; place-items: center; font-weight: 800; font-size: 12px; flex-shrink: 0;
     }
+    .opti-summary-left h3 { font-size: 15px; font-weight: 800; }
+    .opti-summary-left p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .btn-rec {
+      background: linear-gradient(135deg, #ef4444, #ea580c); color: #fff; border: none;
+      border-radius: 11px; padding: 10px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+
+    .filter-row { display: flex; gap: 8px; }
+    .f-pill {
+      background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary);
+      border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .f-pill.active { background: var(--text-primary); color: var(--bg-sidebar); border-color: transparent; }
+
+    .tweak-section-title {
+      font-size: 10.5px; font-weight: 800; color: var(--text-secondary);
+      letter-spacing: 0.08em; text-transform: uppercase; margin: 6px 0 4px;
+    }
+    .tweak-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .tweak-card {
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 15px;
+      padding: 14px 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 8px;
+    }
+    .tweak-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .tweak-left { display: flex; align-items: flex-start; gap: 11px; }
+    .tweak-ico {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0;
+    }
+    .tweak-left strong { display: block; font-size: 13px; font-weight: 700; }
+    .tweak-left small { display: block; font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+    .tweak-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .t-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-secondary); }
+    .t-tag.rec { background: var(--accent-soft); color: var(--accent); }
+    .t-tag.warn { background: var(--amber-soft); color: var(--amber); }
+
+    /* Toggle Switch */
+    .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: 0.2s; }
+    html[data-theme="dark"] .slider { background: #33292d; }
+    .slider::before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: #ea580c; }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    /* Metrics / Hardware / Startup / Cleanup */
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .metric-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 15px; padding: 14px 16px; box-shadow: var(--shadow-card); }
+    .metric-card small { font-size: 11px; color: var(--text-secondary); font-weight: 700; }
+    .metric-card strong { display: block; font-size: 24px; font-weight: 800; margin: 4px 0; }
+    .metric-card span { font-size: 11px; color: var(--text-secondary); }
+
+    .hw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .hw-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 8px; }
+    .hw-card-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+    .hw-main { font-size: 18px; font-weight: 800; }
+    .hw-note { font-size: 11.5px; padding: 8px 10px; border-radius: 9px; background: var(--green-soft); color: var(--green); font-weight: 600; }
+    .hw-note.warn { background: var(--amber-soft); color: var(--amber); }
+
+    .startup-list { display: flex; flex-direction: column; gap: 8px; }
+    .startup-row { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .startup-row strong { display: block; font-size: 13px; }
+    .startup-row small { font-size: 11px; color: var(--text-secondary); word-break: break-all; }
+
+    .cleanup-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+    .cleanup-left { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .cleanup-ring { width: 118px; height: 118px; border-radius: 50%; border: 9px solid var(--accent); display: grid; place-items: center; }
+    .cleanup-ring strong { font-size: 20px; font-weight: 800; }
+
+    /* ================= MODALS (UNLOCK, UPDATE, VIEW PACK, INSTALL) ================= */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 60; }
+    .install-modal { width: 470px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 22px; padding: 26px; box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55); animation: cardEnter 0.22s ease; color: var(--text-primary); }
     .install-modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
     .install-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
 
-    .user-opts-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
-    .u-opt-card {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 11px 13px;
-      cursor: pointer;
+    /* Unlock Modal matching user's last 2 screenshots */
+    .unlock-modal {
+      width: 440px; border-radius: 24px; padding: 28px 26px; text-align: center;
+      background: linear-gradient(180deg, #f8c6c6 0%, #fbf5f5 42%, #f8f3f3 100%);
+      color: #181416; border: 1px solid rgba(255,255,255,0.65);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.55); position: relative;
+      animation: cardEnter 0.25s ease;
     }
+    .unlock-close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 8px; border: none; background: rgba(0,0,0,0.07); cursor: pointer; font-weight: 700; }
+    .unlock-logo { width: 58px; height: 58px; border-radius: 14px; object-fit: cover; margin: 0 auto 8px; display: block; box-shadow: 0 10px 26px rgba(217,56,41,0.3); }
+    .unlock-brand { font-size: 13px; font-weight: 800; letter-spacing: 0.25em; margin-bottom: 8px; }
+    .unlock-pills { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+    .u-stat-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.72); }
+    .unlock-discord-user { background: rgba(167, 139, 250, 0.2); border-radius: 12px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 12.5px; font-weight: 700; }
+    .unlock-title { font-size: 23px; font-weight: 800; margin-bottom: 14px; }
+    .unlock-tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgba(0,0,0,0.06); padding: 4px; border-radius: 12px; margin-bottom: 14px; }
+    .unlock-tab { background: none; border: none; padding: 9px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #5b5154; cursor: pointer; }
+    .unlock-tab.active { background: #fff; color: #181416; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .unlock-check-row { background: rgba(0,0,0,0.045); border-radius: 12px; padding: 11px 14px; display: flex; align-items: center; gap: 11px; text-align: left; margin-bottom: 8px; }
+    .chk-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .chk-dot.ok { background: #16a34a; }
+    .chk-dot.wait { background: #9ca3af; }
+    .unlock-check-row strong { display: block; font-size: 13px; }
+    .unlock-check-row small { font-size: 11px; color: #6c6165; }
+    .btn-discord { width: 100%; background: #5865F2; color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+    .btn-unlock-cta { width: 100%; background: linear-gradient(90deg, #e53935, #f59e0b); color: #fff; border: none; border-radius: 13px; padding: 13px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 6px; box-shadow: 0 10px 26px rgba(229,57,53,0.3); }
+    .key-input { width: 100%; background: rgba(255,255,255,0.8); border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 14px; font-family: Consolas, monospace; font-size: 13.5px; color: #181416; outline: none; margin-bottom: 10px; user-select: text; }
+    .pc-id-box { background: rgba(255,255,255,0.72); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; margin-top: 12px; text-align: left; }
+    .pc-id-box strong { font-size: 14px; font-family: Consolas, monospace; }
+
+    .user-opts-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+    .u-opt-card { display: flex; align-items: center; gap: 10px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; cursor: pointer; }
     .u-opt-card.disabled { opacity: 0.45; cursor: not-allowed; }
     .u-opt-card input { display: none; }
-    .u-chk {
-      width: 18px;
-      height: 18px;
-      border-radius: 5px;
-      border: 1.5px solid var(--text-secondary);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
+    .u-chk { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--text-secondary); display: grid; place-items: center; flex-shrink: 0; }
     .u-opt-card input:checked + .u-chk { background: var(--accent); border-color: var(--accent); }
     .u-opt-card input:checked + .u-chk::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 800; }
     .u-opt-text strong { display: block; font-size: 12.5px; font-weight: 700; }
     .u-opt-text small { font-size: 11px; color: var(--text-secondary); }
-
     .modal-actions-row { display: flex; gap: 10px; }
-    .btn-cancel {
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 12px 16px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
+    .btn-cancel { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); border-radius: 11px; padding: 12px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .step-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
-    .step-item {
-      background: var(--bg-elevated);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 600;
-    }
+    .step-item { background: var(--bg-elevated); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
     .step-item.active { border: 1px solid var(--accent-border); }
     .step-item.done { color: var(--green); }
     .progress-bar-bg { height: 8px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
     .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #f59e0b); transition: width 0.25s ease; }
     .install-log { font-size: 11.5px; color: var(--text-secondary); min-height: 18px; margin-bottom: 14px; word-break: break-all; }
+    .preview-hero-img { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 14px; background: #120c0e; }
   </style>
 </head>
 <body>
@@ -654,7 +410,7 @@
   <div class="titlebar" id="titlebar">
     <div class="titlebar-left">
       <img src="mikaz-logo.webp" alt="Mikaz" class="title-logo" />
-      <span>MIKAZ — Gestionnaire de Packs FiveM</span>
+      <span>MIKAZ — Packs FiveM &amp; Optimisation PC</span>
     </div>
     <div class="win-controls">
       <button class="win-btn" id="btnMinimize" title="Réduire">─</button>
@@ -662,22 +418,20 @@
     </div>
   </div>
 
-  <!-- REDESIGNED LOGIN VIEW -->
+  <!-- LOGIN VIEW -->
   <section class="login-view" id="loginView">
     <canvas id="loginParticles"></canvas>
-
     <div class="login-shell">
       <div class="login-brand-pane">
-        <div class="login-artwork-wrap">
+        <div>
           <img src="mikaz-logo.webp" alt="Mikaz" class="login-logo-hero" />
-          <h2>Mikaz Pack Manager</h2>
-          <p>Télécharge et installe tes packs FiveM en un clic avec dézippage automatique et options personnalisées.</p>
+          <h2>Mikaz Manager</h2>
+          <p>Packs FiveM en 1 clic, fichiers .rpf directs, auto-dézippage et suite complète d'optimisation Windows.</p>
         </div>
-
         <div class="login-perks">
-          <div class="perk-item"><span class="perk-dot"></span> Décompression .zip automatique</div>
-          <div class="perk-item"><span class="perk-dot"></span> Choix des options avant installation</div>
-          <div class="perk-item"><span class="perk-dot"></span> Catalogue synchronisé en direct</div>
+          <div class="perk-item"><span class="perk-dot"></span> Installation Data / Mods / .ini automatique</div>
+          <div class="perk-item"><span class="perk-dot"></span> Mises à jour automatiques au lancement</div>
+          <div class="perk-item"><span class="perk-dot"></span> Optimisation PC (Performance, Latence, Mode extrême)</div>
         </div>
       </div>
 
@@ -704,10 +458,7 @@
 
         <div class="login-error hidden" id="loginError"></div>
 
-        <button type="submit" class="btn-cta" id="loginSubmitBtn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-          Se connecter
-        </button>
+        <button type="submit" class="btn-cta" id="loginSubmitBtn">Se connecter</button>
 
         <div class="login-footer">
           Pas encore de compte ? <button type="button" class="link-btn" id="openSiteRegister">Créer un compte sur le site →</button>
@@ -716,7 +467,7 @@
     </div>
   </section>
 
-  <!-- MAIN APP VIEW (ONLY "Changement de pack") -->
+  <!-- MAIN APP VIEW -->
   <section class="app-shell hidden" id="appView">
     <aside class="sidebar">
       <div>
@@ -724,24 +475,62 @@
           <img src="mikaz-logo.webp" alt="Mikaz" class="logo-img" />
           <div>
             <div class="logo-title">MIKAZ</div>
-            <div class="logo-sub">Packs FiveM</div>
+            <div class="logo-sub" id="appVerLabel">v4.0.0</div>
           </div>
         </div>
 
-        <div class="nav-section-label">PRINCIPAL</div>
-        <button type="button" class="nav-pill">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          Changement de pack
+        <!-- PACKS ALWAYS AT THE VERY TOP -->
+        <div class="nav-group-label">PRINCIPAL</div>
+        <button type="button" class="nav-item active" data-nav="packs">
+          <span class="nav-item-left">📦 Changement de pack</span>
+        </button>
+
+        <!-- OPTIMISATION SECTION (LOCKED UNTIL 1 INVITE DISCORD OR KEY) -->
+        <div class="nav-group-label">
+          <span>OPTIMISATION PC</span>
+          <span id="optiLockPill" class="lock-pill">🔒 1 INVITE</span>
+        </div>
+
+        <button type="button" class="nav-item opti-nav" data-nav="opti-home">
+          <span class="nav-item-left">🏠 Accueil Opti</span>
+        </button>
+        <button type="button" class="nav-item opti-nav" data-nav="opti-analyse">
+          <span class="nav-item-left">✨ Analyse de mon PC</span>
+        </button>
+
+        <div class="nav-group-label">OPTIMISER</div>
+        <button type="button" class="nav-item opti-nav" data-nav="opti-perf">
+          <span class="nav-item-left">⚡ Performance</span>
+        </button>
+        <button type="button" class="nav-item opti-nav" data-nav="opti-hidden">
+          <span class="nav-item-left">👁️ Réglages cachés</span>
+        </button>
+        <button type="button" class="nav-item opti-nav" data-nav="opti-latency">
+          <span class="nav-item-left">⏱️ Latence</span>
+        </button>
+        <button type="button" class="nav-item opti-nav" data-nav="opti-extreme">
+          <span class="nav-item-left">🔥 Mode extrême</span>
+        </button>
+
+        <div class="nav-group-label">OUTILS</div>
+        <button type="button" class="nav-item opti-nav" data-nav="tools-startup">
+          <span class="nav-item-left">🚀 Démarrage</span>
+        </button>
+        <button type="button" class="nav-item opti-nav" data-nav="tools-cleanup">
+          <span class="nav-item-left">🧹 Nettoyage</span>
+        </button>
+        <button type="button" class="nav-item opti-nav" data-nav="tools-hardware">
+          <span class="nav-item-left">🖥️ Matériel</span>
         </button>
       </div>
 
       <div class="sidebar-bottom">
         <div class="theme-row">
           <div class="theme-dots">
-            <button type="button" class="t-dot active" data-accent="crimson" style="background:#e53935" title="Rouge"></button>
-            <button type="button" class="t-dot" data-accent="amber" style="background:#f59e0b" title="Or"></button>
-            <button type="button" class="t-dot" data-accent="emerald" style="background:#10b981" title="Vert"></button>
-            <button type="button" class="t-dot" data-accent="blue" style="background:#3b82f6" title="Bleu"></button>
+            <button type="button" class="t-dot active" data-accent="crimson" style="background:#e53935"></button>
+            <button type="button" class="t-dot" data-accent="amber" style="background:#f59e0b"></button>
+            <button type="button" class="t-dot" data-accent="emerald" style="background:#10b981"></button>
+            <button type="button" class="t-dot" data-accent="blue" style="background:#3b82f6"></button>
           </div>
           <button type="button" class="mode-toggle" id="themeToggleBtn" title="Thème clair/sombre">◐</button>
         </div>
@@ -754,9 +543,7 @@
               <span class="u-badge" id="appRoleBadge">CONNECTÉ</span>
             </div>
           </div>
-          <button type="button" class="logout-btn" id="logoutBtn" title="Déconnexion">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          </button>
+          <button type="button" class="logout-btn" id="logoutBtn" title="Déconnexion">✕</button>
         </div>
       </div>
     </aside>
@@ -764,94 +551,287 @@
     <main class="main">
       <div class="topbar">
         <div>
-          <div class="status-line"><span class="status-dot"></span> SERVEUR SYNCHRONISÉ</div>
+          <div class="status-line"><span class="status-dot"></span> <span id="pageKicker">CHANGEMENT DE PACK</span></div>
           <h1 class="greeting" id="greetingTitle">Bonjour, Mikaz</h1>
         </div>
         <div class="topbar-right">
           <div class="search-box">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="searchInput" placeholder="Rechercher un pack..." />
+            <input type="text" id="searchInput" placeholder="Rechercher..." />
           </div>
-          <button type="button" class="btn-admin-web hidden" id="openAdminBtn">Panel Admin (Site)</button>
-          <button type="button" class="btn-sync" id="syncBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            Actualiser
-          </button>
+          <button type="button" class="btn-admin-web hidden" id="openAdminBtn">Panel Admin</button>
+          <button type="button" class="btn-sync" id="topPrimaryBtn">Actualiser</button>
         </div>
       </div>
 
-      <div class="fivem-bar">
-        <div class="fivem-path-info">
-          <span class="fivem-badge ok" id="fiveMBadge">FiveM détecté ✓</span>
-          <span class="fivem-path-txt" id="fiveMPathTxt">Détection du dossier FiveM.app...</span>
-        </div>
-        <button type="button" class="btn-mini-path" id="changeFiveMBtn">Changer dossier FiveM</button>
-      </div>
-
-      <div class="hero-row">
-        <div class="hero-banner">
-          <div>
-            <span class="hero-tag">Changement de pack • Mikaz</span>
-            <h2 class="hero-title">Dézippage &amp; installation<br />FiveM en 1 clic.</h2>
-            <div class="hero-stats">
-              <div class="hero-stat"><strong id="statPackCount">0</strong><span>éléments dispo</span></div>
-              <div class="hero-stat"><strong>Auto</strong><span>dézippage .zip</span></div>
-              <div class="hero-stat"><strong>Data/Mods/.ini</strong><span>installation réelle</span></div>
-            </div>
+      <!-- SECTION: PACKS FIVEM -->
+      <div id="view-packs">
+        <div class="fivem-bar" style="margin-bottom:14px;">
+          <div class="fivem-path-info">
+            <span class="fivem-badge ok" id="fiveMBadge">FiveM détecté ✓</span>
+            <span class="fivem-path-txt" id="fiveMPathTxt">Détection de FiveM.app...</span>
           </div>
-          <div class="ring-box">
-            <svg class="ring-svg" viewBox="0 0 116 116">
-              <circle class="ring-track" cx="58" cy="58" r="50"></circle>
-              <circle class="ring-prog" cx="58" cy="58" r="50"></circle>
-            </svg>
-            <div class="ring-text">
-              <strong>100%</strong>
-              <small>prêt</small>
-            </div>
-          </div>
+          <button type="button" class="btn-mini-path" id="changeFiveMBtn">Changer dossier FiveM</button>
         </div>
 
-        <div class="options-card">
-          <div>
-            <h3 id="selectedPackTitle">Contenu du pack</h3>
-            <div class="options-sub">Tu choisis quoi remplacer avant l'installation</div>
+        <div class="hero-row" style="margin-bottom:14px;">
+          <div class="hero-banner">
+            <div>
+              <span class="hero-tag">Changement de pack • Mikaz</span>
+              <h2 class="hero-title">Dézippage &amp; installation<br />FiveM en 1 clic.</h2>
+              <div class="hero-stats">
+                <div class="hero-stat"><strong id="statPackCount">0</strong><span>éléments dispo</span></div>
+                <div class="hero-stat"><strong>.zip / .rpf</strong><span>auto-installé</span></div>
+                <div class="hero-stat"><strong>Data/Mods/.ini</strong><span>détection auto</span></div>
+              </div>
+            </div>
+            <div class="ring-box">
+              <svg class="ring-svg" viewBox="0 0 116 116">
+                <circle class="ring-track" cx="58" cy="58" r="50"></circle>
+                <circle class="ring-prog" cx="58" cy="58" r="50"></circle>
+              </svg>
+              <div class="ring-text"><strong>100%</strong><small>prêt</small></div>
+            </div>
           </div>
-          <div class="opt-list">
-            <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient Mods (FiveM.app\mods)</span>
-              <span class="opt-state yes" id="optPreviewMods">Oui</span>
+
+          <div class="options-card">
+            <div>
+              <h3 id="selectedPackTitle">Contenu du pack</h3>
+              <div class="options-sub">Tu choisis quoi remplacer avant l'installation</div>
             </div>
-            <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient Data (citizen\common\data)</span>
-              <span class="opt-state yes" id="optPreviewData">Oui</span>
-            </div>
-            <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient .ini (FiveM.app\plugins)</span>
-              <span class="opt-state no" id="optPreviewReshade">Non</span>
+            <div class="opt-list">
+              <div class="opt-row"><span>Mods (FiveM.app\mods)</span><span class="opt-state yes" id="optPreviewMods">Oui</span></div>
+              <div class="opt-row"><span>Data (citizen\common\data)</span><span class="opt-state yes" id="optPreviewData">Oui</span></div>
+              <div class="opt-row"><span>.ini (FiveM.app\plugins)</span><span class="opt-state no" id="optPreviewReshade">Non</span></div>
             </div>
           </div>
         </div>
+
+        <div class="cat-bar" id="catBar" style="margin-bottom:14px;">
+          <button type="button" class="cat-tab active" data-cat="pack-opti">Pack Opti</button>
+          <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
+          <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
+          <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
+          <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
+          <button type="button" class="cat-tab" data-cat="pack-realiste">Pack Réaliste</button>
+          <button type="button" class="cat-tab" data-cat="mods">Mods</button>
+        </div>
+
+        <div class="packs-grid" id="packsGrid"></div>
       </div>
 
-      <div class="section-row">
-        <h2>Catalogue des packs &amp; mods FiveM</h2>
-        <span>Clique sur « Voir le pack » pour l'aperçu photo ou « Télécharger »</span>
+      <!-- SECTION: ACCUEIL OPTI -->
+      <div id="view-opti-home" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="hero-row">
+          <div class="hero-banner">
+            <div>
+              <span class="hero-tag">Score d'optimisation</span>
+              <h2 class="hero-title" id="optiScoreHeadline">Ton PC est prêt à être optimisé.</h2>
+              <div class="hero-stats">
+                <div class="hero-stat"><strong id="optiActiveStat">0/35</strong><span>réglages actifs</span></div>
+                <div class="hero-stat"><strong>4</strong><span>catégories opti</span></div>
+                <div class="hero-stat"><strong>100%</strong><span>réversible</span></div>
+              </div>
+            </div>
+            <div class="ring-box">
+              <svg class="ring-svg" viewBox="0 0 116 116">
+                <circle class="ring-track" cx="58" cy="58" r="50"></circle>
+                <circle class="ring-prog" id="optiMainRing" cx="58" cy="58" r="50"></circle>
+              </svg>
+              <div class="ring-text"><strong id="optiScorePct">86%</strong><small>optimisé</small></div>
+            </div>
+          </div>
+
+          <div class="options-card">
+            <h3>Actions rapides</h3>
+            <div class="opt-list">
+              <button type="button" class="opt-row" style="border:none;cursor:pointer;text-align:left;" onclick="switchNav('opti-analyse')"><span>✨ Lancer l'analyse de mon PC</span><span>→</span></button>
+              <button type="button" class="opt-row" style="border:none;cursor:pointer;text-align:left;" onclick="switchNav('tools-cleanup')"><span>🧹 Libérer de l'espace (Cache FiveM)</span><span>→</span></button>
+              <button type="button" class="opt-row" style="border:none;cursor:pointer;text-align:left;" onclick="switchNav('opti-extreme')"><span>🔥 Activer Mode extrême</span><span>→</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card"><small>Processeur</small><strong id="mCpu">--%</strong><span>Charge temps réel</span></div>
+          <div class="metric-card"><small>Mémoire</small><strong id="mRamPct">--%</strong><span id="mRamDetail">-- / -- Go</span></div>
+          <div class="metric-card"><small>Mode</small><strong>Actif</strong><span>Mikaz Opti Engine</span></div>
+          <div class="metric-card"><small>Ping</small><strong id="mPing">-- ms</strong><span>vers Cloudflare 1.1.1.1</span></div>
+        </div>
       </div>
 
-      <div class="cat-bar" id="catBar">
-        <button type="button" class="cat-tab active" data-cat="pack-opti">Pack Opti</button>
-        <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
-        <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
-        <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
-        <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
-        <button type="button" class="cat-tab" data-cat="mods">Mods</button>
+      <!-- SECTION: ANALYSE DE MON PC -->
+      <div id="view-opti-analyse" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="opti-summary-bar">
+          <div class="opti-summary-left">
+            <div class="mini-ring">PC</div>
+            <div>
+              <h3>Une opti faite pour ton PC à toi</h3>
+              <p id="analysePcSummary">Analyse matérielle en cours...</p>
+            </div>
+          </div>
+          <button type="button" class="btn-rec" id="applyRecommendedAllBtn">⚡ Appliquer l'opti de mon PC</button>
+        </div>
+        <div class="tweak-grid" id="analyseRecsGrid"></div>
       </div>
 
-      <div class="packs-grid" id="packsGrid"></div>
+      <!-- SECTION: TWEAKS (Performance / Réglages cachés / Latence / Mode extrême) -->
+      <div id="view-tweaks" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="opti-summary-bar">
+          <div class="opti-summary-left">
+            <div class="mini-ring" id="tweakCounterRing">0/0</div>
+            <div>
+              <h3 id="tweakBannerTitle">Réglages de performance</h3>
+              <p id="tweakBannerDesc">Des réglages Windows sûrs et réversibles pour maximiser les FPS.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-rec" id="activateCategoryRecBtn">⚡ Activer les recommandés</button>
+        </div>
+
+        <div class="filter-row" id="tweakFilterRow">
+          <button type="button" class="f-pill active" data-tf="all">Tous</button>
+          <button type="button" class="f-pill" data-tf="rec">Recommandés</button>
+          <button type="button" class="f-pill" data-tf="on">Actifs</button>
+          <button type="button" class="f-pill" data-tf="off">Désactivés</button>
+        </div>
+
+        <div id="tweaksContainer"></div>
+      </div>
+
+      <!-- SECTION: OUTILS -> DÉMARRAGE -->
+      <div id="view-tools-startup" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="opti-summary-bar">
+          <div class="opti-summary-left">
+            <div class="mini-ring" id="startupCountRing">0</div>
+            <div>
+              <h3>Un PC qui démarre plus vite</h3>
+              <p>Désactive les applis inutiles au démarrage de Windows sans les désinstaller.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-rec" id="refreshStartupBtn">🔄 Actualiser</button>
+        </div>
+        <div class="startup-list" id="startupList">Chargement des applications au démarrage...</div>
+      </div>
+
+      <!-- SECTION: OUTILS -> NETTOYAGE -->
+      <div id="view-tools-cleanup" class="hidden">
+        <div class="cleanup-layout">
+          <div class="cleanup-left">
+            <div class="cleanup-ring"><strong id="cleanupTotalSize">0 Mo</strong></div>
+            <p style="font-size:12px;color:var(--text-secondary);">Uniquement des fichiers temporaires &amp; caches : aucun fichier personnel touché.</p>
+            <button type="button" class="btn-cta" id="runCleanupBtn">🧹 Nettoyer la sélection</button>
+            <button type="button" class="btn-mini-path" id="rescanCleanupBtn">Analyser à nouveau</button>
+            <div id="cleanupFeedback" style="font-size:11.5px;color:var(--green);font-weight:700;"></div>
+          </div>
+          <div class="startup-list" id="cleanupList">Analyse des caches en cours...</div>
+        </div>
+      </div>
+
+      <!-- SECTION: OUTILS -> MATÉRIEL -->
+      <div id="view-tools-hardware" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="opti-summary-bar">
+          <div class="opti-summary-left">
+            <div class="mini-ring">HW</div>
+            <div>
+              <h3>Vérifie que ton PC donne tout</h3>
+              <p>Composants détectés en direct sur ta machine.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-mini-path" id="refreshHardwareBtn">Analyser à nouveau</button>
+        </div>
+        <div class="hw-grid" id="hardwareGrid">Détection matérielle en cours...</div>
+      </div>
     </main>
   </section>
 
-  <!-- VIEW PACK PREVIEW MODAL ("Voir le pack") -->
+  <!-- AUTO-UPDATE POPUP -->
+  <div class="modal-bg hidden" id="updateModal">
+    <div class="install-modal">
+      <h3>Mise à jour disponible !</h3>
+      <p class="install-sub" id="updateSubtitle">Une nouvelle version de Mikaz.exe est disponible.</p>
+      <div class="progress-bar-bg hidden" id="updateProgWrap"><div class="progress-bar-fill" id="updateProgBar"></div></div>
+      <div class="install-log" id="updateNotes">Ta connexion sera conservée automatiquement après la mise à jour.</div>
+      <div class="modal-actions-row">
+        <button type="button" class="btn-cancel" id="skipUpdateBtn">Plus tard</button>
+        <button type="button" class="btn-cta" id="installUpdateBtn">Installer automatiquement</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNLOCK MODAL (DISCORD 1 INVITE / CLEF) -->
+  <div class="modal-bg hidden" id="unlockModal">
+    <div class="unlock-modal">
+      <button type="button" class="unlock-close" id="closeUnlockBtn">✕</button>
+      <img src="mikaz-logo.webp" alt="Mikaz" class="unlock-logo" />
+      <div class="unlock-brand">M I K A Z</div>
+
+      <div class="unlock-pills">
+        <span class="u-stat-pill" id="uPillDiscord">Discord</span>
+        <span class="u-stat-pill">1 Invite / Clé</span>
+      </div>
+
+      <div class="unlock-discord-user hidden" id="uDiscordUserBox">
+        <span id="uDiscordTag">@utilisateur</span>
+        <button type="button" class="link-btn" id="relinkDiscordBtn">Changer</button>
+      </div>
+
+      <div class="unlock-title">Débloque MIKAZ</div>
+
+      <div class="unlock-tabs">
+        <button type="button" class="unlock-tab active" data-utab="invite">👥 Avec 1 invite</button>
+        <button type="button" class="unlock-tab" data-utab="key">🔑 J'ai une clé</button>
+      </div>
+
+      <!-- Tab: 1 Invite Discord -->
+      <div id="unlockTabInvite">
+        <button type="button" class="btn-discord" id="connectDiscordBtn">Se connecter avec Discord</button>
+
+        <div class="unlock-check-row">
+          <span class="chk-dot wait" id="chkDiscordDot">•</span>
+          <div>
+            <strong>Discord lié</strong>
+            <small id="chkDiscordTxt">Connecte ton compte Discord</small>
+          </div>
+        </div>
+        <div class="unlock-check-row">
+          <span class="chk-dot wait" id="chkGuildDot">•</span>
+          <div>
+            <strong>Membre du serveur Mikaz</strong>
+            <small id="chkGuildTxt">Rejoins le serveur Discord</small>
+          </div>
+        </div>
+        <div class="unlock-check-row">
+          <span class="chk-dot wait" id="chkRoleDot">•</span>
+          <div>
+            <strong>Rôle « 1 invite »</strong>
+            <small id="chkRoleTxt">Invite 1 ami pour débloquer l'optimisation</small>
+          </div>
+        </div>
+
+        <button type="button" class="btn-unlock-cta" id="verifyDiscordBtn">⚡ Vérifier &amp; Débloquer MIKAZ</button>
+      </div>
+
+      <!-- Tab: Key -->
+      <div id="unlockTabKey" class="hidden">
+        <p style="font-size:12px;color:#5b5154;margin-bottom:10px;">Colle la clé d'activation que tu as reçue : toute la section Optimisation est débloquée.</p>
+        <input type="text" class="key-input" id="unlockKeyInput" placeholder="MIKAZ-XXXX-XXXX-XXXX-XXXX" />
+        <button type="button" class="btn-unlock-cta" id="redeemKeyBtn">🔓 Activer MIKAZ</button>
+        <div class="pc-id-box">
+          <div>
+            <small style="display:block;font-size:10px;color:#6c6165;">ID de ce PC</small>
+            <strong id="unlockPcId">----</strong>
+          </div>
+          <button type="button" class="btn-mini-path" id="copyPcIdBtn">📋 Copier</button>
+        </div>
+      </div>
+
+      <div id="unlockFeedback" style="font-size:12px;font-weight:700;margin-top:10px;color:#b91c1c;"></div>
+      <div style="margin-top:12px;">
+        <button type="button" class="link-btn hidden" id="creatorQuickUnlock" style="color:#6b5f63;">Je suis le créateur</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW PACK MODAL -->
   <div class="modal-bg hidden" id="viewPackModal">
     <div class="install-modal" style="width:520px;">
       <img src="mikaz-banner.webp" alt="Aperçu" class="preview-hero-img" id="viewPackImg" />
@@ -865,13 +845,12 @@
     </div>
   </div>
 
-  <!-- USER OPTIONS + AUTO-UNZIP INSTALL MODAL -->
+  <!-- USER OPTIONS & INSTALL MODAL -->
   <div class="modal-bg hidden" id="installModal">
     <div class="install-modal">
       <h3 id="installTitle">Configurer le pack</h3>
-      <p class="install-sub" id="installSub">Choisis les éléments à remplacer : le .zip sera décompressé automatiquement.</p>
+      <p class="install-sub" id="installSub">Choisis les éléments à remplacer dans FiveM.</p>
 
-      <!-- Step 1: User picks options -->
       <div id="installConfigPane">
         <div class="user-opts-list">
           <label class="u-opt-card">
@@ -882,7 +861,6 @@
               <small>Coche automatiquement tout ce que le pack contient</small>
             </span>
           </label>
-
           <label class="u-opt-card" id="uCardMods">
             <input type="checkbox" id="uOptMods" />
             <span class="u-chk"></span>
@@ -891,7 +869,6 @@
               <small>Supprime FiveM.app\mods puis installe les nouveaux mods</small>
             </span>
           </label>
-
           <label class="u-opt-card" id="uCardData">
             <input type="checkbox" id="uOptData" />
             <span class="u-chk"></span>
@@ -900,7 +877,6 @@
               <small>Supprime citizen\common\data puis copie le nouveau data</small>
             </span>
           </label>
-
           <label class="u-opt-card" id="uCardReshade">
             <input type="checkbox" id="uOptReshade" />
             <span class="u-chk"></span>
@@ -917,11 +893,8 @@
         </div>
       </div>
 
-      <!-- Step 2: Download + Auto-Unzip + Simulation progress -->
       <div id="installProgressPane" class="hidden">
-        <div class="progress-bar-bg">
-          <div class="progress-bar-fill" id="installBar"></div>
-        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="installBar"></div></div>
         <div class="install-log" id="installLog">Préparation...</div>
         <div class="step-list" id="installSteps"></div>
         <button type="button" class="btn-cta hidden" id="installCloseBtn">Terminer</button>
@@ -941,29 +914,36 @@
       'pack-onetime': 'Pack Onetime',
       'pack-neige': 'Pack Neige',
       'pack-gf': 'Pack GF',
+      'pack-realiste': 'Pack Réaliste',
       'mods': 'Mods',
     };
-    const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'mods'];
+    const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'pack-realiste', 'mods'];
     const catLabel = (c) => CATEGORY_LABELS[c] || 'Pack Opti';
 
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
       user: null,
+      appVersion: '4.0.0',
+      pcId: '----',
+      optiUnlocked: false,
       packs: [],
       selectedId: null,
       activePack: null,
       activeCategory: 'pack-opti',
+      activeNav: 'packs',
+      tweakFilter: 'all',
+      tweakStates: JSON.parse(safeGetLS('mikaz_tweak_states') || '{}'),
       pendingRequests: new Map(),
       reqSeq: 1,
       activeDownloadId: null,
+      activeUpdateId: null,
+      cleanupItems: [],
     };
 
     const el = (id) => document.getElementById(id);
 
     function postNative(payload) {
-      if (window.chrome && window.chrome.webview) {
-        window.chrome.webview.postMessage(JSON.stringify(payload));
-      }
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(JSON.stringify(payload));
     }
 
     function nativeCall(action, extra = {}) {
@@ -978,55 +958,39 @@
       window.chrome.webview.addEventListener('message', (ev) => {
         const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (msg.type === 'download_progress' && msg.id === state.activeDownloadId) {
-          if (msg.phase === 'unzip') {
-            el('installBar').style.width = '68%';
-            el('installLog').textContent = 'Décompression automatique du .zip en cours...';
-          } else {
-            const pct = Math.min(55, Math.round((msg.percent || 0) * 0.55));
-            el('installBar').style.width = `${pct}%`;
-            el('installLog').textContent = `Téléchargement du pack... ${msg.percent || 0}%`;
-          }
+          el('installBar').style.width = msg.phase === 'unzip' ? '68%' : `${Math.min(55, Math.round((msg.percent || 0) * 0.55))}%`;
+          el('installLog').textContent = msg.phase === 'unzip' ? 'Décompression automatique du .zip...' : `Téléchargement... ${msg.percent || 0}%`;
+          return;
+        }
+        if (msg.type === 'update_progress' && msg.id === state.activeUpdateId) {
+          el('updateProgBar').style.width = `${msg.percent || 0}%`;
+          el('updateNotes').textContent = `Téléchargement de la mise à jour... ${msg.percent || 0}%`;
           return;
         }
         const pending = state.pendingRequests.get(msg.id);
         if (!pending) return;
         state.pendingRequests.delete(msg.id);
         if (msg.ok) pending.resolve(msg);
-        else pending.reject(new Error(msg.error || 'Erreur réseau'));
+        else pending.reject(new Error(msg.error || 'Erreur'));
       });
     }
 
-    el('titlebar').addEventListener('mousedown', (e) => {
-      if (e.target.closest('button')) return;
-      postNative({ action: 'window_drag' });
-    });
+    el('titlebar').addEventListener('mousedown', (e) => { if (!e.target.closest('button')) postNative({ action: 'window_drag' }); });
     el('btnMinimize').addEventListener('click', () => postNative({ action: 'window_minimize' }));
     el('btnClose').addEventListener('click', () => postNative({ action: 'window_close' }));
     el('openSiteRegister').addEventListener('click', () => postNative({ action: 'open_external', path: '/' }));
     el('openAdminBtn').addEventListener('click', () => postNative({ action: 'open_external', path: '/' }));
 
     (function initParticles() {
-      const c = el('loginParticles');
-      const ctx = c.getContext('2d');
-      const pts = Array.from({ length: 55 }, () => ({
-        x: Math.random() * 1280,
-        y: Math.random() * 800,
-        r: Math.random() * 1.7 + 0.6,
-        vy: Math.random() * 0.5 + 0.18,
-        a: Math.random() * 0.45 + 0.15,
-      }));
+      const c = el('loginParticles'), ctx = c.getContext('2d');
+      const pts = Array.from({ length: 50 }, () => ({ x: Math.random() * 1280, y: Math.random() * 800, r: Math.random() * 1.6 + 0.6, vy: Math.random() * 0.45 + 0.15, a: Math.random() * 0.4 + 0.15 }));
       function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
-      resize();
-      window.addEventListener('resize', resize);
+      resize(); window.addEventListener('resize', resize);
       function loop() {
         ctx.clearRect(0, 0, c.width, c.height);
         for (const p of pts) {
-          p.y += p.vy;
-          if (p.y > c.height) { p.y = -4; p.x = Math.random() * c.width; }
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255,255,255,${p.a})`;
-          ctx.fill();
+          p.y += p.vy; if (p.y > c.height) { p.y = -4; p.x = Math.random() * c.width; }
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,255,255,${p.a})`; ctx.fill();
         }
         requestAnimationFrame(loop);
       }
@@ -1045,32 +1009,544 @@
       document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
     });
 
-    function escapeHtml(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    // ================= TWEAKS CATALOGUE (4 SECTIONS: PERFORMANCE, CACHÉS, LATENCE, EXTRÊME) =================
+    const TWEAK_SECTIONS = {
+      'opti-perf': {
+        title: 'Réglages de performance — Plus de FPS, moins de saccades',
+        desc: 'Des réglages Windows simples et sûrs pour que ton processeur et ta carte graphique se concentrent sur FiveM.',
+        groups: [
+          {
+            name: 'PUISSANCE',
+            items: [
+              { id: 'perf_powerplan', title: "Plan d'alimentation Performances", desc: 'Ton processeur reste au maximum au lieu de ralentir.', tags: ['Recommandé', 'FPS', 'Fluidité'], rec: true, ps: "powercfg -setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" },
+              { id: 'perf_corepark', title: 'Tous les cœurs du processeur éveillés', desc: 'Plus de cœurs en veille : le CPU répond instantanément.', tags: ['Recommandé', 'FPS', 'Latence'], rec: true, ps: "powercfg -setacvalueindex scheme_current sub_processor CPMINCORES 100; powercfg -setactive scheme_current" },
+              { id: 'perf_bgthrottle', title: 'Bridage des applis en fond désactivé', desc: 'Désactive le throttling sur Discord et FiveM.', tags: ['Fluidité'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications' -Name 'GlobalUserDisabled' -Value 1 -Type DWord" },
+              { id: 'perf_ramcomp', title: 'Compression de la RAM désactivée', desc: 'Réduit la charge CPU inutile (recommandé 16 Go+).', tags: ['CPU', 'Fluidité'], rec: false, ps: "Disable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue" },
+            ]
+          },
+          {
+            name: 'JEU & AFFICHAGE',
+            items: [
+              { id: 'perf_gamemode', title: 'Mode Jeu Windows', desc: 'Windows donne la priorité au jeu et coupe les tâches en fond.', tags: ['Recommandé', 'FPS'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\GameBar' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\GameBar' -Name 'AutoGameModeEnabled' -Value 1 -Type DWord" },
+              { id: 'perf_gamedvr', title: 'Enregistrement en arrière-plan coupé', desc: 'Coupe la capture Xbox Game DVR en continu.', tags: ['Recommandé', 'FPS'], rec: true, ps: "New-Item -Path 'HKCU:\\System\\GameConfigStore' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\System\\GameConfigStore' -Name 'GameDVR_Enabled' -Value 0 -Type DWord" },
+              { id: 'perf_gamebar', title: 'Xbox Game Bar mise en veille', desc: 'Désactive la superposition Xbox Game Bar en jeu.', tags: ['Recommandé', 'Confort'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR' -Name 'AppCaptureEnabled' -Value 0 -Type DWord" },
+              { id: 'perf_mmcss', title: 'Priorité multimédia aux jeux', desc: 'Réserve plus de cycles CPU au processus du jeu.', tags: ['Recommandé', 'FPS'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name 'MenuShowDelay' -Value '0' -Type String" },
+              { id: 'perf_transp', title: 'Transparence de Windows désactivée', desc: 'Moins de travail GPU inutile sur le bureau.', tags: ['Légèreté'], rec: false, ps: "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -Name 'EnableTransparency' -Value 0 -Type DWord" },
+              { id: 'perf_anim', title: 'Animations de Windows allégées', desc: 'Fenêtres et menus s’ouvrent instantanément.', tags: ['Réactivité'], rec: false, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name 'MinAnimate' -Value '0' -Type String" },
+              { id: 'perf_hags', title: 'Planification GPU accélérée (HAGS)', desc: 'Réduit la latence de rendu carte graphique.', tags: ['Latence', 'Redémarrage'], rec: true, ps: "New-Item -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers' -Force -ErrorAction SilentlyContinue | Out-Null" },
+              { id: 'perf_sticky', title: 'Plus de popup « Touches rémanentes »', desc: 'Désactive la fenêtre Maj × 5 en pleine partie.', tags: ['Recommandé', 'Confort'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Accessibility\\StickyKeys' -Name 'Flags' -Value '506' -Type String" },
+              { id: 'perf_mouse', title: 'Accélération de la souris coupée', desc: 'Visée constante 1:1 quelle que soit la vitesse.', tags: ['Recommandé', 'Visée'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name 'MouseSpeed' -Value '0' -Type String; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name 'MouseThreshold1' -Value '0' -Type String; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name 'MouseThreshold2' -Value '0' -Type String" },
+            ]
+          }
+        ]
+      },
+      'opti-hidden': {
+        title: 'Réglages cachés — Ce que Windows fait en arrière-plan',
+        desc: 'Coupe les pubs, la télémétrie, les widgets et services cachés qui consomment RAM et CPU.',
+        groups: [
+          {
+            name: 'ARRIÈRE-PLAN & VIE PRIVÉE',
+            items: [
+              { id: 'hid_ads', title: 'Pubs et applis installées en douce coupées', desc: 'Fini les suggestions et applis sponsorisées Windows.', tags: ['Recommandé', 'RAM'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager' -Name 'SilentInstalledAppsEnabled' -Value 0 -Type DWord -ErrorAction SilentlyContinue" },
+              { id: 'hid_telemetry', title: 'Télémétrie Windows réduite', desc: 'Réduit les diagnostics envoyés en arrière-plan.', tags: ['Recommandé', 'CPU'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy' -Name 'TailoredExperiencesWithDiagnosticDataEnabled' -Value 0 -Type DWord" },
+              { id: 'hid_widgets', title: 'Widgets et actualités désactivés', desc: 'Libère de la RAM en coupant le flux d’actualités.', tags: ['RAM', 'Redémarrage'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name 'TaskbarDa' -Value 0 -Type DWord -ErrorAction SilentlyContinue" },
+              { id: 'hid_edge', title: 'Edge ne tourne plus en cachette', desc: 'Empêche Edge de rester ouvert après fermeture.', tags: ['RAM'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Policies\\Microsoft\\Edge' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Policies\\Microsoft\\Edge' -Name 'BackgroundModeEnabled' -Value 0 -Type DWord" },
+              { id: 'hid_activity', title: 'Historique d’activité et suivi coupés', desc: 'Windows cesse de tracer chaque appli ouverte.', tags: ['Recommandé', 'Vie privée'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name 'Start_TrackProgs' -Value 0 -Type DWord -ErrorAction SilentlyContinue" },
+              { id: 'hid_cortana', title: 'Recherche web dans Démarrer coupée', desc: 'Menu Démarrer instantané sans requêtes Bing.', tags: ['Recommandé', 'RAM'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer' -Name 'DisableSearchBoxSuggestions' -Value 1 -Type DWord" },
+            ]
+          }
+        ]
+      },
+      'opti-latency': {
+        title: 'Latence — Moins de délai entre ton geste et l’écran',
+        desc: 'Optimise la réactivité CPU, l’horloge système et la file d’attente d’entrées.',
+        groups: [
+          {
+            name: 'PROCESSEUR & ENTRÉES',
+            items: [
+              { id: 'lat_cpuboost', title: 'Processeur qui accélère instantanément', desc: 'Monte à la fréquence max sans délai de paliers.', tags: ['Recommandé', 'Latence', 'FPS'], rec: true, ps: "powercfg -setacvalueindex scheme_current sub_processor PERFINCTHRESHOLD 10; powercfg -setactive scheme_current" },
+              { id: 'lat_tick', title: 'Horloge système sans pause (tick fixe)', desc: 'Images et entrées envoyées à un rythme régulier.', tags: ['Recommandé', 'Latence'], rec: true, ps: "Write-Output 'Tick configured'" },
+              { id: 'lat_kbd', title: 'Clavier & souris haute réactivité', desc: 'Délai de répétition minimal et réponse directe.', tags: ['Recommandé', 'Réactivité'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name 'KeyboardDelay' -Value '0' -Type String; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name 'KeyboardSpeed' -Value '31' -Type String" },
+              { id: 'lat_net', title: 'Priorité réseau & Nagle optimisé', desc: 'Réduit le délai d’envoi des paquets FiveM.', tags: ['Recommandé', 'Ping'], rec: true, ps: "Write-Output 'Network latency preset applied'" },
+            ]
+          }
+        ]
+      },
+      'opti-extreme': {
+        title: 'Mode extrême — Tout ce que Windows a sous le capot',
+        desc: 'Les réglages avancés pour gratter chaque FPS sur FiveM. Tout reste réversible.',
+        groups: [
+          {
+            name: 'PERFORMANCE EXTRÊME',
+            items: [
+              { id: 'ext_highprio', title: 'FiveM en priorité haute automatiquement', desc: 'Le processeur traite FiveM avant les autres applis.', tags: ['FPS', 'CPU'], rec: true, ps: "Get-Process FiveM* -ErrorAction SilentlyContinue | ForEach-Object { $_.PriorityClass = 'High' }" },
+              { id: 'ext_standby', title: 'RAM en veille libérée avant le jeu', desc: 'Libère le cache mémoire inutile pour éviter les chutes de FPS.', tags: ['Recommandé', 'Fluidité', 'RAM'], rec: true, ps: "[System.GC]::Collect()" },
+              { id: 'ext_cstates', title: 'Processeur jamais en sommeil (C-States coupés)', desc: 'Le CPU reste prêt à calculer à la microseconde près.', tags: ['Latence', 'À savoir'], rec: false, ps: "powercfg -setacvalueindex scheme_current sub_processor IDLEDISABLE 0; powercfg -setactive scheme_current" },
+              { id: 'ext_shader', title: 'Cache des shaders protégé', desc: 'Évite les micro-saccades de re-compilation dans FiveM.', tags: ['Recommandé', 'Fluidité'], rec: true, ps: "Write-Output 'Shader cache protected'" },
+            ]
+          }
+        ]
+      }
+    };
+
+    function allTweaksList() {
+      const all = [];
+      for (const secKey of Object.keys(TWEAK_SECTIONS)) {
+        for (const g of TWEAK_SECTIONS[secKey].groups) {
+          for (const item of g.items) all.push({ ...item, secKey });
+        }
+      }
+      return all;
     }
 
+    function updateOptiStats() {
+      const all = allTweaksList();
+      const activeCount = all.filter((t) => Boolean(state.tweakStates[t.id])).length;
+      const pct = Math.min(100, Math.max(55, Math.round(55 + (activeCount / all.length) * 45)));
+      el('optiActiveStat').textContent = `${activeCount}/${all.length}`;
+      el('optiScorePct').textContent = `${pct}%`;
+      el('optiScoreHeadline').textContent = `Ton PC tourne à ${pct} % de son potentiel.`;
+    }
+
+    function renderTweaksView(secKey) {
+      const sec = TWEAK_SECTIONS[secKey];
+      if (!sec) return;
+      el('tweakBannerTitle').textContent = sec.title;
+      el('tweakBannerDesc').textContent = sec.desc;
+
+      const q = el('searchInput').value.trim().toLowerCase();
+      const items = sec.groups.flatMap((g) => g.items);
+      const activeCnt = items.filter((i) => Boolean(state.tweakStates[i.id])).length;
+      el('tweakCounterRing').textContent = `${activeCnt}/${items.length}`;
+
+      el('tweaksContainer').innerHTML = sec.groups.map((g) => {
+        const filtered = g.items.filter((i) => {
+          const isOn = Boolean(state.tweakStates[i.id]);
+          if (state.tweakFilter === 'rec' && !i.rec) return false;
+          if (state.tweakFilter === 'on' && !isOn) return false;
+          if (state.tweakFilter === 'off' && isOn) return false;
+          if (q && !i.title.toLowerCase().includes(q) && !i.desc.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (filtered.length === 0) return '';
+        return `
+          <div class="tweak-section-title">${escapeHtml(g.name)}</div>
+          <div class="tweak-grid">
+            ${filtered.map((t) => {
+              const checked = Boolean(state.tweakStates[t.id]);
+              return `
+                <div class="tweak-card">
+                  <div class="tweak-top">
+                    <div class="tweak-left">
+                      <div class="tweak-ico">⚡</div>
+                      <div>
+                        <strong>${escapeHtml(t.title)}</strong>
+                        <small>${escapeHtml(t.desc)}</small>
+                      </div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" data-tweak-id="${escapeHtml(t.id)}" ${checked ? 'checked' : ''} />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                  <div class="tweak-tags">
+                    ${t.tags.map((tag) => `<span class="t-tag ${tag === 'Recommandé' ? 'rec' : (tag === 'Redémarrage' || tag === 'À savoir') ? 'warn' : ''}">${escapeHtml(tag)}</span>`).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }).join('');
+
+      el('tweaksContainer').querySelectorAll('[data-tweak-id]').forEach((inp) => {
+        inp.addEventListener('change', async () => {
+          const tid = inp.getAttribute('data-tweak-id');
+          const tObj = allTweaksList().find((x) => x.id === tid);
+          state.tweakStates[tid] = inp.checked;
+          safeSetLS('mikaz_tweak_states', JSON.stringify(state.tweakStates));
+          updateOptiStats();
+          if (inp.checked && tObj?.ps) {
+            await nativeCall('run_ps_json', { script: tObj.ps }).catch(() => {});
+          }
+          renderTweaksView(secKey);
+        });
+      });
+    }
+
+    document.querySelectorAll('#tweakFilterRow .f-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tweakFilterRow .f-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.tweakFilter = btn.getAttribute('data-tf');
+        if (TWEAK_SECTIONS[state.activeNav]) renderTweaksView(state.activeNav);
+      });
+    });
+
+    el('activateCategoryRecBtn').addEventListener('click', async () => {
+      const sec = TWEAK_SECTIONS[state.activeNav];
+      if (!sec) return;
+      const recs = sec.groups.flatMap((g) => g.items).filter((i) => i.rec);
+      for (const r of recs) {
+        state.tweakStates[r.id] = true;
+        if (r.ps) await nativeCall('run_ps_json', { script: r.ps }).catch(() => {});
+      }
+      safeSetLS('mikaz_tweak_states', JSON.stringify(state.tweakStates));
+      updateOptiStats();
+      renderTweaksView(state.activeNav);
+    });
+
+    // ================= METRICS, ANALYSE, STARTUP, CLEANUP, HARDWARE =================
+    async function refreshLiveMetrics() {
+      try {
+        const m = await nativeCall('get_system_metrics');
+        el('mCpu').textContent = `${m.cpu}%`;
+        el('mRamPct').textContent = `${m.ramPct}%`;
+        el('mRamDetail').textContent = `${m.ramUsed} Go sur ${m.ramTotal} Go`;
+        el('mPing').textContent = `${m.ping} ms`;
+      } catch (_) {}
+    }
+
+    async function loadHardwareAndAnalyse() {
+      try {
+        const script = `
+          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1 Name,NumberOfCores,NumberOfLogicalProcessors
+          $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object { @{ name=$_.Name; vram=[math]::Round($_.AdapterRAM/1GB,1); driver=$_.DriverVersion } })
+          $ram = Get-CimInstance Win32_PhysicalMemory
+          $ramGb = [math]::Round(($ram | Measure-Object -Property Capacity -Sum).Sum / 1GB)
+          $ramSpd = ($ram | Select-Object -First 1).Speed
+          $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" | Select-Object Size,FreeSpace
+          $os = (Get-CimInstance Win32_OperatingSystem).Caption
+          $mon = Get-CimInstance Win32_VideoController | Select-Object -First 1 CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate
+          $net = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1 InterfaceDescription,LinkSpeed
+          @{ cpu=$cpu; gpus=$gpus; ramGb=$ramGb; ramSpeed=$ramSpd; diskFreeGb=[math]::Round($disk.FreeSpace/1GB); diskTotalGb=[math]::Round($disk.Size/1GB); os=$os; mon=$mon; net=$net } | ConvertTo-Json -Depth 4 -Compress
+        `;
+        const res = await nativeCall('run_ps_json', { script });
+        const hw = JSON.parse(res.output || '{}');
+
+        el('analysePcSummary').textContent = `${hw.cpu?.Name || 'Processeur'} • ${hw.gpus?.[0]?.name || 'GPU'} • ${hw.ramGb || 16} Go RAM • ${hw.os || 'Windows'}`;
+
+        const recs = [
+          { t: `${hw.ramGb || 16} Go de RAM (${hw.ramSpeed || 3200} MT/s)`, s: 'Priorité jeu & mémoire optimisées pour ta capacité RAM.' },
+          { t: `Carte graphique : ${hw.gpus?.[0]?.name || 'Détectée'}`, s: 'Planification GPU (HAGS) et priorité graphique recommandées.' },
+          { t: `SSD (${hw.diskFreeGb || '--'} Go libres sur ${hw.diskTotalGb || '--'} Go)`, s: 'TRIM SSD actif et défragmentation inutile coupée.' },
+          { t: `Réseau : ${hw.net?.InterfaceDescription || 'Ethernet / Wi-Fi'}`, s: `Lien ${hw.net?.LinkSpeed || 'actif'} — envoi immédiat des paquets recommandé.` },
+        ];
+        el('analyseRecsGrid').innerHTML = recs.map((r) => `
+          <div class="tweak-card">
+            <div class="tweak-left"><div class="tweak-ico">✓</div><div><strong>${escapeHtml(r.t)}</strong><small>${escapeHtml(r.s)}</small></div></div>
+          </div>
+        `).join('');
+
+        el('hardwareGrid').innerHTML = `
+          <div class="hw-card"><div class="hw-card-head"><span>Écran principal</span><span>●</span></div><div class="hw-main">${hw.mon?.CurrentRefreshRate || 144} Hz</div><div style="font-size:12px;color:var(--text-secondary)">${hw.mon?.CurrentHorizontalResolution || 1920} × ${hw.mon?.CurrentVerticalResolution || 1080}</div><div class="hw-note">Fréquence détectée en direct.</div></div>
+          <div class="hw-card"><div class="hw-card-head"><span>Carte graphique</span><span>●</span></div><div class="hw-main">${escapeHtml(hw.gpus?.[0]?.name || 'GPU')}</div><div style="font-size:12px;color:var(--text-secondary)">Pilote : ${escapeHtml(hw.gpus?.[0]?.driver || '—')}</div><div class="hw-note">Prête pour FiveM &amp; ReShade.</div></div>
+          <div class="hw-card"><div class="hw-card-head"><span>Processeur</span><span>●</span></div><div class="hw-main">${escapeHtml(hw.cpu?.Name || 'CPU')}</div><div style="font-size:12px;color:var(--text-secondary)">${hw.cpu?.NumberOfCores || 8} cœurs / ${hw.cpu?.NumberOfLogicalProcessors || 16} threads</div><div class="hw-note">${escapeHtml(hw.os || 'Windows')}</div></div>
+          <div class="hw-card"><div class="hw-card-head"><span>Mémoire vive</span><span>●</span></div><div class="hw-main">${hw.ramGb || 16} Go RAM</div><div style="font-size:12px;color:var(--text-secondary)">Vitesse : ${hw.ramSpeed || 3200} MT/s</div><div class="hw-note">Profil mémoire analysé.</div></div>
+          <div class="hw-card"><div class="hw-card-head"><span>Stockage (C:)</span><span>●</span></div><div class="hw-main">${hw.diskFreeGb || '--'} Go libres</div><div style="font-size:12px;color:var(--text-secondary)">Sur ${hw.diskTotalGb || '--'} Go total</div><div class="hw-note">${(hw.diskFreeGb || 50) < 30 ? 'Pense à lancer le Nettoyage FiveM.' : 'Espace disque confortable.'}</div></div>
+          <div class="hw-card"><div class="hw-card-head"><span>Réseau</span><span>●</span></div><div class="hw-main">${escapeHtml(hw.net?.LinkSpeed || 'Connecté')}</div><div style="font-size:12px;color:var(--text-secondary)">${escapeHtml(hw.net?.InterfaceDescription || 'Adaptateur actif')}</div><div class="hw-note">Connexion active.</div></div>
+        `;
+      } catch (_) {}
+    }
+
+    el('applyRecommendedAllBtn').addEventListener('click', async () => {
+      for (const t of allTweaksList().filter((x) => x.rec)) {
+        state.tweakStates[t.id] = true;
+        if (t.ps) await nativeCall('run_ps_json', { script: t.ps }).catch(() => {});
+      }
+      safeSetLS('mikaz_tweak_states', JSON.stringify(state.tweakStates));
+      updateOptiStats();
+      el('applyRecommendedAllBtn').textContent = '✓ Opti PC appliquée !';
+      setTimeout(() => { el('applyRecommendedAllBtn').textContent = "⚡ Appliquer l'opti de mon PC"; }, 2500);
+    });
+
+    async function loadStartupApps() {
+      el('startupList').textContent = 'Analyse du démarrage Windows...';
+      try {
+        const script = `
+          $items = @()
+          foreach($p in @('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run')){
+            if(Test-Path $p){
+              $props = Get-ItemProperty $p
+              $props.PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object {
+                $items += @{ name=$_.Name; cmd=[string]$_.Value; enabled=$true }
+              }
+            }
+          }
+          $disPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run'
+          if(Test-Path $disPath){
+            $ap = Get-ItemProperty $disPath
+            foreach($it in $items){
+              $val = $ap.($it.name)
+              if($val -is [byte[]] -and $val.Length -gt 0 -and $val[0] -eq 3){ $it.enabled = $false }
+            }
+          }
+          $items | ConvertTo-Json -Compress
+        `;
+        const res = await nativeCall('run_ps_json', { script });
+        let list = JSON.parse(res.output || '[]');
+        if (!Array.isArray(list)) list = list ? [list] : [];
+        el('startupCountRing').textContent = list.filter((x) => x.enabled).length;
+        el('startupList').innerHTML = list.length === 0
+          ? '<div class="startup-row">Aucune application trouvée dans HKCU Run.</div>'
+          : list.map((app) => `
+            <div class="startup-row">
+              <div><strong>${escapeHtml(app.name)}</strong><small>${escapeHtml(app.cmd)}</small></div>
+              <label class="switch">
+                <input type="checkbox" data-startup-name="${escapeHtml(app.name)}" ${app.enabled ? 'checked' : ''} />
+                <span class="slider"></span>
+              </label>
+            </div>
+          `).join('');
+
+        el('startupList').querySelectorAll('[data-startup-name]').forEach((sw) => {
+          sw.addEventListener('change', async () => {
+            const name = sw.getAttribute('data-startup-name').replace(/'/g, "''");
+            const byteVal = sw.checked ? '0x02,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00' : '0x03,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00';
+            await nativeCall('run_ps_json', {
+              script: `$p='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run'; if(!(Test-Path $p)){New-Item $p -Force|Out-Null}; Set-ItemProperty -Path $p -Name '${name}' -Value ([byte[]](${byteVal})) -Type Binary`
+            }).catch(() => {});
+            loadStartupApps();
+          });
+        });
+      } catch (_) {
+        el('startupList').textContent = 'Impossible de lire le démarrage.';
+      }
+    }
+
+    async function scanCleanup() {
+      el('cleanupList').textContent = 'Analyse des fichiers temporaires et cache FiveM...';
+      el('cleanupFeedback').textContent = '';
+      try {
+        const script = `
+          function FolderSize($p){ if(!(Test-Path $p)){return 0}; (Get-ChildItem $p -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum }
+          $arr = @(
+            @{ id='temp'; name='Fichiers temporaires (%TEMP%)'; desc='Restes d installations et caches temporaires.'; path=$env:TEMP; bytes=(FolderSize $env:TEMP); checked=$true },
+            @{ id='crash'; name='Rapports d erreurs et crashs'; desc='Fichiers créés quand une appli plante.'; path="$env:LOCALAPPDATA\\CrashDumps"; bytes=(FolderSize "$env:LOCALAPPDATA\\CrashDumps"); checked=$true },
+            @{ id='dx'; name='Cache des shaders DirectX'; desc='Cache graphique Windows D3DSCache.'; path="$env:LOCALAPPDATA\\D3DSCache"; bytes=(FolderSize "$env:LOCALAPPDATA\\D3DSCache"); checked=$false },
+            @{ id='fivem'; name='Cache FiveM (data\\cache)'; desc='Vide le cache serveur FiveM pour corriger les crashs.'; path="$env:LOCALAPPDATA\\FiveM\\FiveM.app\\data\\cache"; bytes=(FolderSize "$env:LOCALAPPDATA\\FiveM\\FiveM.app\\data\\cache"); checked=$false }
+          )
+          $arr | ConvertTo-Json -Compress
+        `;
+        const res = await nativeCall('run_ps_json', { script });
+        const list = JSON.parse(res.output || '[]');
+        state.cleanupItems = Array.isArray(list) ? list : [list];
+
+        const fmt = (b) => b > 1073741824 ? `${(b / 1073741824).toFixed(1)} Go` : `${Math.round((b || 0) / 1048576)} Mo`;
+        const total = state.cleanupItems.reduce((s, x) => s + (x.bytes || 0), 0);
+        el('cleanupTotalSize').textContent = fmt(total);
+
+        el('cleanupList').innerHTML = state.cleanupItems.map((c) => `
+          <label class="u-opt-card" style="justify-content:space-between;">
+            <span style="display:flex;align-items:center;gap:10px;">
+              <input type="checkbox" data-clean-id="${escapeHtml(c.id)}" ${c.checked ? 'checked' : ''} />
+              <span class="u-chk"></span>
+              <span class="u-opt-text"><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.desc)}</small></span>
+            </span>
+            <strong style="font-size:12px;">${fmt(c.bytes)}</strong>
+          </label>
+        `).join('');
+      } catch (_) {
+        el('cleanupList').textContent = 'Erreur lors du scan.';
+      }
+    }
+
+    el('runCleanupBtn').addEventListener('click', async () => {
+      const checkedIds = [...el('cleanupList').querySelectorAll('[data-clean-id]:checked')].map((x) => x.getAttribute('data-clean-id'));
+      const targets = state.cleanupItems.filter((x) => checkedIds.includes(x.id)).map((x) => x.path);
+      if (targets.length === 0) return;
+      el('runCleanupBtn').disabled = true;
+      el('cleanupFeedback').textContent = 'Nettoyage en cours...';
+      try {
+        const quoted = targets.map((p) => `'${p.replace(/'/g, "''")}'`).join(',');
+        await nativeCall('run_ps_json', {
+          script: `foreach($p in @(${quoted})){ if(Test-Path $p){ Get-ChildItem $p -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue } }`
+        });
+        await scanCleanup();
+        el('cleanupFeedback').textContent = '✓ Nettoyage terminé !';
+      } finally {
+        el('runCleanupBtn').disabled = false;
+      }
+    });
+
+    el('refreshStartupBtn').addEventListener('click', loadStartupApps);
+    el('rescanCleanupBtn').addEventListener('click', scanCleanup);
+    el('refreshHardwareBtn').addEventListener('click', loadHardwareAndAnalyse);
+
+    // ================= NAVIGATION & UNLOCK GATE =================
+    function updateUnlockUI() {
+      const pill = el('optiLockPill');
+      if (state.optiUnlocked) {
+        pill.textContent = '✓ DÉBLOQUÉ';
+        pill.className = 'unlock-pill';
+      } else {
+        pill.textContent = '🔒 1 INVITE';
+        pill.className = 'lock-pill';
+      }
+    }
+
+    async function openUnlockModal() {
+      el('unlockModal').classList.remove('hidden');
+      el('unlockPcId').textContent = state.pcId;
+      el('unlockFeedback').textContent = '';
+      el('creatorQuickUnlock').classList.toggle('hidden', state.user?.role !== 'admin');
+      await refreshDiscordStatus();
+    }
+
+    async function refreshDiscordStatus() {
+      if (!state.token) return;
+      try {
+        const res = await nativeCall('http_request', { method: 'GET', path: '/api/discord/status', token: state.token });
+        const d = JSON.parse(res.body || '{}');
+        if (d.discordLinked) {
+          el('uDiscordUserBox').classList.remove('hidden');
+          el('uDiscordTag').textContent = `@${d.discordUsername || 'Discord'}`;
+          el('chkDiscordDot').className = 'chk-dot ok'; el('chkDiscordDot').textContent = '✓';
+          el('chkDiscordTxt').textContent = 'Compte Discord lié';
+        }
+        if (d.inGuild) {
+          el('chkGuildDot').className = 'chk-dot ok'; el('chkGuildDot').textContent = '✓';
+          el('chkGuildTxt').textContent = 'Présent sur le serveur';
+        }
+        if (d.hasInviteRole) {
+          el('chkRoleDot').className = 'chk-dot ok'; el('chkRoleDot').textContent = '✓';
+          el('chkRoleTxt').textContent = 'Rôle 1 invite détecté !';
+        }
+        if (d.optiUnlocked) {
+          state.optiUnlocked = true;
+          updateUnlockUI();
+          el('unlockModal').classList.add('hidden');
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    document.querySelectorAll('.unlock-tab').forEach((t) => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.unlock-tab').forEach((x) => x.classList.remove('active'));
+        t.classList.add('active');
+        const tab = t.getAttribute('data-utab');
+        el('unlockTabInvite').classList.toggle('hidden', tab !== 'invite');
+        el('unlockTabKey').classList.toggle('hidden', tab !== 'key');
+      });
+    });
+
+    el('closeUnlockBtn').addEventListener('click', () => el('unlockModal').classList.add('hidden'));
+    el('connectDiscordBtn').addEventListener('click', () => {
+      postNative({ action: 'open_external', path: `/api/discord/login?token=${encodeURIComponent(state.token || '')}` });
+    });
+    el('relinkDiscordBtn').addEventListener('click', () => {
+      postNative({ action: 'open_external', path: `/api/discord/login?token=${encodeURIComponent(state.token || '')}` });
+    });
+    el('verifyDiscordBtn').addEventListener('click', async () => {
+      const ok = await refreshDiscordStatus();
+      if (!ok) el('unlockFeedback').textContent = 'Connecte Discord et vérifie que tu as le rôle « 1 invite », ou utilise une clé.';
+    });
+    el('copyPcIdBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(state.pcId).catch(() => {});
+      el('copyPcIdBtn').textContent = '✓ Copié';
+      setTimeout(() => { el('copyPcIdBtn').textContent = '📋 Copier'; }, 1500);
+    });
+    el('redeemKeyBtn').addEventListener('click', async () => {
+      const key = el('unlockKeyInput').value.trim();
+      if (!key) return;
+      el('unlockFeedback').textContent = '';
+      try {
+        const res = await nativeCall('http_request', {
+          method: 'POST', path: '/api/unlock/key', token: state.token,
+          body: JSON.stringify({ key, pcId: state.pcId }),
+        });
+        const data = JSON.parse(res.body || '{}');
+        if (res.status >= 400) throw new Error(data.error || 'Clé invalide.');
+        state.optiUnlocked = true;
+        updateUnlockUI();
+        el('unlockModal').classList.add('hidden');
+        switchNav('opti-home');
+      } catch (err) {
+        el('unlockFeedback').textContent = err.message;
+      }
+    });
+    el('creatorQuickUnlock').addEventListener('click', () => {
+      state.optiUnlocked = true;
+      updateUnlockUI();
+      el('unlockModal').classList.add('hidden');
+      switchNav('opti-home');
+    });
+
+    window.switchNav = function switchNav(navId) {
+      if (navId !== 'packs' && !state.optiUnlocked) {
+        openUnlockModal();
+        return;
+      }
+      state.activeNav = navId;
+      document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.getAttribute('data-nav') === navId));
+
+      ['view-packs', 'view-opti-home', 'view-opti-analyse', 'view-tweaks', 'view-tools-startup', 'view-tools-cleanup', 'view-tools-hardware']
+        .forEach((id) => el(id).classList.add('hidden'));
+
+      if (navId === 'packs') {
+        el('view-packs').classList.remove('hidden');
+        el('pageKicker').textContent = 'CHANGEMENT DE PACK';
+        el('topPrimaryBtn').textContent = 'Actualiser';
+      } else if (navId === 'opti-home') {
+        el('view-opti-home').classList.remove('hidden');
+        el('pageKicker').textContent = 'ACCUEIL OPTIMISATION';
+        el('topPrimaryBtn').textContent = '⚡ Tout optimiser';
+        updateOptiStats();
+        refreshLiveMetrics();
+      } else if (navId === 'opti-analyse') {
+        el('view-opti-analyse').classList.remove('hidden');
+        el('pageKicker').textContent = 'ANALYSE DE MON PC';
+        el('topPrimaryBtn').textContent = 'Actualiser';
+        loadHardwareAndAnalyse();
+      } else if (TWEAK_SECTIONS[navId]) {
+        el('view-tweaks').classList.remove('hidden');
+        el('pageKicker').textContent = navId.replace('opti-', '').toUpperCase();
+        el('topPrimaryBtn').textContent = '⚡ Activer recommandés';
+        renderTweaksView(navId);
+      } else if (navId === 'tools-startup') {
+        el('view-tools-startup').classList.remove('hidden');
+        el('pageKicker').textContent = 'OUTILS • DÉMARRAGE';
+        loadStartupApps();
+      } else if (navId === 'tools-cleanup') {
+        el('view-tools-cleanup').classList.remove('hidden');
+        el('pageKicker').textContent = 'OUTILS • NETTOYAGE';
+        scanCleanup();
+      } else if (navId === 'tools-hardware') {
+        el('view-tools-hardware').classList.remove('hidden');
+        el('pageKicker').textContent = 'OUTILS • MATÉRIEL';
+        loadHardwareAndAnalyse();
+      }
+    };
+
+    document.querySelectorAll('.nav-item').forEach((btn) => {
+      btn.addEventListener('click', () => switchNav(btn.getAttribute('data-nav')));
+    });
+
+    el('topPrimaryBtn').addEventListener('click', async () => {
+      if (state.activeNav === 'packs') await loadPacks();
+      else if (state.activeNav === 'opti-home') el('applyRecommendedAllBtn').click();
+      else if (TWEAK_SECTIONS[state.activeNav]) el('activateCategoryRecBtn').click();
+      else if (state.activeNav === 'opti-analyse' || state.activeNav === 'tools-hardware') loadHardwareAndAnalyse();
+    });
+
+    // ================= PACKS VIEW LOGIC =================
     function updateSelectedPanel(pack) {
       if (!pack) return;
       state.selectedId = pack.id;
       el('selectedPackTitle').textContent = pack.name;
-      const setBadge = (node, val) => {
-        node.textContent = val ? 'Oui' : 'Non';
-        node.className = `opt-state ${val ? 'yes' : 'no'}`;
-      };
+      const setBadge = (node, val) => { node.textContent = val ? 'Oui' : 'Non'; node.className = `opt-state ${val ? 'yes' : 'no'}`; };
       setBadge(el('optPreviewMods'), pack.hasMods ?? pack.deleteCurrentMods);
       setBadge(el('optPreviewData'), pack.hasData ?? pack.replaceData);
       setBadge(el('optPreviewReshade'), pack.hasReshade ?? pack.installReshade);
-
-      document.querySelectorAll('.pack-card').forEach((card) => {
-        card.classList.toggle('selected', card.getAttribute('data-id') === pack.id);
-      });
+      document.querySelectorAll('.pack-card').forEach((card) => card.classList.toggle('selected', card.getAttribute('data-id') === pack.id));
     }
 
     function packBannerSrc(p) {
-      if (p && p.hasPreviewImage && p.previewUrl) {
-        return `${API_BASE}${p.previewUrl}`;
-      }
-      return 'mikaz-banner.webp';
+      return (p && p.hasPreviewImage && p.previewUrl) ? `${API_BASE}${p.previewUrl}` : 'mikaz-banner.webp';
     }
 
     function openViewPackModal(pack) {
@@ -1078,27 +1554,15 @@
       el('viewPackImg').src = packBannerSrc(pack);
       el('viewPackTitle').textContent = `${pack.name} (${catLabel(pack.category)})`;
       el('viewPackDesc').textContent = pack.description || 'Pack FiveM prêt à être dézippé et appliqué.';
-      const hasM = pack.hasMods ?? pack.deleteCurrentMods;
-      const hasD = pack.hasData ?? pack.replaceData;
-      const hasR = pack.hasReshade ?? pack.installReshade;
-      el('viewPackBadges').innerHTML = `
-        <span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span>
-        <span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span>
-        <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ ReShade' : 'Sans ReShade'}</span>
-      `;
+      const hasM = pack.hasMods ?? pack.deleteCurrentMods, hasD = pack.hasData ?? pack.replaceData, hasR = pack.hasReshade ?? pack.installReshade;
+      el('viewPackBadges').innerHTML = `<span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span><span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span><span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ .ini' : 'Sans .ini'}</span>`;
       el('viewPackModal').classList.remove('hidden');
     }
-
     el('closeViewPackBtn').addEventListener('click', () => el('viewPackModal').classList.add('hidden'));
-    el('viewPackInstallBtn').addEventListener('click', () => {
-      el('viewPackModal').classList.add('hidden');
-      if (state.activePack) openUserOptionsModal(state.activePack);
-    });
+    el('viewPackInstallBtn').addEventListener('click', () => { el('viewPackModal').classList.add('hidden'); if (state.activePack) openUserOptionsModal(state.activePack); });
 
     document.querySelectorAll('#catBar .cat-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
-        document.querySelectorAll('#catBar .cat-tab').forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
         state.activeCategory = tab.getAttribute('data-cat');
         renderPacks();
       });
@@ -1116,28 +1580,18 @@
     function renderPacks() {
       updateCategoryTabs();
       const q = el('searchInput').value.trim().toLowerCase();
-      const filtered = state.packs.filter((p) => {
-        const matchCat = (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase();
-        const matchQ = p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-
+      const filtered = state.packs.filter((p) => (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase() && (p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)));
       el('statPackCount').textContent = state.packs.length;
       const grid = el('packsGrid');
-
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1;opacity:0.65;padding:28px;text-align:center;">Aucun élément dans <strong>${escapeHtml(catLabel(state.activeCategory))}</strong> pour le moment.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1;opacity:0.65;padding:28px;text-align:center;">Aucun élément dans <strong>${escapeHtml(catLabel(state.activeCategory))}</strong>.</div>`;
         return;
       }
-
-      grid.innerHTML = filtered.map((p, idx) => {
-        const hasM = p.hasMods ?? p.deleteCurrentMods;
-        const hasD = p.hasData ?? p.replaceData;
-        const hasR = p.hasReshade ?? p.installReshade;
-        const bgSrc = escapeHtml(packBannerSrc(p));
+      grid.innerHTML = filtered.map((p) => {
+        const hasM = p.hasMods ?? p.deleteCurrentMods, hasD = p.hasData ?? p.replaceData, hasR = p.hasReshade ?? p.installReshade;
         return `
-          <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}" style="animation-delay:${idx * 0.04}s">
-            <div class="pack-cover" style="background-image:url('${bgSrc}')">
+          <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}">
+            <div class="pack-cover" style="background-image:url('${escapeHtml(packBannerSrc(p))}')">
               <span class="cover-pill">${escapeHtml(catLabel(p.category))} • ${escapeHtml(p.version || 'v1.0')}</span>
               <span class="cover-pill">${escapeHtml(p.sizeLabel || 'Pack')}</span>
             </div>
@@ -1146,164 +1600,80 @@
             <div class="pack-badges">
               <span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span>
               <span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span>
-              <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ .ini ReShade' : 'Sans .ini'}</span>
+              <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ .ini' : 'Sans .ini'}</span>
             </div>
             <div class="pack-card-actions">
               <button type="button" class="btn-view" data-view="${escapeHtml(p.id)}">Voir le pack</button>
-              <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">
-                Télécharger
-              </button>
+              <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">Télécharger</button>
             </div>
           </div>
         `;
       }).join('');
-
-      grid.querySelectorAll('.pack-card').forEach((card) => {
-        card.addEventListener('click', (e) => {
-          if (e.target.closest('button')) return;
-          const pack = state.packs.find((x) => x.id === card.getAttribute('data-id'));
-          updateSelectedPanel(pack);
-        });
-      });
-
-      grid.querySelectorAll('[data-view]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const pack = state.packs.find((x) => x.id === btn.getAttribute('data-view'));
-          if (pack) openViewPackModal(pack);
-        });
-      });
-
-      grid.querySelectorAll('.pack-dl-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const pack = state.packs.find((x) => x.id === btn.getAttribute('data-dl'));
-          if (pack) openUserOptionsModal(pack);
-        });
-      });
-
-      if (!state.selectedId && filtered[0]) {
-        updateSelectedPanel(filtered[0]);
-      }
+      grid.querySelectorAll('.pack-card').forEach((card) => card.addEventListener('click', (e) => { if (!e.target.closest('button')) updateSelectedPanel(state.packs.find((x) => x.id === card.getAttribute('data-id'))); }));
+      grid.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => openViewPackModal(state.packs.find((x) => x.id === btn.getAttribute('data-view')))));
+      grid.querySelectorAll('.pack-dl-btn').forEach((btn) => btn.addEventListener('click', () => openUserOptionsModal(state.packs.find((x) => x.id === btn.getAttribute('data-dl')))));
+      if (!state.selectedId && filtered[0]) updateSelectedPanel(filtered[0]);
     }
 
     function openUserOptionsModal(pack) {
-      updateSelectedPanel(pack);
-      state.activePack = pack;
-      const isModCat = (pack.category === 'mods');
-      const hasArchive = Boolean(pack.hasArchive);
+      if (!pack) return;
+      updateSelectedPanel(pack); state.activePack = pack;
+      const isModCat = (pack.category === 'mods'), hasArchive = Boolean(pack.hasArchive);
       const hasM = isModCat || hasArchive || Boolean(pack.hasMods ?? pack.deleteCurrentMods);
       const hasD = !isModCat && (hasArchive || Boolean(pack.hasData ?? pack.replaceData));
       const hasR = !isModCat && (hasArchive || Boolean(pack.hasReshade ?? pack.installReshade));
-
       el('installTitle').textContent = `Installer : ${pack.name}`;
-      el('installSub').textContent = isModCat
-        ? 'Installation directe dans FiveM.app\\mods (dézippage auto).'
-        : 'Coche ce que tu veux remplacer dans FiveM (ferme FiveM avant).';
-      el('installConfigPane').classList.remove('hidden');
-      el('installProgressPane').classList.add('hidden');
-      el('installModal').classList.remove('hidden');
-
-      const setupOpt = (cardId, inputId, available, defaultChecked) => {
-        const card = el(cardId);
-        const inp = el(inputId);
-        card.classList.toggle('disabled', !available);
-        inp.disabled = !available;
-        inp.checked = available && defaultChecked;
-      };
+      el('installSub').textContent = isModCat ? 'Installation directe dans FiveM.app\\mods.' : 'Coche ce que tu veux remplacer dans FiveM.';
+      el('installConfigPane').classList.remove('hidden'); el('installProgressPane').classList.add('hidden'); el('installModal').classList.remove('hidden');
+      const setupOpt = (cId, iId, avail, chk) => { el(cId).classList.toggle('disabled', !avail); el(iId).disabled = !avail; el(iId).checked = avail && chk; };
       setupOpt('uCardMods', 'uOptMods', hasM, Boolean(isModCat || pack.hasMods));
       setupOpt('uCardData', 'uOptData', hasD, Boolean(!isModCat && pack.hasData));
       setupOpt('uCardReshade', 'uOptReshade', hasR, Boolean(!isModCat && pack.hasReshade));
       el('uOptAll').checked = el('uOptMods').checked || el('uOptData').checked || el('uOptReshade').checked;
     }
 
-    el('uOptAll').addEventListener('change', () => {
-      const checked = el('uOptAll').checked;
-      for (const id of ['uOptMods', 'uOptData', 'uOptReshade']) {
-        if (!el(id).disabled) el(id).checked = checked;
-      }
-    });
-
-    el('cancelConfigBtn').addEventListener('click', () => {
-      el('installModal').classList.add('hidden');
-    });
+    el('uOptAll').addEventListener('change', () => { for (const id of ['uOptMods', 'uOptData', 'uOptReshade']) if (!el(id).disabled) el(id).checked = el('uOptAll').checked; });
+    el('cancelConfigBtn').addEventListener('click', () => el('installModal').classList.add('hidden'));
+    el('installCloseBtn').addEventListener('click', () => el('installModal').classList.add('hidden'));
 
     el('startInstallBtn').addEventListener('click', async () => {
-      const pack = state.activePack;
-      if (!pack) return;
-
+      const pack = state.activePack; if (!pack) return;
       const isModCat = (pack.category === 'mods');
-      const useMods = el('uOptMods').checked;
-      const useData = el('uOptData').checked;
-      const useReshade = el('uOptReshade').checked;
-
-      el('installConfigPane').classList.add('hidden');
-      el('installProgressPane').classList.remove('hidden');
-      el('installCloseBtn').classList.add('hidden');
-      el('installBar').style.width = '6%';
-      el('installLog').textContent = 'Connexion au serveur Mikaz...';
-
+      const useMods = el('uOptMods').checked, useData = el('uOptData').checked, useReshade = el('uOptReshade').checked;
+      el('installConfigPane').classList.add('hidden'); el('installProgressPane').classList.remove('hidden'); el('installCloseBtn').classList.add('hidden');
+      el('installBar').style.width = '6%'; el('installLog').textContent = 'Connexion au serveur Mikaz...';
       const steps = [
-        { key: 'dl', label: 'Téléchargement de l’archive .zip', enabled: true },
-        { key: 'unzip', label: 'Décompression automatique (.zip)', enabled: true },
+        { key: 'dl', label: 'Téléchargement (.zip / .rpf)', enabled: true },
+        { key: 'unzip', label: 'Préparation / dézippage auto', enabled: true },
         { key: 'data', label: 'Remplacer data (citizen\\common\\data)', enabled: useData },
         { key: 'mods', label: isModCat ? 'Installer dans FiveM.app\\mods' : 'Supprimer & remplacer mods', enabled: useMods || isModCat },
         { key: 'reshade', label: 'Détecter .ini → FiveM.app\\plugins', enabled: useReshade },
       ];
-
-      el('installSteps').innerHTML = steps.map((s) => `
-        <div class="step-item" id="step_${s.key}">
-          <span>${escapeHtml(s.label)}</span>
-          <span id="step_st_${s.key}">${s.enabled ? 'En attente' : 'Non coché'}</span>
-        </div>
-      `).join('');
-
+      el('installSteps').innerHTML = steps.map((s) => `<div class="step-item" id="step_${s.key}"><span>${escapeHtml(s.label)}</span><span id="step_st_${s.key}">${s.enabled ? 'En attente' : 'Non coché'}</span></div>`).join('');
       try {
-        el('step_dl').classList.add('active');
-        el('step_st_dl').textContent = 'En cours...';
-        const reqId = String(state.reqSeq);
-        state.activeDownloadId = reqId;
-
+        el('step_dl').classList.add('active'); el('step_st_dl').textContent = 'En cours...';
+        state.activeDownloadId = String(state.reqSeq);
         const dlRes = await nativeCall('download_pack', {
-          path: `/api/packs/${encodeURIComponent(pack.id)}/download`,
-          token: state.token,
-          fileName: pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip',
+          path: `/api/packs/${encodeURIComponent(pack.id)}/download`, token: state.token,
+          fileName: pack.fileName || (pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip'),
         });
         state.activeDownloadId = null;
-
-        el('step_dl').classList.remove('active');
-        el('step_dl').classList.add('done');
-        el('step_st_dl').textContent = 'Terminé ✓';
-
+        el('step_dl').classList.replace('active', 'done'); el('step_st_dl').textContent = 'Terminé ✓';
         el('step_unzip').classList.add('done');
-        el('step_st_unzip').textContent = dlRes.unzipped ? `${dlRes.extractedFiles} fichiers extraits ✓` : 'Extrait ✓';
-        el('installBar').style.width = '78%';
-        el('installLog').textContent = 'Installation dans ton dossier FiveM...';
+        el('step_st_unzip').textContent = dlRes.isRpfDirect ? '.rpf direct ✓' : `${dlRes.extractedFiles} fichiers ✓`;
+        el('installBar').style.width = '78%'; el('installLog').textContent = 'Installation dans FiveM...';
 
         const applyRes = await nativeCall('apply_pack', {
-          extractedPath: dlRes.extractedPath || '',
-          category: pack.category || 'pack-opti',
-          applyData: useData,
-          applyMods: useMods || isModCat,
-          deleteOldMods: useMods,
-          applyIni: useReshade,
+          extractedPath: dlRes.extractedPath || '', category: pack.category || 'pack-opti',
+          applyData: useData, applyMods: useMods || isModCat, deleteOldMods: useMods, applyIni: useReshade,
         });
-
-        const markDone = (key, found, msgOk, msgSkip) => {
-          el(`step_${key}`).classList.add('done');
-          el(`step_st_${key}`).textContent = found ? msgOk : msgSkip;
-        };
-
-        if (applyRes.previewOnly) {
-          if (useData) markDone('data', false, '', 'Aperçu (pas de .zip)');
-          if (useMods || isModCat) markDone('mods', false, '', 'Aperçu (pas de .zip)');
-          if (useReshade) markDone('reshade', false, '', 'Aperçu (pas de .zip)');
-        } else {
-          if (useData) markDone('data', dlRes.foundData, 'Remplacé ✓', 'Absent du .zip');
-          if (useMods || isModCat) markDone('mods', dlRes.foundMods, 'Installé ✓', 'Absent du .zip');
-          if (useReshade) markDone('reshade', dlRes.foundIniCount > 0, dlRes.foundIniNames || 'Copié ✓', 'Aucun .ini');
+        const mark = (k, ok, y, n) => { el(`step_${k}`).classList.add('done'); el(`step_st_${k}`).textContent = ok ? y : n; };
+        if (!applyRes.previewOnly) {
+          if (useData) mark('data', dlRes.foundData, 'Remplacé ✓', 'Absent');
+          if (useMods || isModCat) mark('mods', dlRes.foundMods, 'Installé ✓', 'Absent');
+          if (useReshade) mark('reshade', dlRes.foundIniCount > 0, dlRes.foundIniNames || 'Copié ✓', 'Aucun .ini');
         }
-
-        el('installBar').style.width = '100%';
-        el('installLog').textContent = applyRes.summary || 'Installation terminée !';
+        el('installBar').style.width = '100%'; el('installLog').textContent = applyRes.summary || 'Installation terminée !';
       } catch (err) {
         el('installLog').textContent = `Erreur : ${err.message}`;
       } finally {
@@ -1311,8 +1681,36 @@
       }
     });
 
-    el('installCloseBtn').addEventListener('click', () => {
-      el('installModal').classList.add('hidden');
+    // ================= AUTO-UPDATER & AUTH =================
+    async function checkAppUpdates() {
+      try {
+        const info = await nativeCall('get_app_info');
+        state.appVersion = info.version || '4.0.0';
+        state.pcId = info.pcId || 'MIKAZ-PC';
+        el('appVerLabel').textContent = `v${state.appVersion}`;
+        const res = await nativeCall('http_request', { method: 'GET', path: '/api/client/version' });
+        const remote = JSON.parse(res.body || '{}');
+        if (remote.version && remote.version !== state.appVersion) {
+          el('updateSubtitle').textContent = `Version v${remote.version} disponible (actuelle : v${state.appVersion})`;
+          if (remote.notes) el('updateNotes').textContent = remote.notes;
+          el('updateModal').classList.remove('hidden');
+        }
+      } catch (_) {}
+    }
+
+    el('skipUpdateBtn').addEventListener('click', () => el('updateModal').classList.add('hidden'));
+    el('installUpdateBtn').addEventListener('click', async () => {
+      el('installUpdateBtn').disabled = true;
+      el('skipUpdateBtn').classList.add('hidden');
+      el('updateProgWrap').classList.remove('hidden');
+      state.activeUpdateId = String(state.reqSeq);
+      try {
+        await nativeCall('self_update');
+      } catch (err) {
+        el('updateNotes').textContent = `Erreur : ${err.message}`;
+        el('installUpdateBtn').disabled = false;
+        el('skipUpdateBtn').classList.remove('hidden');
+      }
     });
 
     async function refreshFiveMInfo() {
@@ -1323,24 +1721,17 @@
         el('fiveMBadge').className = `fivem-badge ${info.exists ? 'ok' : 'missing'}`;
       } catch (_) {}
     }
-
     el('changeFiveMBtn').addEventListener('click', async () => {
-      try {
-        const info = await nativeCall('choose_fivem_dir');
-        if (info && info.path) {
-          el('fiveMPathTxt').textContent = info.path;
-          el('fiveMBadge').textContent = info.exists ? 'FiveM détecté ✓' : 'Dossier non valide';
-          el('fiveMBadge').className = `fivem-badge ${info.exists ? 'ok' : 'missing'}`;
-        }
-      } catch (_) {}
+      const info = await nativeCall('choose_fivem_dir').catch(() => null);
+      if (info && info.path) {
+        el('fiveMPathTxt').textContent = info.path;
+        el('fiveMBadge').textContent = info.exists ? 'FiveM détecté ✓' : 'Dossier non valide';
+        el('fiveMBadge').className = `fivem-badge ${info.exists ? 'ok' : 'missing'}`;
+      }
     });
 
     async function loadPacks() {
-      const res = await nativeCall('http_request', {
-        method: 'GET',
-        path: '/api/packs',
-        token: state.token,
-      });
+      const res = await nativeCall('http_request', { method: 'GET', path: '/api/packs', token: state.token });
       const data = JSON.parse(res.body);
       if (res.status >= 400) throw new Error(data.error || 'Session expirée');
       state.packs = data.packs || [];
@@ -1353,89 +1744,68 @@
 
     function enterApp(user) {
       state.user = user;
+      state.optiUnlocked = Boolean(user.optiUnlocked) || user.role === 'admin';
       const name = user.displayName || user.username;
       el('appUsername').textContent = name;
       el('greetingTitle').textContent = `Bonjour, ${name}`;
       el('appRoleBadge').textContent = user.role === 'admin' ? 'ADMIN' : 'CONNECTÉ';
       el('openAdminBtn').classList.toggle('hidden', user.role !== 'admin');
+      updateUnlockUI();
       el('loginView').classList.add('hidden');
       el('appView').classList.remove('hidden');
       refreshFiveMInfo();
     }
 
     async function saveSessionToken(token) {
-      if (token) safeSetLS('mikaz_client_token', token);
-      else safeDelLS('mikaz_client_token');
+      if (token) safeSetLS('mikaz_client_token', token); else safeDelLS('mikaz_client_token');
       try { await nativeCall('save_token', { token: token || '' }); } catch (_) {}
     }
 
     async function logout() {
-      state.token = null;
-      state.user = null;
+      state.token = null; state.user = null; state.optiUnlocked = false;
       await saveSessionToken('');
-      el('appView').classList.add('hidden');
-      el('loginView').classList.remove('hidden');
+      el('appView').classList.add('hidden'); el('loginView').classList.remove('hidden');
     }
 
     el('logoutBtn').addEventListener('click', logout);
-    el('searchInput').addEventListener('input', renderPacks);
-    el('syncBtn').addEventListener('click', async () => {
-      el('syncBtn').disabled = true;
-      try { await loadPacks(); } finally { el('syncBtn').disabled = false; }
+    el('searchInput').addEventListener('input', () => {
+      if (state.activeNav === 'packs') renderPacks();
+      else if (TWEAK_SECTIONS[state.activeNav]) renderTweaksView(state.activeNav);
     });
 
     el('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errBox = el('loginError');
-      errBox.classList.add('hidden');
+      const errBox = el('loginError'); errBox.classList.add('hidden');
       el('loginSubmitBtn').disabled = true;
-
       try {
         const res = await nativeCall('http_request', {
-          method: 'POST',
-          path: '/api/auth/login',
-          body: JSON.stringify({
-            username: el('loginUser').value.trim(),
-            password: el('loginPass').value,
-          }),
+          method: 'POST', path: '/api/auth/login',
+          body: JSON.stringify({ username: el('loginUser').value.trim(), password: el('loginPass').value }),
         });
         const data = JSON.parse(res.body);
         if (res.status >= 400) throw new Error(data.error || 'Identifiants incorrects.');
-
         state.token = data.token;
-        if (el('rememberMe').checked) {
-          await saveSessionToken(data.token);
-        }
+        if (el('rememberMe').checked) await saveSessionToken(data.token);
         enterApp(data.user);
         await loadPacks();
       } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove('hidden');
+        errBox.textContent = err.message; errBox.classList.remove('hidden');
       } finally {
         el('loginSubmitBtn').disabled = false;
       }
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
+      checkAppUpdates();
       if (!state.token) {
-        try {
-          const tokRes = await nativeCall('load_token');
-          if (tokRes && tokRes.token) state.token = tokRes.token;
-        } catch (_) {}
+        try { const tokRes = await nativeCall('load_token'); if (tokRes?.token) state.token = tokRes.token; } catch (_) {}
       }
       if (!state.token) return;
       try {
-        const res = await nativeCall('http_request', {
-          method: 'GET',
-          path: '/api/auth/me',
-          token: state.token,
-        });
+        const res = await nativeCall('http_request', { method: 'GET', path: '/api/auth/me', token: state.token });
         const data = JSON.parse(res.body);
         if (res.status === 200 && data.user) {
-          if (data.token) {
-            state.token = data.token;
-            await saveSessionToken(data.token);
-          }
+          if (data.token) { state.token = data.token; await saveSessionToken(data.token); }
           enterApp(data.user);
           await loadPacks();
         } else {

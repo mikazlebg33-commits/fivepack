@@ -4,10 +4,11 @@ const CATEGORY_LABELS = {
   'pack-onetime': 'Pack Onetime',
   'pack-neige': 'Pack Neige',
   'pack-gf': 'Pack GF',
+  'pack-realiste': 'Pack Réaliste',
   'mods': 'Mods',
 };
 
-const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'mods'];
+const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'pack-realiste', 'mods'];
 
 function categoryLabel(cat) {
   return CATEGORY_LABELS[cat] || 'Pack Opti';
@@ -248,9 +249,10 @@ async function showAdminView() {
 
 async function loadAdminData() {
   try {
-    const [stats, packsRes] = await Promise.all([
+    const [stats, packsRes, keysRes] = await Promise.all([
       apiFetch('/api/admin/stats'),
       apiFetch('/api/packs'),
+      apiFetch('/api/admin/keys'),
     ]);
 
     el('statUsers').textContent = stats.userCount;
@@ -296,6 +298,22 @@ async function loadAdminData() {
         <span class="role-tag">${u.role === 'admin' ? 'ADMIN' : 'MEMBRE'}</span>
       </div>
     `).join('');
+
+    const keysBox = el('adminKeysList');
+    const keys = keysRes?.keys || [];
+    keysBox.innerHTML = keys.length === 0
+      ? '<div class="user-row">Aucune clé générée pour le moment.</div>'
+      : keys.map((k) => `
+        <div class="user-row">
+          <div>
+            <code>${escapeHtml(k.keyCode)}</code>
+            <span style="opacity:0.65;font-size:12px;margin-left:8px;">
+              ${k.pcId ? `PC: ${escapeHtml(k.pcId)}` : 'Tout PC'} ${k.note ? `• ${escapeHtml(k.note)}` : ''}
+            </span>
+          </div>
+          <span class="role-tag">${k.usedBy ? `UTILISÉE (${escapeHtml(k.usedBy)})` : 'DISPONIBLE'}</span>
+        </div>
+      `).join('');
   } catch (err) {
     console.error(err);
   }
@@ -406,8 +424,30 @@ function setupEventListeners() {
       tab.classList.add('active');
       const target = tab.getAttribute('data-admin-tab');
       el('adminTabUpload').classList.toggle('hidden', target !== 'upload');
+      el('adminTabKeys').classList.toggle('hidden', target !== 'keys');
       el('adminTabUsers').classList.toggle('hidden', target !== 'users');
     });
+  });
+
+  el('createKeyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const { key } = await apiFetch('/api/admin/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pcId: el('keyPcId').value.trim(),
+          note: el('keyNote').value.trim(),
+        }),
+      });
+      el('createKeyForm').reset();
+      await loadAdminData();
+      if (navigator.clipboard && key?.keyCode) {
+        navigator.clipboard.writeText(key.keyCode).catch(() => {});
+      }
+    } catch (err) {
+      alert(err.message);
+    }
   });
 
   el('closePackPreviewModal').addEventListener('click', () => el('packPreviewModal').classList.add('hidden'));
@@ -473,8 +513,16 @@ function setupEventListeners() {
   const handleChosenFile = (file) => {
     if (!file) return;
     state.selectedFile = file;
-    el('dropzoneLabel').textContent = `Archive : ${file.name}`;
-    inspectZipFile(file);
+    el('dropzoneLabel').textContent = `Fichier : ${file.name}`;
+    if (file.name.toLowerCase().endsWith('.rpf')) {
+      el('packCategory').value = 'mods';
+      el('optHasMods').checked = true;
+      el('optHasData').checked = false;
+      el('optHasReshade').checked = false;
+      el('dropzoneSub').textContent = 'Fichier .rpf détecté → sera installé directement dans FiveM.app\\mods';
+    } else {
+      inspectZipFile(file);
+    }
   };
 
   dz.addEventListener('click', () => fileInput.click());

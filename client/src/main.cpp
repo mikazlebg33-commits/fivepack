@@ -36,6 +36,8 @@
 #define FIVEPACK_API_URL "http://localhost:3000"
 #endif
 
+#define MIKAZ_APP_VERSION "4.0.0"
+
 #ifndef DWMWA_WINDOW_CORNER_PREFERENCE
 #define DWMWA_WINDOW_CORNER_PREFERENCE 33
 #endif
@@ -545,21 +547,23 @@ static void HandleDownloadPack(const std::string& id, const std::string& path,
         WinHttpCloseHandle(hConnect);
         WinHttpCloseHandle(hSession);
 
-        // Automatically extract .zip archive so the user never deals with raw .zip files
+        // Automatically extract .zip archive (or handle direct .rpf mod file)
+        std::filesystem::path extLow = ToLowerWide(destPath.extension().wstring());
+        bool isRpfDirect = (extLow == L".rpf");
         std::filesystem::path stem = destPath.stem();
-        std::filesystem::path extractedDir = GetAppDataDir() / L"extracted" / stem;
-        int extractedFiles = 0;
-        bool unzipped = false;
-        if (destPath.extension() == L".zip" || destPath.extension() == L".ZIP") {
+        std::filesystem::path extractedDir = isRpfDirect ? destPath.parent_path() : (GetAppDataDir() / L"extracted" / stem);
+        int extractedFiles = isRpfDirect ? 1 : 0;
+        bool unzipped = isRpfDirect;
+        if (!isRpfDirect && extLow == L".zip") {
             DispatchJsonToWebView("{\"type\":\"download_progress\",\"id\":\"" + JsonEscape(id) + "\",\"percent\":100,\"phase\":\"unzip\"}");
             unzipped = ExtractZipArchive(destPath, extractedDir, extractedFiles);
         }
 
-        bool isPreviewStub = IsPreviewStubArchive(extractedDir);
-        std::filesystem::path packRoot = UnwrapPackRoot(extractedDir);
-        bool hasDataDir = !isPreviewStub && !FindPackDataDir(packRoot).empty();
-        bool hasModsContent = !isPreviewStub && (!FindPackModsDir(packRoot).empty() || !FindRootRpfFiles(packRoot).empty());
-        auto iniFiles = isPreviewStub ? std::vector<std::filesystem::path>{} : FindPackIniFiles(packRoot);
+        bool isPreviewStub = !isRpfDirect && IsPreviewStubArchive(extractedDir);
+        std::filesystem::path packRoot = isRpfDirect ? extractedDir : UnwrapPackRoot(extractedDir);
+        bool hasDataDir = !isRpfDirect && !isPreviewStub && !FindPackDataDir(packRoot).empty();
+        bool hasModsContent = isRpfDirect || (!isPreviewStub && (!FindPackModsDir(packRoot).empty() || !FindRootRpfFiles(packRoot).empty()));
+        auto iniFiles = (isRpfDirect || isPreviewStub) ? std::vector<std::filesystem::path>{} : FindPackIniFiles(packRoot);
 
         std::ostringstream iniNames;
         for (size_t i = 0; i < iniFiles.size(); ++i) {
@@ -570,8 +574,9 @@ static void HandleDownloadPack(const std::string& id, const std::string& path,
         std::ostringstream done;
         done << "{\"id\":\"" << JsonEscape(id) << "\",\"ok\":true,\"savedPath\":\""
              << JsonEscape(WideToUtf8(destPath.wstring())) << "\",\"extractedPath\":\""
-             << JsonEscape(WideToUtf8(extractedDir.wstring())) << "\",\"unzipped\":"
-             << (unzipped ? "true" : "false") << ",\"extractedFiles\":" << extractedFiles
+             << JsonEscape(WideToUtf8(isRpfDirect ? destPath.wstring() : extractedDir.wstring())) << "\",\"unzipped\":"
+             << (unzipped ? "true" : "false") << ",\"isRpfDirect\":" << (isRpfDirect ? "true" : "false")
+             << ",\"extractedFiles\":" << extractedFiles
              << ",\"isPreviewStub\":" << (isPreviewStub ? "true" : "false")
              << ",\"foundData\":" << (hasDataDir ? "true" : "false")
              << ",\"foundMods\":" << (hasModsContent ? "true" : "false")
@@ -593,7 +598,10 @@ static void HandleApplyPack(const std::string& id, const std::string& extractedP
             return;
         }
 
-        if (IsPreviewStubArchive(extractedDir)) {
+        bool isDirectRpf = std::filesystem::is_regular_file(extractedDir, ec) &&
+                           ToLowerWide(extractedDir.extension().wstring()) == L".rpf";
+
+        if (!isDirectRpf && IsPreviewStubArchive(extractedDir)) {
             DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"previewOnly\":true,\"summary\":\"Pack d'aperçu sans archive .zip réelle (aucun fichier FiveM modifié).\"}");
             return;
         }
@@ -601,6 +609,25 @@ static void HandleApplyPack(const std::string& id, const std::string& extractedP
         std::filesystem::path fiveMApp = GetConfiguredFiveMAppDir();
         if (!std::filesystem::exists(fiveMApp, ec)) {
             DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Dossier FiveM.app introuvable à : " + JsonEscape(WideToUtf8(fiveMApp.wstring())) + "\"}");
+            return;
+        }
+
+        if (isDirectRpf) {
+            std::filesystem::path targetMods = fiveMApp / L"mods";
+            if (deleteOldMods && std::filesystem::exists(targetMods, ec)) {
+                std::filesystem::remove_all(targetMods, ec);
+                if (ec) {
+                    DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de supprimer l'ancien dossier mods (ferme FiveM).\"}");
+                    return;
+                }
+            }
+            std::filesystem::create_directories(targetMods, ec);
+            std::filesystem::copy_file(extractedDir, targetMods / extractedDir.filename(), std::filesystem::copy_options::overwrite_existing, ec);
+            if (ec) {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Erreur lors de la copie du .rpf vers FiveM.app\\\\mods.\"}");
+                return;
+            }
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"previewOnly\":false,\"summary\":\"Mod .rpf installé directement dans FiveM.app\\\\mods\"}");
             return;
         }
 
@@ -696,6 +723,156 @@ static void HandleApplyPack(const std::string& id, const std::string& extractedP
     }).detach();
 }
 
+static std::string GetHardwarePcId() {
+    DWORD serial = 0;
+    if (GetVolumeInformationW(L"C:\\", nullptr, 0, &serial, nullptr, nullptr, nullptr, 0) && serial != 0) {
+        char buf[16];
+        snprintf(buf, sizeof(buf), "%04X-%04X", static_cast<unsigned int>((serial >> 16) & 0xFFFF), static_cast<unsigned int>(serial & 0xFFFF));
+        return std::string(buf);
+    }
+    return "MIKAZ-PC01";
+}
+
+static std::string RunPowerShellCapture(const std::wstring& scriptUtf16) {
+    // Base64 encode UTF-16LE for -EncodedCommand
+    static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const auto* bytes = reinterpret_cast<const unsigned char*>(scriptUtf16.data());
+    size_t len = scriptUtf16.size() * sizeof(wchar_t);
+    std::string encoded;
+    encoded.reserve(((len + 2) / 3) * 4);
+    for (size_t i = 0; i < len; i += 3) {
+        uint32_t v = bytes[i] << 16;
+        if (i + 1 < len) v |= bytes[i + 1] << 8;
+        if (i + 2 < len) v |= bytes[i + 2];
+        encoded.push_back(b64[(v >> 18) & 0x3F]);
+        encoded.push_back(b64[(v >> 12) & 0x3F]);
+        encoded.push_back((i + 1 < len) ? b64[(v >> 6) & 0x3F] : '=');
+        encoded.push_back((i + 2 < len) ? b64[v & 0x3F] : '=');
+    }
+
+    SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
+    HANDLE hRead = nullptr, hWrite = nullptr;
+    if (!CreatePipe(&hRead, &hWrite, &sa, 0)) return "";
+    SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
+
+    std::wstring cmd = L"powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + Utf8ToWide(encoded);
+    std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
+    cmdBuf.push_back(L'\0');
+
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESHOWWINDOW | STARTF_USESTDHANDLES;
+    si.wShowWindow = SW_HIDE;
+    si.hStdOutput = hWrite;
+    si.hStdError = hWrite;
+
+    PROCESS_INFORMATION pi = {};
+    BOOL ok = CreateProcessW(nullptr, cmdBuf.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
+    CloseHandle(hWrite);
+
+    std::string out;
+    if (ok) {
+        char buf[4096];
+        DWORD read = 0;
+        while (ReadFile(hRead, buf, sizeof(buf), &read, nullptr) && read > 0) {
+            out.append(buf, read);
+        }
+        WaitForSingleObject(pi.hProcess, 15000);
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
+    }
+    CloseHandle(hRead);
+    while (!out.empty() && (out.back() == '\r' || out.back() == '\n')) out.pop_back();
+    return out;
+}
+
+static void HandleSelfUpdate(const std::string& id) {
+    std::thread([id]() {
+        ParsedUrl base = ParseBaseUrl(FIVEPACK_API_URL);
+        std::wstring fullPath = base.basePath + L"/api/client/download";
+
+        HINTERNET hSession = WinHttpOpen(L"MikazUpdater/4.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+        if (!hSession) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"WinHTTP init error\"}");
+            return;
+        }
+        DWORD redirPolicy = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
+        WinHttpSetOption(hSession, WINHTTP_OPTION_REDIRECT_POLICY, &redirPolicy, sizeof(redirPolicy));
+
+        HINTERNET hConnect = WinHttpConnect(hSession, base.host.c_str(), base.port, 0);
+        DWORD flags = base.https ? WINHTTP_FLAG_SECURE : 0;
+        HINTERNET hRequest = hConnect ? WinHttpOpenRequest(hConnect, L"GET", fullPath.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, flags) : nullptr;
+        if (!hRequest || !WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) || !WinHttpReceiveResponse(hRequest, nullptr)) {
+            if (hRequest) WinHttpCloseHandle(hRequest);
+            if (hConnect) WinHttpCloseHandle(hConnect);
+            WinHttpCloseHandle(hSession);
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Téléchargement de la mise à jour impossible\"}");
+            return;
+        }
+
+        wchar_t lenBuf[64] = {};
+        DWORD lenBufSize = sizeof(lenBuf);
+        uint64_t totalBytes = 0;
+        if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX, lenBuf, &lenBufSize, WINHTTP_NO_HEADER_INDEX)) {
+            totalBytes = _wcstoui64(lenBuf, nullptr, 10);
+        }
+
+        std::filesystem::path updateExe = GetAppDataDir() / L"Mikaz_update.exe";
+        std::ofstream out(updateExe, std::ios::binary | std::ios::trunc);
+        uint64_t received = 0;
+        int lastPct = -1;
+        DWORD avail = 0;
+        while (WinHttpQueryDataAvailable(hRequest, &avail) && avail > 0) {
+            std::vector<char> buf(std::min<DWORD>(avail, 65536));
+            DWORD read = 0;
+            if (WinHttpReadData(hRequest, buf.data(), static_cast<DWORD>(buf.size()), &read) && read > 0) {
+                out.write(buf.data(), read);
+                received += read;
+                int pct = totalBytes > 0 ? static_cast<int>((received * 100) / totalBytes) : 50;
+                if (pct != lastPct) {
+                    lastPct = pct;
+                    DispatchJsonToWebView("{\"type\":\"update_progress\",\"id\":\"" + JsonEscape(id) + "\",\"percent\":" + std::to_string(pct) + "}");
+                }
+            } else {
+                break;
+            }
+        }
+        out.close();
+        WinHttpCloseHandle(hRequest);
+        WinHttpCloseHandle(hConnect);
+        WinHttpCloseHandle(hSession);
+
+        if (received < 100000) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Fichier de mise à jour invalide.\"}");
+            return;
+        }
+
+        wchar_t curPath[MAX_PATH] = {};
+        GetModuleFileNameW(nullptr, curPath, MAX_PATH);
+        DWORD pid = GetCurrentProcessId();
+
+        std::filesystem::path batPath = GetAppDataDir() / L"apply_update.bat";
+        {
+            std::ofstream bat(batPath, std::ios::binary | std::ios::trunc);
+            bat << "@echo off\r\n"
+                << ":waitloop\r\n"
+                << "tasklist /FI \"PID eq " << pid << "\" 2>NUL | find /I \"" << pid << "\" >NUL\r\n"
+                << "if %ERRORLEVEL%==0 (\r\n"
+                << "  timeout /t 1 /nobreak >NUL\r\n"
+                << "  goto waitloop\r\n"
+                << ")\r\n"
+                << "move /Y \"" << WideToUtf8(updateExe.wstring()) << "\" \"" << WideToUtf8(curPath) << "\" >NUL 2>&1\r\n"
+                << "start \"\" \"" << WideToUtf8(curPath) << "\"\r\n"
+                << "del \"%~f0\"\r\n";
+        }
+
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
+        Sleep(250);
+        ShellExecuteW(nullptr, L"open", batPath.c_str(), nullptr, nullptr, SW_HIDE);
+        PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
+    }).detach();
+}
+
 static void HandleWebMessage(const std::string& json) {
     std::string action = ExtractJsonString(json, "action");
     std::string id = ExtractJsonString(json, "id");
@@ -783,6 +960,50 @@ static void HandleWebMessage(const std::string& json) {
         } else {
             DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"cancelled\":true}");
         }
+        return;
+    }
+    if (action == "get_app_info") {
+        DispatchJsonToWebView(
+            "{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"version\":\"" MIKAZ_APP_VERSION "\",\"pcId\":\"" + JsonEscape(GetHardwarePcId()) + "\"}"
+        );
+        return;
+    }
+    if (action == "self_update") {
+        HandleSelfUpdate(id);
+        return;
+    }
+    if (action == "run_ps_json") {
+        std::string script = ExtractJsonString(json, "script");
+        std::thread([id, script]() {
+            std::string out = RunPowerShellCapture(Utf8ToWide(script));
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"output\":\"" + JsonEscape(out) + "\"}");
+        }).detach();
+        return;
+    }
+    if (action == "get_system_metrics") {
+        std::thread([id]() {
+            MEMORYSTATUSEX mem = { sizeof(MEMORYSTATUSEX) };
+            GlobalMemoryStatusEx(&mem);
+            double totalGb = static_cast<double>(mem.ullTotalPhys) / (1024.0 * 1024.0 * 1024.0);
+            double usedGb = static_cast<double>(mem.ullTotalPhys - mem.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0);
+            std::string psOut = RunPowerShellCapture(
+                L"$c=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average;"
+                L"$p=(Test-Connection 1.1.1.1 -Count 1 -Quiet -ErrorAction SilentlyContinue);"
+                L"$ms=if($p){[math]::Round((Measure-Command{Test-Connection 1.1.1.1 -Count 1}).TotalMilliseconds)}else{18};"
+                L"Write-Output \"$([int]$c)|$ms\""
+            );
+            int cpu = 12, ping = 14;
+            size_t bar = psOut.find('|');
+            if (bar != std::string::npos) {
+                try { cpu = std::stoi(psOut.substr(0, bar)); } catch (...) {}
+                try { ping = std::stoi(psOut.substr(bar + 1)); } catch (...) {}
+            }
+            char buf[256];
+            snprintf(buf, sizeof(buf),
+                "{\"id\":\"%s\",\"ok\":true,\"cpu\":%d,\"ramPct\":%lu,\"ramUsed\":%.1f,\"ramTotal\":%.1f,\"ping\":%d}",
+                JsonEscape(id).c_str(), cpu, mem.dwMemoryLoad, usedGb, totalGb, ping);
+            DispatchJsonToWebView(buf);
+        }).detach();
         return;
     }
     if (action == "save_token") {

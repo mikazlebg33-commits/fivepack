@@ -242,6 +242,7 @@
             <button type="button" class="filter-pill" data-cat="pack-onetime">Pack Onetime</button>
             <button type="button" class="filter-pill" data-cat="pack-neige">Pack Neige</button>
             <button type="button" class="filter-pill" data-cat="pack-gf">Pack GF</button>
+            <button type="button" class="filter-pill" data-cat="pack-realiste">Pack Réaliste</button>
             <button type="button" class="filter-pill" data-cat="mods">Mods</button>
           </div>
         </div>
@@ -280,6 +281,7 @@
 
       <div class="admin-tabs">
         <button type="button" class="admin-tab active" data-admin-tab="upload">Uploader un pack</button>
+        <button type="button" class="admin-tab" data-admin-tab="keys">Clés d'activation (Opti)</button>
         <button type="button" class="admin-tab" data-admin-tab="users">Comptes utilisateurs</button>
       </div>
 
@@ -287,7 +289,7 @@
         <form id="uploadPackForm" class="admin-card">
           <div class="admin-card-head">
             <h2>Publier un nouveau pack</h2>
-            <span class="mode-badge">Auto-dézippage activé</span>
+            <span class="mode-badge">Auto-dézippage &amp; .rpf direct</span>
           </div>
 
           <div class="form-row-3">
@@ -307,7 +309,8 @@
                 <option value="pack-onetime">Pack Onetime</option>
                 <option value="pack-neige">Pack Neige</option>
                 <option value="pack-gf">Pack GF</option>
-                <option value="mods">Mods (section Mods uniquement)</option>
+                <option value="pack-realiste">Pack Réaliste</option>
+                <option value="mods">Mods (.rpf direct ou .zip)</option>
               </select>
             </label>
           </div>
@@ -319,12 +322,12 @@
 
           <div class="upload-dual">
             <div class="dropzone" id="packDropzone">
-              <input type="file" id="packFile" accept=".zip,.rar,.7z" hidden />
+              <input type="file" id="packFile" accept=".zip,.rar,.7z,.rpf" hidden />
               <div class="dropzone-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               </div>
-              <div class="dropzone-title" id="dropzoneLabel">Archive .zip du pack</div>
-              <div class="dropzone-sub" id="dropzoneSub">Dézippée auto dans Mikaz.exe</div>
+              <div class="dropzone-title" id="dropzoneLabel">Archive .zip ou fichier .rpf</div>
+              <div class="dropzone-sub" id="dropzoneSub">Dézippé auto (ou .rpf direct dans Mods)</div>
             </div>
 
             <div class="dropzone" id="previewDropzone">
@@ -391,6 +394,27 @@
             <div class="preview-skeleton">Chargement...</div>
           </div>
         </div>
+      </div>
+
+      <div class="admin-card hidden" id="adminTabKeys">
+        <div class="admin-card-head">
+          <h2>Générateur de clés d'activation (Optimisation PC)</h2>
+          <span class="mode-badge">Déblocage sans invite</span>
+        </div>
+        <form id="createKeyForm" class="form-row-3">
+          <label class="field">
+            <span>ID PC (optionnel — ex: 4949-D2D7)</span>
+            <input type="text" id="keyPcId" placeholder="Laisser vide = valable tout PC" />
+          </label>
+          <label class="field">
+            <span>Note</span>
+            <input type="text" id="keyNote" placeholder="Ex: Pour un pote / VIP" />
+          </label>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary" style="height:42px;">Générer une clé</button>
+          </div>
+        </form>
+        <div class="users-table" id="adminKeysList"></div>
       </div>
 
       <div class="admin-card hidden" id="adminTabUsers">

@@ -16,9 +16,11 @@ function usePostgres() {
 function getLocalStore() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(DB_JSON_PATH)) {
-    fs.writeFileSync(DB_JSON_PATH, JSON.stringify({ users: [], packs: [] }, null, 2));
+    fs.writeFileSync(DB_JSON_PATH, JSON.stringify({ users: [], packs: [], licenseKeys: [] }, null, 2));
   }
-  return JSON.parse(fs.readFileSync(DB_JSON_PATH, 'utf8'));
+  const parsed = JSON.parse(fs.readFileSync(DB_JSON_PATH, 'utf8'));
+  if (!Array.isArray(parsed.licenseKeys)) parsed.licenseKeys = [];
+  return parsed;
 }
 
 function saveLocalStore(store) {
@@ -118,6 +120,28 @@ async function initDb() {
         display_name TEXT NOT NULL,
         password_hash TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'user',
+        discord_id TEXT,
+        discord_username TEXT,
+        discord_avatar TEXT,
+        opti_unlocked BOOLEAN NOT NULL DEFAULT FALSE,
+        unlocked_via TEXT,
+        pc_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_id TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_username TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_avatar TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS opti_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS unlocked_via TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS pc_id TEXT;
+
+      CREATE TABLE IF NOT EXISTS license_keys (
+        key_code TEXT PRIMARY KEY,
+        pc_id TEXT,
+        note TEXT DEFAULT '',
+        used_by TEXT,
+        used_at TIMESTAMPTZ,
+        created_by TEXT NOT NULL DEFAULT 'Mikaz',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       CREATE TABLE IF NOT EXISTS packs (
@@ -217,11 +241,163 @@ async function findUserByUsername(username) {
       displayName: r.display_name,
       passwordHash: r.password_hash,
       role: r.role,
+      discordId: r.discord_id || null,
+      discordUsername: r.discord_username || null,
+      discordAvatar: r.discord_avatar || null,
+      optiUnlocked: Boolean(r.opti_unlocked) || r.role === 'admin',
+      unlockedVia: r.unlocked_via || null,
+      pcId: r.pc_id || null,
       createdAt: r.created_at,
     };
   }
   const store = getLocalStore();
-  return store.users.find((u) => u.username.toLowerCase() === normalized) || null;
+  const u = store.users.find((x) => x.username.toLowerCase() === normalized);
+  if (!u) return null;
+  return { ...u, optiUnlocked: Boolean(u.optiUnlocked) || u.role === 'admin' };
+}
+
+async function findUserById(id) {
+  if (usePostgres()) {
+    const res = await pool.query('SELECT * FROM users WHERE id = $1 LIMIT 1', [id]);
+    if (!res.rows[0]) return null;
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      username: r.username,
+      displayName: r.display_name,
+      role: r.role,
+      discordId: r.discord_id || null,
+      discordUsername: r.discord_username || null,
+      discordAvatar: r.discord_avatar || null,
+      optiUnlocked: Boolean(r.opti_unlocked) || r.role === 'admin',
+      unlockedVia: r.unlocked_via || null,
+      pcId: r.pc_id || null,
+      createdAt: r.created_at,
+    };
+  }
+  const store = getLocalStore();
+  const u = store.users.find((x) => x.id === id);
+  if (!u) return null;
+  return {
+    id: u.id,
+    username: u.username,
+    displayName: u.displayName,
+    role: u.role,
+    discordId: u.discordId || null,
+    discordUsername: u.discordUsername || null,
+    discordAvatar: u.discordAvatar || null,
+    optiUnlocked: Boolean(u.optiUnlocked) || u.role === 'admin',
+    unlockedVia: u.unlockedVia || null,
+    pcId: u.pcId || null,
+    createdAt: u.createdAt,
+  };
+}
+
+async function updateUserDiscord(userId, { discordId, discordUsername, discordAvatar, optiUnlocked, unlockedVia }) {
+  if (usePostgres()) {
+    await pool.query(
+      `UPDATE users SET discord_id = $2, discord_username = $3, discord_avatar = $4,
+       opti_unlocked = CASE WHEN $5 THEN TRUE ELSE opti_unlocked END,
+       unlocked_via = COALESCE($6, unlocked_via)
+       WHERE id = $1`,
+      [userId, discordId, discordUsername, discordAvatar, Boolean(optiUnlocked), unlockedVia || null]
+    );
+    return findUserById(userId);
+  }
+  const store = getLocalStore();
+  const u = store.users.find((x) => x.id === userId);
+  if (u) {
+    u.discordId = discordId;
+    u.discordUsername = discordUsername;
+    u.discordAvatar = discordAvatar;
+    if (optiUnlocked) {
+      u.optiUnlocked = true;
+      u.unlockedVia = unlockedVia || 'discord';
+    }
+    saveLocalStore(store);
+  }
+  return findUserById(userId);
+}
+
+async function setUserOptiUnlocked(userId, unlockedVia, pcId) {
+  if (usePostgres()) {
+    await pool.query(
+      `UPDATE users SET opti_unlocked = TRUE, unlocked_via = $2, pc_id = COALESCE($3, pc_id) WHERE id = $1`,
+      [userId, unlockedVia, pcId || null]
+    );
+    return findUserById(userId);
+  }
+  const store = getLocalStore();
+  const u = store.users.find((x) => x.id === userId);
+  if (u) {
+    u.optiUnlocked = true;
+    u.unlockedVia = unlockedVia;
+    if (pcId) u.pcId = pcId;
+    saveLocalStore(store);
+  }
+  return findUserById(userId);
+}
+
+async function createLicenseKey({ pcId, note, createdBy }) {
+  const seg = () => crypto.randomBytes(2).toString('hex').toUpperCase();
+  const keyCode = `MIKAZ-${seg()}-${seg()}-${seg()}-${seg()}`;
+  const cleanPc = (pcId || '').trim().toUpperCase() || null;
+
+  if (usePostgres()) {
+    const res = await pool.query(
+      `INSERT INTO license_keys (key_code, pc_id, note, created_by) VALUES ($1,$2,$3,$4) RETURNING *`,
+      [keyCode, cleanPc, note || '', createdBy || 'Mikaz']
+    );
+    const r = res.rows[0];
+    return { keyCode: r.key_code, pcId: r.pc_id, note: r.note, usedBy: r.used_by, usedAt: r.used_at, createdAt: r.created_at };
+  }
+  const store = getLocalStore();
+  const row = { keyCode, pcId: cleanPc, note: note || '', usedBy: null, usedAt: null, createdBy: createdBy || 'Mikaz', createdAt: new Date().toISOString() };
+  store.licenseKeys.push(row);
+  saveLocalStore(store);
+  return row;
+}
+
+async function listLicenseKeys() {
+  if (usePostgres()) {
+    const res = await pool.query('SELECT * FROM license_keys ORDER BY created_at DESC LIMIT 50');
+    return res.rows.map((r) => ({
+      keyCode: r.key_code,
+      pcId: r.pc_id,
+      note: r.note,
+      usedBy: r.used_by,
+      usedAt: r.used_at,
+      createdAt: r.created_at,
+    }));
+  }
+  const store = getLocalStore();
+  return [...store.licenseKeys].reverse().slice(0, 50);
+}
+
+async function redeemLicenseKey(keyCode, userId, username, pcId) {
+  const normalizedKey = (keyCode || '').trim().toUpperCase();
+  const cleanPc = (pcId || '').trim().toUpperCase();
+
+  if (usePostgres()) {
+    const res = await pool.query('SELECT * FROM license_keys WHERE UPPER(key_code) = $1 LIMIT 1', [normalizedKey]);
+    const k = res.rows[0];
+    if (!k) return { error: 'Clé introuvable ou invalide.' };
+    if (k.used_by && k.used_by !== username) return { error: 'Cette clé a déjà été utilisée par un autre compte.' };
+    if (k.pc_id && cleanPc && k.pc_id !== cleanPc) return { error: `Clé liée à un autre PC (${k.pc_id}).` };
+    await pool.query('UPDATE license_keys SET used_by = $2, used_at = NOW() WHERE key_code = $1', [k.key_code, username]);
+    const user = await setUserOptiUnlocked(userId, 'key', cleanPc);
+    return { ok: true, user };
+  }
+  const store = getLocalStore();
+  const k = store.licenseKeys.find((x) => x.keyCode.toUpperCase() === normalizedKey);
+  if (!k) return { error: 'Clé introuvable ou invalide.' };
+  if (k.usedBy && k.usedBy !== username) return { error: 'Cette clé a déjà été utilisée par un autre compte.' };
+  if (k.pcId && cleanPc && k.pcId !== cleanPc) return { error: `Clé liée à un autre PC (${k.pcId}).` };
+  k.usedBy = username;
+  k.usedAt = new Date().toISOString();
+  saveLocalStore(store);
+  const user = await setUserOptiUnlocked(userId, 'key', cleanPc);
+  return { ok: true, user };
 }
 
 async function createUser(username, password) {
@@ -385,7 +561,13 @@ module.exports = {
   initDb,
   usePostgres,
   findUserByUsername,
+  findUserById,
   createUser,
+  updateUserDiscord,
+  setUserOptiUnlocked,
+  createLicenseKey,
+  listLicenseKeys,
+  redeemLicenseKey,
   listPacks,
   getPackById,
   createPack,
