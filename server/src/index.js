@@ -10,7 +10,7 @@ const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
-const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.4.0';
+const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.4.1';
 const CLIENT_DOWNLOAD_URL = process.env.CLIENT_DOWNLOAD_URL ||
   'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/Mikaz.exe';
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL ||
@@ -91,6 +91,64 @@ function normalizeCategory(cat) {
   if (c.includes('realiste')) return 'pack-realiste';
   if (c.includes('mod') || c === 'blood-fx' || c === 'hud') return 'mods';
   return 'pack-opti';
+}
+
+function isRarFile(filePath, origName = '') {
+  if ((origName || '').toLowerCase().endsWith('.rar')) return true;
+  if ((filePath || '').toLowerCase().endsWith('.rar')) return true;
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const hdr = Buffer.alloc(4);
+    fs.readSync(fd, hdr, 0, 4, 0);
+    fs.closeSync(fd);
+    return hdr.toString('ascii') === 'Rar!';
+  } catch {
+    return false;
+  }
+}
+
+async function convertRarToZip(rarPath, originalName = 'pack.rar') {
+  const { createExtractorFromData } = require('node-unrar-js');
+  const JSZip = require('jszip');
+  const rarBuf = fs.readFileSync(rarPath);
+  const ab = rarBuf.buffer.slice(rarBuf.byteOffset, rarBuf.byteOffset + rarBuf.byteLength);
+  const extractor = await createExtractorFromData({ data: ab });
+  const extracted = extractor.extract();
+
+  const zip = new JSZip();
+  const names = [];
+  for (const item of extracted.files) {
+    if (!item.fileHeader.flags.directory && item.extraction) {
+      const entryName = String(item.fileHeader.name || '').replace(/\\/g, '/');
+      if (!entryName) continue;
+      zip.file(entryName, Buffer.from(item.extraction));
+      names.push(entryName.toLowerCase());
+    }
+  }
+  if (names.length === 0) {
+    throw new Error('Archive RAR vide ou illisible.');
+  }
+
+  const zipPath = rarPath.replace(/\.rar$/i, '') + '-' + crypto.randomBytes(3).toString('hex') + '.zip';
+  const zipBuf = await zip.generateAsync({
+    type: 'nodebuffer',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 5 },
+  });
+  fs.writeFileSync(zipPath, zipBuf);
+  try { fs.unlinkSync(rarPath); } catch {}
+
+  const zipName = (originalName || 'pack.rar').replace(/\.rar$/i, '') + '.zip';
+  return {
+    zipPath,
+    zipName,
+    zipSize: zipBuf.length,
+    detected: {
+      hasData: names.some((n) => /(^|\/)data(\/|$)/.test(n)),
+      hasMods: names.some((n) => /(^|\/)mods(\/|$)/.test(n) || n.endsWith('.rpf')),
+      hasReshade: names.some((n) => n.endsWith('.ini') || n.includes('reshade')),
+    },
+  };
 }
 
 // Inspect tail of uploaded .zip file to auto-detect data/, mods/, and *.ini
@@ -454,6 +512,23 @@ app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
 
     const safeSlug = pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip';
     if (pack.filePath && fs.existsSync(pack.filePath)) {
+      if (isRarFile(pack.filePath, pack.fileName || '')) {
+        try {
+          const conv = await convertRarToZip(pack.filePath, pack.fileName || safeSlug);
+          await db.updatePack(pack.id, {
+            fileName: conv.zipName,
+            filePath: conv.zipPath,
+            fileSize: conv.zipSize,
+            sizeLabel: formatBytes(conv.zipSize),
+            hasMods: pack.hasMods || conv.detected.hasMods,
+            hasData: pack.hasData || conv.detected.hasData,
+            hasReshade: pack.hasReshade || conv.detected.hasReshade,
+          });
+          return res.download(conv.zipPath, conv.zipName);
+        } catch (convErr) {
+          console.error('On-demand RAR->ZIP convert error:', convErr);
+        }
+      }
       return res.download(pack.filePath, pack.fileName || safeSlug);
     }
 
@@ -521,23 +596,33 @@ app.post('/api/my-packs', requireAuth, upload.fields([
       return res.status(400).json({ error: 'Tu dois importer ton archive (.zip ou .rar).' });
     }
 
-    const fileSize = packFile.size;
-    const sizeLabel = formatBytes(fileSize);
+    let finalPath = packFile.path;
+    let finalName = packFile.originalname;
+    let fileSize = packFile.size;
     let hasMods = parseBool(body.hasMods);
     let hasData = parseBool(body.hasData);
     let hasReshade = parseBool(body.hasReshade);
 
-    const lowerOrig = (packFile.originalname || '').toLowerCase();
+    const lowerOrig = (finalName || '').toLowerCase();
     if (lowerOrig.endsWith('.rpf')) {
       hasMods = true;
+    } else if (isRarFile(finalPath, finalName)) {
+      const conv = await convertRarToZip(finalPath, finalName);
+      finalPath = conv.zipPath;
+      finalName = conv.zipName;
+      fileSize = conv.zipSize;
+      hasMods = hasMods || conv.detected.hasMods;
+      hasData = hasData || conv.detected.hasData;
+      hasReshade = hasReshade || conv.detected.hasReshade;
     } else if (lowerOrig.endsWith('.zip')) {
-      const detected = inspectZipCentralDirectory(packFile.path);
+      const detected = inspectZipCentralDirectory(finalPath);
       if (detected) {
         hasMods = hasMods || detected.hasMods;
         hasData = hasData || detected.hasData;
         hasReshade = hasReshade || detected.hasReshade;
       }
     }
+    const sizeLabel = formatBytes(fileSize);
 
     const submitNow = parseBool(body.submitNow);
     const pack = await db.createPack({
@@ -546,8 +631,8 @@ app.post('/api/my-packs', requireAuth, upload.fields([
       category: 'pack-communaute',
       description: (body.description || '').trim(),
       sizeLabel,
-      fileName: packFile.originalname,
-      filePath: packFile.path,
+      fileName: finalName,
+      filePath: finalPath,
       fileSize,
       previewImages: previewFiles.map((f) => f.path),
       accentColor: '#e53935',
@@ -635,8 +720,9 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
       return res.status(400).json({ error: 'Le nom du pack est obligatoire.' });
     }
 
-    const fileSize = packFile ? packFile.size : 0;
-    const sizeLabel = (body.sizeLabel || '').trim() || (packFile ? formatBytes(fileSize) : 'Aperçu');
+    let finalPath = packFile ? packFile.path : null;
+    let finalName = packFile ? packFile.originalname : null;
+    let fileSize = packFile ? packFile.size : 0;
     const category = normalizeCategory(body.category);
 
     let hasMods = parseBool(body.hasMods ?? body.deleteCurrentMods);
@@ -644,11 +730,19 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
     let hasReshade = parseBool(body.hasReshade ?? body.installReshade);
 
     if (packFile) {
-      const lowerOrig = (packFile.originalname || '').toLowerCase();
+      const lowerOrig = (finalName || '').toLowerCase();
       if (lowerOrig.endsWith('.rpf')) {
         hasMods = true;
+      } else if (isRarFile(finalPath, finalName)) {
+        const conv = await convertRarToZip(finalPath, finalName);
+        finalPath = conv.zipPath;
+        finalName = conv.zipName;
+        fileSize = conv.zipSize;
+        hasMods = hasMods || conv.detected.hasMods;
+        hasData = hasData || conv.detected.hasData;
+        hasReshade = hasReshade || conv.detected.hasReshade;
       } else {
-        const detected = inspectZipCentralDirectory(packFile.path);
+        const detected = inspectZipCentralDirectory(finalPath);
         if (detected) {
           hasMods = hasMods || detected.hasMods;
           hasData = hasData || detected.hasData;
@@ -656,6 +750,7 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
         }
       }
     }
+    const sizeLabel = (body.sizeLabel || '').trim() || (packFile ? formatBytes(fileSize) : 'Aperçu');
     if (category === 'mods') {
       hasMods = true;
     }
@@ -666,8 +761,8 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
       category,
       description: (body.description || '').trim(),
       sizeLabel,
-      fileName: packFile ? packFile.originalname : null,
-      filePath: packFile ? packFile.path : null,
+      fileName: finalName,
+      filePath: finalPath,
       fileSize,
       previewImages: previewFiles.map((f) => f.path),
       accentColor: (body.accentColor || '#e53935').trim(),
@@ -723,22 +818,33 @@ app.patch('/api/admin/packs/:id', requireAuth, requireAdmin, upload.fields([
     if (body.hasReshade !== undefined) updates.hasReshade = parseBool(body.hasReshade);
 
     if (packFile) {
-      updates.fileName = packFile.originalname;
-      updates.filePath = packFile.path;
-      updates.fileSize = packFile.size;
-      updates.sizeLabel = formatBytes(packFile.size);
-      const lowerOrig = (packFile.originalname || '').toLowerCase();
+      let finalPath = packFile.path;
+      let finalName = packFile.originalname;
+      let fileSize = packFile.size;
+      const lowerOrig = (finalName || '').toLowerCase();
       if (lowerOrig.endsWith('.rpf')) {
         updates.hasMods = true;
+      } else if (isRarFile(finalPath, finalName)) {
+        const conv = await convertRarToZip(finalPath, finalName);
+        finalPath = conv.zipPath;
+        finalName = conv.zipName;
+        fileSize = conv.zipSize;
+        updates.hasMods = Boolean(updates.hasMods ?? existing.hasMods) || conv.detected.hasMods;
+        updates.hasData = Boolean(updates.hasData ?? existing.hasData) || conv.detected.hasData;
+        updates.hasReshade = Boolean(updates.hasReshade ?? existing.hasReshade) || conv.detected.hasReshade;
       } else {
-        const detected = inspectZipCentralDirectory(packFile.path);
+        const detected = inspectZipCentralDirectory(finalPath);
         if (detected) {
           updates.hasMods = Boolean(updates.hasMods ?? existing.hasMods) || detected.hasMods;
           updates.hasData = Boolean(updates.hasData ?? existing.hasData) || detected.hasData;
           updates.hasReshade = Boolean(updates.hasReshade ?? existing.hasReshade) || detected.hasReshade;
         }
       }
-      if (existing.filePath && existing.filePath !== packFile.path) {
+      updates.fileName = finalName;
+      updates.filePath = finalPath;
+      updates.fileSize = fileSize;
+      updates.sizeLabel = formatBytes(fileSize);
+      if (existing.filePath && existing.filePath !== finalPath) {
         unlinkPaths([existing.filePath]);
       }
     }

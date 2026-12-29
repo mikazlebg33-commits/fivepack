@@ -39,7 +39,7 @@
 #define FIVEPACK_API_URL "http://localhost:3000"
 #endif
 
-#define MIKAZ_APP_VERSION "4.4.0"
+#define MIKAZ_APP_VERSION "4.4.1"
 #define MIKAZ_COPYDATA_DEEPLINK 0x4D4B5A31
 
 #ifndef DWMWA_WINDOW_CORNER_PREFERENCE
@@ -626,16 +626,28 @@ static void HandleDownloadPack(const std::string& id, const std::string& path,
         WinHttpCloseHandle(hConnect);
         WinHttpCloseHandle(hSession);
 
-        // Automatically extract .zip archive (or handle direct .rpf mod file)
+        // Automatically extract .zip archive (even if filename ended in .rar after server conversion) or handle direct .rpf mod file
         std::filesystem::path extLow = ToLowerWide(destPath.extension().wstring());
         bool isRpfDirect = (extLow == L".rpf");
+        bool isZipMagic = false;
+        if (!isRpfDirect && std::filesystem::exists(destPath, ec)) {
+            std::ifstream hdrIn(destPath, std::ios::binary);
+            char sig[4] = {};
+            if (hdrIn.read(sig, 4)) {
+                isZipMagic = (sig[0] == 'P' && sig[1] == 'K');
+            }
+        }
         std::filesystem::path stem = destPath.stem();
         std::filesystem::path extractedDir = isRpfDirect ? destPath.parent_path() : (GetAppDataDir() / L"extracted" / stem);
         int extractedFiles = isRpfDirect ? 1 : 0;
         bool unzipped = isRpfDirect;
-        if (!isRpfDirect && extLow == L".zip") {
+        if (!isRpfDirect && (extLow == L".zip" || isZipMagic)) {
             DispatchJsonToWebView("{\"type\":\"download_progress\",\"id\":\"" + JsonEscape(id) + "\",\"percent\":100,\"phase\":\"unzip\"}");
             unzipped = ExtractZipArchive(destPath, extractedDir, extractedFiles);
+        }
+        if (!isRpfDirect && (!unzipped || extractedFiles == 0 || !std::filesystem::exists(extractedDir, ec))) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Format d'archive non supporté ou archive vide (.zip / .rar converti requis).\"}");
+            return;
         }
 
         bool isPreviewStub = !isRpfDirect && IsPreviewStubArchive(extractedDir);
