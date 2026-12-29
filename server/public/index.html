@@ -281,7 +281,6 @@
 
       <div class="admin-tabs">
         <button type="button" class="admin-tab active" data-admin-tab="upload">Uploader un pack</button>
-        <button type="button" class="admin-tab" data-admin-tab="keys">Clés d'activation (Opti)</button>
         <button type="button" class="admin-tab" data-admin-tab="users">Comptes utilisateurs</button>
       </div>
 
@@ -394,27 +393,6 @@
             <div class="preview-skeleton">Chargement...</div>
           </div>
         </div>
-      </div>
-
-      <div class="admin-card hidden" id="adminTabKeys">
-        <div class="admin-card-head">
-          <h2>Générateur de clés d'activation (Optimisation PC)</h2>
-          <span class="mode-badge">Déblocage sans invite</span>
-        </div>
-        <form id="createKeyForm" class="form-row-3">
-          <label class="field">
-            <span>ID PC (optionnel — ex: 4949-D2D7)</span>
-            <input type="text" id="keyPcId" placeholder="Laisser vide = valable tout PC" />
-          </label>
-          <label class="field">
-            <span>Note</span>
-            <input type="text" id="keyNote" placeholder="Ex: Pour un pote / VIP" />
-          </label>
-          <div class="field" style="justify-content:flex-end;">
-            <button type="submit" class="btn btn-primary" style="height:42px;">Générer une clé</button>
-          </div>
-        </form>
-        <div class="users-table" id="adminKeysList"></div>
       </div>
 
       <div class="admin-card hidden" id="adminTabUsers">

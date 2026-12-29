@@ -36,7 +36,7 @@
 #define FIVEPACK_API_URL "http://localhost:3000"
 #endif
 
-#define MIKAZ_APP_VERSION "4.0.0"
+#define MIKAZ_APP_VERSION "4.1.0"
 
 #ifndef DWMWA_WINDOW_CORNER_PREFERENCE
 #define DWMWA_WINDOW_CORNER_PREFERENCE 33
@@ -723,69 +723,6 @@ static void HandleApplyPack(const std::string& id, const std::string& extractedP
     }).detach();
 }
 
-static std::string GetHardwarePcId() {
-    DWORD serial = 0;
-    if (GetVolumeInformationW(L"C:\\", nullptr, 0, &serial, nullptr, nullptr, nullptr, 0) && serial != 0) {
-        char buf[16];
-        snprintf(buf, sizeof(buf), "%04X-%04X", static_cast<unsigned int>((serial >> 16) & 0xFFFF), static_cast<unsigned int>(serial & 0xFFFF));
-        return std::string(buf);
-    }
-    return "MIKAZ-PC01";
-}
-
-static std::string RunPowerShellCapture(const std::wstring& scriptUtf16) {
-    // Base64 encode UTF-16LE for -EncodedCommand
-    static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    const auto* bytes = reinterpret_cast<const unsigned char*>(scriptUtf16.data());
-    size_t len = scriptUtf16.size() * sizeof(wchar_t);
-    std::string encoded;
-    encoded.reserve(((len + 2) / 3) * 4);
-    for (size_t i = 0; i < len; i += 3) {
-        uint32_t v = bytes[i] << 16;
-        if (i + 1 < len) v |= bytes[i + 1] << 8;
-        if (i + 2 < len) v |= bytes[i + 2];
-        encoded.push_back(b64[(v >> 18) & 0x3F]);
-        encoded.push_back(b64[(v >> 12) & 0x3F]);
-        encoded.push_back((i + 1 < len) ? b64[(v >> 6) & 0x3F] : '=');
-        encoded.push_back((i + 2 < len) ? b64[v & 0x3F] : '=');
-    }
-
-    SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
-    HANDLE hRead = nullptr, hWrite = nullptr;
-    if (!CreatePipe(&hRead, &hWrite, &sa, 0)) return "";
-    SetHandleInformation(hRead, HANDLE_FLAG_INHERIT, 0);
-
-    std::wstring cmd = L"powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + Utf8ToWide(encoded);
-    std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
-    cmdBuf.push_back(L'\0');
-
-    STARTUPINFOW si = {};
-    si.cb = sizeof(si);
-    si.dwFlags = STARTF_USESHOWWINDOW | STARTF_USESTDHANDLES;
-    si.wShowWindow = SW_HIDE;
-    si.hStdOutput = hWrite;
-    si.hStdError = hWrite;
-
-    PROCESS_INFORMATION pi = {};
-    BOOL ok = CreateProcessW(nullptr, cmdBuf.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
-    CloseHandle(hWrite);
-
-    std::string out;
-    if (ok) {
-        char buf[4096];
-        DWORD read = 0;
-        while (ReadFile(hRead, buf, sizeof(buf), &read, nullptr) && read > 0) {
-            out.append(buf, read);
-        }
-        WaitForSingleObject(pi.hProcess, 15000);
-        CloseHandle(pi.hProcess);
-        CloseHandle(pi.hThread);
-    }
-    CloseHandle(hRead);
-    while (!out.empty() && (out.back() == '\r' || out.back() == '\n')) out.pop_back();
-    return out;
-}
-
 static void HandleSelfUpdate(const std::string& id) {
     std::thread([id]() {
         ParsedUrl base = ParseBaseUrl(FIVEPACK_API_URL);
@@ -963,47 +900,11 @@ static void HandleWebMessage(const std::string& json) {
         return;
     }
     if (action == "get_app_info") {
-        DispatchJsonToWebView(
-            "{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"version\":\"" MIKAZ_APP_VERSION "\",\"pcId\":\"" + JsonEscape(GetHardwarePcId()) + "\"}"
-        );
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"version\":\"" MIKAZ_APP_VERSION "\"}");
         return;
     }
     if (action == "self_update") {
         HandleSelfUpdate(id);
-        return;
-    }
-    if (action == "run_ps_json") {
-        std::string script = ExtractJsonString(json, "script");
-        std::thread([id, script]() {
-            std::string out = RunPowerShellCapture(Utf8ToWide(script));
-            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"output\":\"" + JsonEscape(out) + "\"}");
-        }).detach();
-        return;
-    }
-    if (action == "get_system_metrics") {
-        std::thread([id]() {
-            MEMORYSTATUSEX mem = { sizeof(MEMORYSTATUSEX) };
-            GlobalMemoryStatusEx(&mem);
-            double totalGb = static_cast<double>(mem.ullTotalPhys) / (1024.0 * 1024.0 * 1024.0);
-            double usedGb = static_cast<double>(mem.ullTotalPhys - mem.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0);
-            std::string psOut = RunPowerShellCapture(
-                L"$c=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average;"
-                L"$p=(Test-Connection 1.1.1.1 -Count 1 -Quiet -ErrorAction SilentlyContinue);"
-                L"$ms=if($p){[math]::Round((Measure-Command{Test-Connection 1.1.1.1 -Count 1}).TotalMilliseconds)}else{18};"
-                L"Write-Output \"$([int]$c)|$ms\""
-            );
-            int cpu = 12, ping = 14;
-            size_t bar = psOut.find('|');
-            if (bar != std::string::npos) {
-                try { cpu = std::stoi(psOut.substr(0, bar)); } catch (...) {}
-                try { ping = std::stoi(psOut.substr(bar + 1)); } catch (...) {}
-            }
-            char buf[256];
-            snprintf(buf, sizeof(buf),
-                "{\"id\":\"%s\",\"ok\":true,\"cpu\":%d,\"ramPct\":%lu,\"ramUsed\":%.1f,\"ramTotal\":%.1f,\"ping\":%d}",
-                JsonEscape(id).c_str(), cpu, mem.dwMemoryLoad, usedGb, totalGb, ping);
-            DispatchJsonToWebView(buf);
-        }).detach();
         return;
     }
     if (action == "save_token") {

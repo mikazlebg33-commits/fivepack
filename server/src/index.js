@@ -10,15 +10,9 @@ const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
-const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.0.0';
+const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.1.0';
 const CLIENT_DOWNLOAD_URL = process.env.CLIENT_DOWNLOAD_URL ||
   'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/Mikaz.exe';
-const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || '';
-const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || '';
-const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || '';
-const DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || '';
-const DISCORD_INVITE_ROLE_ID = process.env.DISCORD_INVITE_ROLE_ID || '';
-const DISCORD_INVITE_URL = process.env.DISCORD_INVITE_URL || 'https://discord.gg/mikaz';
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -206,7 +200,7 @@ app.get('/api/client/version', (_req, res) => {
     version: CLIENT_LATEST_VERSION,
     downloadUrl: '/api/client/download',
     directUrl: CLIENT_DOWNLOAD_URL,
-    notes: 'Auto-update, Pack Réaliste, upload .rpf direct, suite Optimisation PC & déblocage Discord/Clé.',
+    notes: 'Mise à jour automatique, Pack Réaliste, upload .rpf direct et installation FiveM simplifiée.',
   });
 });
 
@@ -252,13 +246,8 @@ app.post('/api/auth/login', async (req, res) => {
       username: user.username,
       displayName: user.displayName,
       role: user.role,
-      discordId: user.discordId || null,
-      discordUsername: user.discordUsername || null,
-      discordAvatar: user.discordAvatar || null,
-      optiUnlocked: Boolean(user.optiUnlocked) || user.role === 'admin',
-      unlockedVia: user.unlockedVia || null,
     };
-    const token = signToken({ id: safeUser.id, username: safeUser.username, displayName: safeUser.displayName, role: safeUser.role });
+    const token = signToken(safeUser);
     setSessionCookie(res, token);
     res.json({ token, user: safeUser });
   } catch (err) {
@@ -272,190 +261,16 @@ app.post('/api/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/auth/me', requireAuth, async (req, res) => {
-  try {
-    const dbUser = await db.findUserById(req.user.id);
-    const safeUser = dbUser ? {
-      id: dbUser.id,
-      username: dbUser.username,
-      displayName: dbUser.displayName,
-      role: dbUser.role,
-      discordId: dbUser.discordId || null,
-      discordUsername: dbUser.discordUsername || null,
-      discordAvatar: dbUser.discordAvatar || null,
-      optiUnlocked: Boolean(dbUser.optiUnlocked) || dbUser.role === 'admin',
-      unlockedVia: dbUser.unlockedVia || null,
-    } : {
-      id: req.user.id,
-      username: req.user.username,
-      displayName: req.user.displayName,
-      role: req.user.role,
-      optiUnlocked: req.user.role === 'admin',
-    };
-    const refreshedToken = signToken({ id: safeUser.id, username: safeUser.username, displayName: safeUser.displayName, role: safeUser.role });
-    setSessionCookie(res, refreshedToken);
-    res.json({ user: safeUser, token: refreshedToken });
-  } catch {
-    res.status(500).json({ error: 'Erreur session.' });
-  }
-});
-
-async function checkDiscordGuildMember(discordId) {
-  if (!DISCORD_BOT_TOKEN || !DISCORD_GUILD_ID || !discordId) {
-    return { configured: false, inGuild: false, hasRole: false };
-  }
-  try {
-    const r = await fetch(`https://discord.com/api/v10/guilds/${DISCORD_GUILD_ID}/members/${discordId}`, {
-      headers: { Authorization: `Bot ${DISCORD_BOT_TOKEN}` },
-    });
-    if (!r.ok) return { configured: true, inGuild: false, hasRole: false };
-    const member = await r.json();
-    const roles = Array.isArray(member.roles) ? member.roles : [];
-    const hasRole = DISCORD_INVITE_ROLE_ID ? roles.includes(DISCORD_INVITE_ROLE_ID) : true;
-    return { configured: true, inGuild: true, hasRole };
-  } catch {
-    return { configured: true, inGuild: false, hasRole: false };
-  }
-}
-
-app.get('/api/discord/status', requireAuth, async (req, res) => {
-  const user = await db.findUserById(req.user.id);
-  const oauthConfigured = Boolean(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET);
-  const botConfigured = Boolean(DISCORD_BOT_TOKEN && DISCORD_GUILD_ID);
-  let guildCheck = { configured: botConfigured, inGuild: false, hasRole: false };
-  if (user && user.discordId && botConfigured) {
-    guildCheck = await checkDiscordGuildMember(user.discordId);
-    if (guildCheck.inGuild && guildCheck.hasRole && !user.optiUnlocked) {
-      await db.setUserOptiUnlocked(user.id, 'discord', null);
-    }
-  }
-  res.json({
-    oauthConfigured,
-    botConfigured,
-    inviteUrl: DISCORD_INVITE_URL,
-    discordLinked: Boolean(user?.discordId),
-    discordUsername: user?.discordUsername || null,
-    discordAvatar: user?.discordAvatar || null,
-    inGuild: guildCheck.inGuild,
-    hasInviteRole: guildCheck.hasRole,
-    optiUnlocked: Boolean(user?.optiUnlocked) || req.user.role === 'admin' || (guildCheck.inGuild && guildCheck.hasRole),
-  });
-});
-
-app.get('/api/discord/login', requireAuth, (req, res) => {
-  if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) {
-    return res.status(200).send(`
-      <html><body style="font-family:sans-serif;background:#0d090a;color:#fff;display:grid;place-items:center;height:100vh;text-align:center;">
-        <div style="max-width:460px;padding:28px;background:#161012;border:1px solid #332225;border-radius:16px;">
-          <h2>Discord OAuth non configuré</h2>
-          <p style="color:#b8aeb2;font-size:14px;margin:12px 0;">L'administrateur doit ajouter <code>DISCORD_CLIENT_ID</code> et <code>DISCORD_CLIENT_SECRET</code> dans les variables Railway pour activer la connexion Discord.</p>
-          <p style="color:#8f8589;font-size:12px;">Tu peux en attendant utiliser une clé d'activation dans Mikaz.exe !</p>
-        </div>
-      </body></html>
-    `);
-  }
-  const host = req.get('host');
-  const proto = req.protocol === 'https' || host.includes('railway.app') ? 'https' : req.protocol;
-  const redirectUri = `${proto}://${host}/api/discord/callback`;
-  const stateToken = signToken({ uid: req.user.id, purpose: 'discord_oauth' });
-  const url = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=identify&state=${encodeURIComponent(stateToken)}`;
-  res.redirect(url);
-});
-
-app.get('/api/discord/callback', async (req, res) => {
-  const { code, state: stateToken } = req.query || {};
-  const { verifyToken } = require('./auth');
-  const decoded = verifyToken(stateToken);
-  if (!code || !decoded || decoded.purpose !== 'discord_oauth') {
-    return res.status(400).send('Session Discord OAuth invalide ou expirée.');
-  }
-  try {
-    const host = req.get('host');
-    const proto = req.protocol === 'https' || host.includes('railway.app') ? 'https' : req.protocol;
-    const redirectUri = `${proto}://${host}/api/discord/callback`;
-
-    const tokRes = await fetch('https://discord.com/api/v10/oauth2/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: DISCORD_CLIENT_ID,
-        client_secret: DISCORD_CLIENT_SECRET,
-        grant_type: 'authorization_code',
-        code: String(code),
-        redirect_uri: redirectUri,
-      }),
-    });
-    const tokJson = await tokRes.json();
-    if (!tokJson.access_token) {
-      return res.status(400).send('Impossible de récupérer le token Discord.');
-    }
-
-    const meRes = await fetch('https://discord.com/api/v10/users/@me', {
-      headers: { Authorization: `Bearer ${tokJson.access_token}` },
-    });
-    const dUser = await meRes.json();
-    const avatarUrl = dUser.avatar
-      ? `https://cdn.discordapp.com/avatars/${dUser.id}/${dUser.avatar}.png`
-      : null;
-
-    const guildCheck = await checkDiscordGuildMember(dUser.id);
-    const shouldUnlock = guildCheck.inGuild && guildCheck.hasRole;
-
-    await db.updateUserDiscord(decoded.uid, {
-      discordId: dUser.id,
-      discordUsername: dUser.username,
-      discordAvatar: avatarUrl,
-      optiUnlocked: shouldUnlock,
-      unlockedVia: shouldUnlock ? 'discord' : null,
-    });
-
-    res.send(`
-      <html><body style="font-family:sans-serif;background:#0d090a;color:#fff;display:grid;place-items:center;height:100vh;text-align:center;">
-        <div style="max-width:440px;padding:30px;background:#161012;border:1px solid #2d3e2e;border-radius:18px;">
-          <h2 style="color:#4ade80;">✓ Discord lié : @${dUser.username}</h2>
-          <p style="color:#c4bac0;font-size:14px;margin:12px 0;">
-            ${shouldUnlock ? 'Rôle « 1 invite » validé ! L’optimisation Mikaz est maintenant débloquée.' : 'Ton compte Discord est lié. Rejoins le serveur et obtiens le rôle 1 invite puis clique sur Actualiser dans Mikaz.exe.'}
-          </p>
-          <p style="font-size:12px;color:#8a8084;">Tu peux fermer cet onglet et retourner sur Mikaz.exe.</p>
-        </div>
-      </body></html>
-    `);
-  } catch (err) {
-    console.error('Discord callback error:', err);
-    res.status(500).send('Erreur lors de la liaison Discord.');
-  }
-});
-
-app.post('/api/unlock/key', requireAuth, async (req, res) => {
-  try {
-    const { key, pcId } = req.body || {};
-    if (!key) return res.status(400).json({ error: 'Clé requise.' });
-    const result = await db.redeemLicenseKey(key, req.user.id, req.user.username, pcId);
-    if (result.error) return res.status(400).json({ error: result.error });
-    res.json({ ok: true, optiUnlocked: true, user: result.user });
-  } catch (err) {
-    console.error('Key redeem error:', err);
-    res.status(500).json({ error: 'Erreur lors de l’activation.' });
-  }
-});
-
-app.get('/api/admin/keys', requireAuth, requireAdmin, async (_req, res) => {
-  try {
-    const keys = await db.listLicenseKeys();
-    res.json({ keys });
-  } catch {
-    res.status(500).json({ error: 'Impossible de charger les clés.' });
-  }
-});
-
-app.post('/api/admin/keys', requireAuth, requireAdmin, async (req, res) => {
-  try {
-    const { pcId, note } = req.body || {};
-    const key = await db.createLicenseKey({ pcId, note, createdBy: req.user.displayName || req.user.username });
-    res.status(201).json({ key });
-  } catch {
-    res.status(500).json({ error: 'Impossible de créer la clé.' });
-  }
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  const safeUser = {
+    id: req.user.id,
+    username: req.user.username,
+    displayName: req.user.displayName,
+    role: req.user.role,
+  };
+  const refreshedToken = signToken(safeUser);
+  setSessionCookie(res, refreshedToken);
+  res.json({ user: safeUser, token: refreshedToken });
 });
 
 app.get('/api/packs/public', async (_req, res) => {

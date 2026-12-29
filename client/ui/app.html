@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mikaz — Packs FiveM &amp; Optimisation PC</title>
+  <title>Mikaz — Gestionnaire de Packs FiveM</title>
   <style>
     :root {
       --bg-app: linear-gradient(135deg, #fdf1f1 0%, #f8f5f3 48%, #ebf5ef 100%);
       --bg-sidebar: rgba(252, 248, 248, 0.94);
-      --bg-surface: rgba(255, 255, 255, 0.88);
+      --bg-surface: rgba(255, 255, 255, 0.9);
       --bg-elevated: rgba(244, 238, 239, 0.9);
       --border: rgba(24, 20, 22, 0.08);
       --text-primary: #181416;
@@ -21,8 +21,6 @@
       --hero-to: #92121d;
       --green: #16a34a;
       --green-soft: rgba(22, 163, 74, 0.14);
-      --amber: #d97706;
-      --amber-soft: rgba(245, 158, 11, 0.16);
       --shadow-card: 0 6px 20px rgba(24, 20, 22, 0.045);
     }
 
@@ -42,8 +40,6 @@
       --hero-to: #7f1019;
       --green: #22c55e;
       --green-soft: rgba(34, 197, 94, 0.16);
-      --amber: #fbbf24;
-      --amber-soft: rgba(245, 158, 11, 0.18);
       --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
 
@@ -151,42 +147,26 @@
     .btn-cta:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .btn-cta:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
-    /* ================= APP SHELL ================= */
+    /* ================= APP SHELL (ONLY CHANGEMENT DE PACK) ================= */
     .app-shell { flex: 1; display: flex; min-height: 0; }
     .sidebar {
-      width: 232px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      width: 228px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 16px 12px; flex-shrink: 0; overflow-y: auto;
+      padding: 18px 14px; flex-shrink: 0;
     }
-    .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding: 0 4px; }
-    .logo-img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; box-shadow: 0 6px 18px var(--accent-glow); }
+    .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 0 4px; }
+    .logo-img { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; box-shadow: 0 6px 18px var(--accent-glow); }
     .logo-title { font-weight: 800; font-size: 15px; letter-spacing: 0.04em; }
     .logo-sub { font-size: 10.5px; color: var(--text-secondary); font-weight: 600; }
 
-    .nav-group-label {
-      font-size: 10px; font-weight: 800; color: var(--text-secondary);
-      letter-spacing: 0.08em; padding: 8px 8px 5px; display: flex; align-items: center; justify-content: space-between;
+    .nav-group-label { font-size: 10px; font-weight: 800; color: var(--text-secondary); letter-spacing: 0.08em; padding: 0 8px 8px; }
+    .nav-pill {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--accent-border);
+      color: var(--accent); font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    .nav-item {
-      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 10px; border-radius: 10px; background: transparent; border: 1px solid transparent;
-      color: var(--text-primary); font-size: 12.5px; font-weight: 600; cursor: pointer; margin-bottom: 2px;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    .nav-item:hover { background: var(--bg-elevated); }
-    .nav-item.active {
-      background: var(--accent-soft); border-color: var(--accent-border);
-      color: var(--accent); font-weight: 700;
-    }
-    .nav-item-left { display: flex; align-items: center; gap: 9px; }
-    .nav-badge-count {
-      font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
-      background: var(--accent); color: #fff;
-    }
-    .lock-pill { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--amber-soft); color: var(--amber); }
-    .unlock-pill { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--green-soft); color: var(--green); }
 
-    .sidebar-bottom { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+    .sidebar-bottom { display: flex; flex-direction: column; gap: 12px; }
     .theme-row { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
     .theme-dots { display: flex; align-items: center; gap: 6px; }
     .t-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
@@ -200,18 +180,17 @@
     .u-badge { display: inline-block; margin-top: 2px; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--green-soft); color: var(--green); }
     .logout-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 5px; border-radius: 6px; }
 
-    .main { flex: 1; overflow-y: auto; padding: 18px 24px 28px; display: flex; flex-direction: column; gap: 16px; }
+    .main { flex: 1; overflow-y: auto; padding: 18px 24px 28px; display: flex; flex-direction: column; gap: 15px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .status-line { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 2px; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .greeting { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .greeting { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; }
     .topbar-right { display: flex; align-items: center; gap: 10px; }
-    .search-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; width: 210px; }
+    .search-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; width: 220px; }
     .search-box input { border: none; background: transparent; color: var(--text-primary); font-size: 12px; outline: none; width: 100%; user-select: text; }
     .btn-sync { background: linear-gradient(135deg, #ef4444, #d97706); color: #fff; border: none; border-radius: 10px; padding: 9px 15px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 6px 18px var(--accent-glow); }
     .btn-admin-web { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 9px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
-    /* Pack View */
     .fivem-bar { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .fivem-path-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .fivem-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
@@ -268,121 +247,11 @@
     .pack-card-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
     .btn-view { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
-    /* ================= OPTIMISATION PC VIEWS (MATCHING 12 SCREENSHOTS) ================= */
-    .opti-summary-bar {
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      box-shadow: var(--shadow-card);
-    }
-    .opti-summary-left { display: flex; align-items: center; gap: 14px; }
-    .mini-ring {
-      width: 52px; height: 52px; border-radius: 50%; border: 4px solid var(--accent);
-      display: grid; place-items: center; font-weight: 800; font-size: 12px; flex-shrink: 0;
-    }
-    .opti-summary-left h3 { font-size: 15px; font-weight: 800; }
-    .opti-summary-left p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
-    .btn-rec {
-      background: linear-gradient(135deg, #ef4444, #ea580c); color: #fff; border: none;
-      border-radius: 11px; padding: 10px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
-    }
-
-    .filter-row { display: flex; gap: 8px; }
-    .f-pill {
-      background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary);
-      border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .f-pill.active { background: var(--text-primary); color: var(--bg-sidebar); border-color: transparent; }
-
-    .tweak-section-title {
-      font-size: 10.5px; font-weight: 800; color: var(--text-secondary);
-      letter-spacing: 0.08em; text-transform: uppercase; margin: 6px 0 4px;
-    }
-    .tweak-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .tweak-card {
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 15px;
-      padding: 14px 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 8px;
-    }
-    .tweak-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .tweak-left { display: flex; align-items: flex-start; gap: 11px; }
-    .tweak-ico {
-      width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent);
-      display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0;
-    }
-    .tweak-left strong { display: block; font-size: 13px; font-weight: 700; }
-    .tweak-left small { display: block; font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
-    .tweak-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-    .t-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-secondary); }
-    .t-tag.rec { background: var(--accent-soft); color: var(--accent); }
-    .t-tag.warn { background: var(--amber-soft); color: var(--amber); }
-
-    /* Toggle Switch */
-    .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: 0.2s; }
-    html[data-theme="dark"] .slider { background: #33292d; }
-    .slider::before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
-    .switch input:checked + .slider { background: #ea580c; }
-    .switch input:checked + .slider::before { transform: translateX(18px); }
-
-    /* Metrics / Hardware / Startup / Cleanup */
-    .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .metric-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 15px; padding: 14px 16px; box-shadow: var(--shadow-card); }
-    .metric-card small { font-size: 11px; color: var(--text-secondary); font-weight: 700; }
-    .metric-card strong { display: block; font-size: 24px; font-weight: 800; margin: 4px 0; }
-    .metric-card span { font-size: 11px; color: var(--text-secondary); }
-
-    .hw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .hw-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 8px; }
-    .hw-card-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
-    .hw-main { font-size: 18px; font-weight: 800; }
-    .hw-note { font-size: 11.5px; padding: 8px 10px; border-radius: 9px; background: var(--green-soft); color: var(--green); font-weight: 600; }
-    .hw-note.warn { background: var(--amber-soft); color: var(--amber); }
-
-    .startup-list { display: flex; flex-direction: column; gap: 8px; }
-    .startup-row { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .startup-row strong { display: block; font-size: 13px; }
-    .startup-row small { font-size: 11px; color: var(--text-secondary); word-break: break-all; }
-
-    .cleanup-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
-    .cleanup-left { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-    .cleanup-ring { width: 118px; height: 118px; border-radius: 50%; border: 9px solid var(--accent); display: grid; place-items: center; }
-    .cleanup-ring strong { font-size: 20px; font-weight: 800; }
-
-    /* ================= MODALS (UNLOCK, UPDATE, VIEW PACK, INSTALL) ================= */
+    /* ================= MODALS ================= */
     .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 60; }
     .install-modal { width: 470px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 22px; padding: 26px; box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55); animation: cardEnter 0.22s ease; color: var(--text-primary); }
     .install-modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
     .install-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
-
-    /* Unlock Modal matching user's last 2 screenshots */
-    .unlock-modal {
-      width: 440px; border-radius: 24px; padding: 28px 26px; text-align: center;
-      background: linear-gradient(180deg, #f8c6c6 0%, #fbf5f5 42%, #f8f3f3 100%);
-      color: #181416; border: 1px solid rgba(255,255,255,0.65);
-      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.55); position: relative;
-      animation: cardEnter 0.25s ease;
-    }
-    .unlock-close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 8px; border: none; background: rgba(0,0,0,0.07); cursor: pointer; font-weight: 700; }
-    .unlock-logo { width: 58px; height: 58px; border-radius: 14px; object-fit: cover; margin: 0 auto 8px; display: block; box-shadow: 0 10px 26px rgba(217,56,41,0.3); }
-    .unlock-brand { font-size: 13px; font-weight: 800; letter-spacing: 0.25em; margin-bottom: 8px; }
-    .unlock-pills { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
-    .u-stat-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.72); }
-    .unlock-discord-user { background: rgba(167, 139, 250, 0.2); border-radius: 12px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 12.5px; font-weight: 700; }
-    .unlock-title { font-size: 23px; font-weight: 800; margin-bottom: 14px; }
-    .unlock-tabs { display: grid; grid-template-columns: 1fr 1fr; background: rgba(0,0,0,0.06); padding: 4px; border-radius: 12px; margin-bottom: 14px; }
-    .unlock-tab { background: none; border: none; padding: 9px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #5b5154; cursor: pointer; }
-    .unlock-tab.active { background: #fff; color: #181416; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    .unlock-check-row { background: rgba(0,0,0,0.045); border-radius: 12px; padding: 11px 14px; display: flex; align-items: center; gap: 11px; text-align: left; margin-bottom: 8px; }
-    .chk-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0; }
-    .chk-dot.ok { background: #16a34a; }
-    .chk-dot.wait { background: #9ca3af; }
-    .unlock-check-row strong { display: block; font-size: 13px; }
-    .unlock-check-row small { font-size: 11px; color: #6c6165; }
-    .btn-discord { width: 100%; background: #5865F2; color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
-    .btn-unlock-cta { width: 100%; background: linear-gradient(90deg, #e53935, #f59e0b); color: #fff; border: none; border-radius: 13px; padding: 13px; font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 6px; box-shadow: 0 10px 26px rgba(229,57,53,0.3); }
-    .key-input { width: 100%; background: rgba(255,255,255,0.8); border: 1px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 14px; font-family: Consolas, monospace; font-size: 13.5px; color: #181416; outline: none; margin-bottom: 10px; user-select: text; }
-    .pc-id-box { background: rgba(255,255,255,0.72); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; margin-top: 12px; text-align: left; }
-    .pc-id-box strong { font-size: 14px; font-family: Consolas, monospace; }
 
     .user-opts-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
     .u-opt-card { display: flex; align-items: center; gap: 10px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px; cursor: pointer; }
@@ -410,7 +279,7 @@
   <div class="titlebar" id="titlebar">
     <div class="titlebar-left">
       <img src="mikaz-logo.webp" alt="Mikaz" class="title-logo" />
-      <span>MIKAZ — Packs FiveM &amp; Optimisation PC</span>
+      <span>MIKAZ — Gestionnaire de Packs FiveM</span>
     </div>
     <div class="win-controls">
       <button class="win-btn" id="btnMinimize" title="Réduire">─</button>
@@ -425,13 +294,13 @@
       <div class="login-brand-pane">
         <div>
           <img src="mikaz-logo.webp" alt="Mikaz" class="login-logo-hero" />
-          <h2>Mikaz Manager</h2>
-          <p>Packs FiveM en 1 clic, fichiers .rpf directs, auto-dézippage et suite complète d'optimisation Windows.</p>
+          <h2>Mikaz Pack Manager</h2>
+          <p>Télécharge et installe tes packs FiveM &amp; mods .rpf en un clic avec dézippage automatique et aperçu photo.</p>
         </div>
         <div class="login-perks">
           <div class="perk-item"><span class="perk-dot"></span> Installation Data / Mods / .ini automatique</div>
+          <div class="perk-item"><span class="perk-dot"></span> Support direct des fichiers .rpf &amp; .zip</div>
           <div class="perk-item"><span class="perk-dot"></span> Mises à jour automatiques au lancement</div>
-          <div class="perk-item"><span class="perk-dot"></span> Optimisation PC (Performance, Latence, Mode extrême)</div>
         </div>
       </div>
 
@@ -467,7 +336,7 @@
     </div>
   </section>
 
-  <!-- MAIN APP VIEW -->
+  <!-- MAIN APP VIEW (ONLY CHANGEMENT DE PACK) -->
   <section class="app-shell hidden" id="appView">
     <aside class="sidebar">
       <div>
@@ -475,52 +344,14 @@
           <img src="mikaz-logo.webp" alt="Mikaz" class="logo-img" />
           <div>
             <div class="logo-title">MIKAZ</div>
-            <div class="logo-sub" id="appVerLabel">v4.0.0</div>
+            <div class="logo-sub" id="appVerLabel">v4.1.0</div>
           </div>
         </div>
 
-        <!-- PACKS ALWAYS AT THE VERY TOP -->
         <div class="nav-group-label">PRINCIPAL</div>
-        <button type="button" class="nav-item active" data-nav="packs">
-          <span class="nav-item-left">📦 Changement de pack</span>
-        </button>
-
-        <!-- OPTIMISATION SECTION (LOCKED UNTIL 1 INVITE DISCORD OR KEY) -->
-        <div class="nav-group-label">
-          <span>OPTIMISATION PC</span>
-          <span id="optiLockPill" class="lock-pill">🔒 1 INVITE</span>
-        </div>
-
-        <button type="button" class="nav-item opti-nav" data-nav="opti-home">
-          <span class="nav-item-left">🏠 Accueil Opti</span>
-        </button>
-        <button type="button" class="nav-item opti-nav" data-nav="opti-analyse">
-          <span class="nav-item-left">✨ Analyse de mon PC</span>
-        </button>
-
-        <div class="nav-group-label">OPTIMISER</div>
-        <button type="button" class="nav-item opti-nav" data-nav="opti-perf">
-          <span class="nav-item-left">⚡ Performance</span>
-        </button>
-        <button type="button" class="nav-item opti-nav" data-nav="opti-hidden">
-          <span class="nav-item-left">👁️ Réglages cachés</span>
-        </button>
-        <button type="button" class="nav-item opti-nav" data-nav="opti-latency">
-          <span class="nav-item-left">⏱️ Latence</span>
-        </button>
-        <button type="button" class="nav-item opti-nav" data-nav="opti-extreme">
-          <span class="nav-item-left">🔥 Mode extrême</span>
-        </button>
-
-        <div class="nav-group-label">OUTILS</div>
-        <button type="button" class="nav-item opti-nav" data-nav="tools-startup">
-          <span class="nav-item-left">🚀 Démarrage</span>
-        </button>
-        <button type="button" class="nav-item opti-nav" data-nav="tools-cleanup">
-          <span class="nav-item-left">🧹 Nettoyage</span>
-        </button>
-        <button type="button" class="nav-item opti-nav" data-nav="tools-hardware">
-          <span class="nav-item-left">🖥️ Matériel</span>
+        <button type="button" class="nav-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          Changement de pack
         </button>
       </div>
 
@@ -551,195 +382,70 @@
     <main class="main">
       <div class="topbar">
         <div>
-          <div class="status-line"><span class="status-dot"></span> <span id="pageKicker">CHANGEMENT DE PACK</span></div>
+          <div class="status-line"><span class="status-dot"></span> SERVEUR SYNCHRONISÉ</div>
           <h1 class="greeting" id="greetingTitle">Bonjour, Mikaz</h1>
         </div>
         <div class="topbar-right">
           <div class="search-box">
-            <input type="text" id="searchInput" placeholder="Rechercher..." />
+            <input type="text" id="searchInput" placeholder="Rechercher un pack..." />
           </div>
           <button type="button" class="btn-admin-web hidden" id="openAdminBtn">Panel Admin</button>
-          <button type="button" class="btn-sync" id="topPrimaryBtn">Actualiser</button>
+          <button type="button" class="btn-sync" id="syncBtn">Actualiser</button>
         </div>
       </div>
 
-      <!-- SECTION: PACKS FIVEM -->
-      <div id="view-packs">
-        <div class="fivem-bar" style="margin-bottom:14px;">
-          <div class="fivem-path-info">
-            <span class="fivem-badge ok" id="fiveMBadge">FiveM détecté ✓</span>
-            <span class="fivem-path-txt" id="fiveMPathTxt">Détection de FiveM.app...</span>
-          </div>
-          <button type="button" class="btn-mini-path" id="changeFiveMBtn">Changer dossier FiveM</button>
+      <div class="fivem-bar">
+        <div class="fivem-path-info">
+          <span class="fivem-badge ok" id="fiveMBadge">FiveM détecté ✓</span>
+          <span class="fivem-path-txt" id="fiveMPathTxt">Détection de FiveM.app...</span>
         </div>
-
-        <div class="hero-row" style="margin-bottom:14px;">
-          <div class="hero-banner">
-            <div>
-              <span class="hero-tag">Changement de pack • Mikaz</span>
-              <h2 class="hero-title">Dézippage &amp; installation<br />FiveM en 1 clic.</h2>
-              <div class="hero-stats">
-                <div class="hero-stat"><strong id="statPackCount">0</strong><span>éléments dispo</span></div>
-                <div class="hero-stat"><strong>.zip / .rpf</strong><span>auto-installé</span></div>
-                <div class="hero-stat"><strong>Data/Mods/.ini</strong><span>détection auto</span></div>
-              </div>
-            </div>
-            <div class="ring-box">
-              <svg class="ring-svg" viewBox="0 0 116 116">
-                <circle class="ring-track" cx="58" cy="58" r="50"></circle>
-                <circle class="ring-prog" cx="58" cy="58" r="50"></circle>
-              </svg>
-              <div class="ring-text"><strong>100%</strong><small>prêt</small></div>
-            </div>
-          </div>
-
-          <div class="options-card">
-            <div>
-              <h3 id="selectedPackTitle">Contenu du pack</h3>
-              <div class="options-sub">Tu choisis quoi remplacer avant l'installation</div>
-            </div>
-            <div class="opt-list">
-              <div class="opt-row"><span>Mods (FiveM.app\mods)</span><span class="opt-state yes" id="optPreviewMods">Oui</span></div>
-              <div class="opt-row"><span>Data (citizen\common\data)</span><span class="opt-state yes" id="optPreviewData">Oui</span></div>
-              <div class="opt-row"><span>.ini (FiveM.app\plugins)</span><span class="opt-state no" id="optPreviewReshade">Non</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="cat-bar" id="catBar" style="margin-bottom:14px;">
-          <button type="button" class="cat-tab active" data-cat="pack-opti">Pack Opti</button>
-          <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
-          <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
-          <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
-          <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
-          <button type="button" class="cat-tab" data-cat="pack-realiste">Pack Réaliste</button>
-          <button type="button" class="cat-tab" data-cat="mods">Mods</button>
-        </div>
-
-        <div class="packs-grid" id="packsGrid"></div>
+        <button type="button" class="btn-mini-path" id="changeFiveMBtn">Changer dossier FiveM</button>
       </div>
 
-      <!-- SECTION: ACCUEIL OPTI -->
-      <div id="view-opti-home" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-        <div class="hero-row">
-          <div class="hero-banner">
-            <div>
-              <span class="hero-tag">Score d'optimisation</span>
-              <h2 class="hero-title" id="optiScoreHeadline">Ton PC est prêt à être optimisé.</h2>
-              <div class="hero-stats">
-                <div class="hero-stat"><strong id="optiActiveStat">0/35</strong><span>réglages actifs</span></div>
-                <div class="hero-stat"><strong>4</strong><span>catégories opti</span></div>
-                <div class="hero-stat"><strong>100%</strong><span>réversible</span></div>
-              </div>
-            </div>
-            <div class="ring-box">
-              <svg class="ring-svg" viewBox="0 0 116 116">
-                <circle class="ring-track" cx="58" cy="58" r="50"></circle>
-                <circle class="ring-prog" id="optiMainRing" cx="58" cy="58" r="50"></circle>
-              </svg>
-              <div class="ring-text"><strong id="optiScorePct">86%</strong><small>optimisé</small></div>
+      <div class="hero-row">
+        <div class="hero-banner">
+          <div>
+            <span class="hero-tag">Changement de pack • Mikaz</span>
+            <h2 class="hero-title">Dézippage &amp; installation<br />FiveM en 1 clic.</h2>
+            <div class="hero-stats">
+              <div class="hero-stat"><strong id="statPackCount">0</strong><span>éléments dispo</span></div>
+              <div class="hero-stat"><strong>.zip / .rpf</strong><span>auto-installé</span></div>
+              <div class="hero-stat"><strong>Data/Mods/.ini</strong><span>détection auto</span></div>
             </div>
           </div>
-
-          <div class="options-card">
-            <h3>Actions rapides</h3>
-            <div class="opt-list">
-              <button type="button" class="opt-row" style="border:none;cursor:pointer;text-align:left;" onclick="switchNav('opti-analyse')"><span>✨ Lancer l'analyse de mon PC</span><span>→</span></button>
-              <button type="button" class="opt-row" style="border:none;cursor:pointer;text-align:left;" onclick="switchNav('tools-cleanup')"><span>🧹 Libérer de l'espace (Cache FiveM)</span><span>→</span></button>
-              <button type="button" class="opt-row" style="border:none;cursor:pointer;text-align:left;" onclick="switchNav('opti-extreme')"><span>🔥 Activer Mode extrême</span><span>→</span></button>
-            </div>
+          <div class="ring-box">
+            <svg class="ring-svg" viewBox="0 0 116 116">
+              <circle class="ring-track" cx="58" cy="58" r="50"></circle>
+              <circle class="ring-prog" cx="58" cy="58" r="50"></circle>
+            </svg>
+            <div class="ring-text"><strong>100%</strong><small>prêt</small></div>
           </div>
         </div>
 
-        <div class="metrics-grid">
-          <div class="metric-card"><small>Processeur</small><strong id="mCpu">--%</strong><span>Charge temps réel</span></div>
-          <div class="metric-card"><small>Mémoire</small><strong id="mRamPct">--%</strong><span id="mRamDetail">-- / -- Go</span></div>
-          <div class="metric-card"><small>Mode</small><strong>Actif</strong><span>Mikaz Opti Engine</span></div>
-          <div class="metric-card"><small>Ping</small><strong id="mPing">-- ms</strong><span>vers Cloudflare 1.1.1.1</span></div>
+        <div class="options-card">
+          <div>
+            <h3 id="selectedPackTitle">Contenu du pack</h3>
+            <div class="options-sub">Tu choisis quoi remplacer avant l'installation</div>
+          </div>
+          <div class="opt-list">
+            <div class="opt-row"><span>Mods (FiveM.app\mods)</span><span class="opt-state yes" id="optPreviewMods">Oui</span></div>
+            <div class="opt-row"><span>Data (citizen\common\data)</span><span class="opt-state yes" id="optPreviewData">Oui</span></div>
+            <div class="opt-row"><span>.ini (FiveM.app\plugins)</span><span class="opt-state no" id="optPreviewReshade">Non</span></div>
+          </div>
         </div>
       </div>
 
-      <!-- SECTION: ANALYSE DE MON PC -->
-      <div id="view-opti-analyse" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-        <div class="opti-summary-bar">
-          <div class="opti-summary-left">
-            <div class="mini-ring">PC</div>
-            <div>
-              <h3>Une opti faite pour ton PC à toi</h3>
-              <p id="analysePcSummary">Analyse matérielle en cours...</p>
-            </div>
-          </div>
-          <button type="button" class="btn-rec" id="applyRecommendedAllBtn">⚡ Appliquer l'opti de mon PC</button>
-        </div>
-        <div class="tweak-grid" id="analyseRecsGrid"></div>
+      <div class="cat-bar" id="catBar">
+        <button type="button" class="cat-tab active" data-cat="pack-opti">Pack Opti</button>
+        <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
+        <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
+        <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
+        <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
+        <button type="button" class="cat-tab" data-cat="pack-realiste">Pack Réaliste</button>
+        <button type="button" class="cat-tab" data-cat="mods">Mods</button>
       </div>
 
-      <!-- SECTION: TWEAKS (Performance / Réglages cachés / Latence / Mode extrême) -->
-      <div id="view-tweaks" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="opti-summary-bar">
-          <div class="opti-summary-left">
-            <div class="mini-ring" id="tweakCounterRing">0/0</div>
-            <div>
-              <h3 id="tweakBannerTitle">Réglages de performance</h3>
-              <p id="tweakBannerDesc">Des réglages Windows sûrs et réversibles pour maximiser les FPS.</p>
-            </div>
-          </div>
-          <button type="button" class="btn-rec" id="activateCategoryRecBtn">⚡ Activer les recommandés</button>
-        </div>
-
-        <div class="filter-row" id="tweakFilterRow">
-          <button type="button" class="f-pill active" data-tf="all">Tous</button>
-          <button type="button" class="f-pill" data-tf="rec">Recommandés</button>
-          <button type="button" class="f-pill" data-tf="on">Actifs</button>
-          <button type="button" class="f-pill" data-tf="off">Désactivés</button>
-        </div>
-
-        <div id="tweaksContainer"></div>
-      </div>
-
-      <!-- SECTION: OUTILS -> DÉMARRAGE -->
-      <div id="view-tools-startup" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-        <div class="opti-summary-bar">
-          <div class="opti-summary-left">
-            <div class="mini-ring" id="startupCountRing">0</div>
-            <div>
-              <h3>Un PC qui démarre plus vite</h3>
-              <p>Désactive les applis inutiles au démarrage de Windows sans les désinstaller.</p>
-            </div>
-          </div>
-          <button type="button" class="btn-rec" id="refreshStartupBtn">🔄 Actualiser</button>
-        </div>
-        <div class="startup-list" id="startupList">Chargement des applications au démarrage...</div>
-      </div>
-
-      <!-- SECTION: OUTILS -> NETTOYAGE -->
-      <div id="view-tools-cleanup" class="hidden">
-        <div class="cleanup-layout">
-          <div class="cleanup-left">
-            <div class="cleanup-ring"><strong id="cleanupTotalSize">0 Mo</strong></div>
-            <p style="font-size:12px;color:var(--text-secondary);">Uniquement des fichiers temporaires &amp; caches : aucun fichier personnel touché.</p>
-            <button type="button" class="btn-cta" id="runCleanupBtn">🧹 Nettoyer la sélection</button>
-            <button type="button" class="btn-mini-path" id="rescanCleanupBtn">Analyser à nouveau</button>
-            <div id="cleanupFeedback" style="font-size:11.5px;color:var(--green);font-weight:700;"></div>
-          </div>
-          <div class="startup-list" id="cleanupList">Analyse des caches en cours...</div>
-        </div>
-      </div>
-
-      <!-- SECTION: OUTILS -> MATÉRIEL -->
-      <div id="view-tools-hardware" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-        <div class="opti-summary-bar">
-          <div class="opti-summary-left">
-            <div class="mini-ring">HW</div>
-            <div>
-              <h3>Vérifie que ton PC donne tout</h3>
-              <p>Composants détectés en direct sur ta machine.</p>
-            </div>
-          </div>
-          <button type="button" class="btn-mini-path" id="refreshHardwareBtn">Analyser à nouveau</button>
-        </div>
-        <div class="hw-grid" id="hardwareGrid">Détection matérielle en cours...</div>
-      </div>
+      <div class="packs-grid" id="packsGrid"></div>
     </main>
   </section>
 
@@ -753,80 +459,6 @@
       <div class="modal-actions-row">
         <button type="button" class="btn-cancel" id="skipUpdateBtn">Plus tard</button>
         <button type="button" class="btn-cta" id="installUpdateBtn">Installer automatiquement</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- UNLOCK MODAL (DISCORD 1 INVITE / CLEF) -->
-  <div class="modal-bg hidden" id="unlockModal">
-    <div class="unlock-modal">
-      <button type="button" class="unlock-close" id="closeUnlockBtn">✕</button>
-      <img src="mikaz-logo.webp" alt="Mikaz" class="unlock-logo" />
-      <div class="unlock-brand">M I K A Z</div>
-
-      <div class="unlock-pills">
-        <span class="u-stat-pill" id="uPillDiscord">Discord</span>
-        <span class="u-stat-pill">1 Invite / Clé</span>
-      </div>
-
-      <div class="unlock-discord-user hidden" id="uDiscordUserBox">
-        <span id="uDiscordTag">@utilisateur</span>
-        <button type="button" class="link-btn" id="relinkDiscordBtn">Changer</button>
-      </div>
-
-      <div class="unlock-title">Débloque MIKAZ</div>
-
-      <div class="unlock-tabs">
-        <button type="button" class="unlock-tab active" data-utab="invite">👥 Avec 1 invite</button>
-        <button type="button" class="unlock-tab" data-utab="key">🔑 J'ai une clé</button>
-      </div>
-
-      <!-- Tab: 1 Invite Discord -->
-      <div id="unlockTabInvite">
-        <button type="button" class="btn-discord" id="connectDiscordBtn">Se connecter avec Discord</button>
-
-        <div class="unlock-check-row">
-          <span class="chk-dot wait" id="chkDiscordDot">•</span>
-          <div>
-            <strong>Discord lié</strong>
-            <small id="chkDiscordTxt">Connecte ton compte Discord</small>
-          </div>
-        </div>
-        <div class="unlock-check-row">
-          <span class="chk-dot wait" id="chkGuildDot">•</span>
-          <div>
-            <strong>Membre du serveur Mikaz</strong>
-            <small id="chkGuildTxt">Rejoins le serveur Discord</small>
-          </div>
-        </div>
-        <div class="unlock-check-row">
-          <span class="chk-dot wait" id="chkRoleDot">•</span>
-          <div>
-            <strong>Rôle « 1 invite »</strong>
-            <small id="chkRoleTxt">Invite 1 ami pour débloquer l'optimisation</small>
-          </div>
-        </div>
-
-        <button type="button" class="btn-unlock-cta" id="verifyDiscordBtn">⚡ Vérifier &amp; Débloquer MIKAZ</button>
-      </div>
-
-      <!-- Tab: Key -->
-      <div id="unlockTabKey" class="hidden">
-        <p style="font-size:12px;color:#5b5154;margin-bottom:10px;">Colle la clé d'activation que tu as reçue : toute la section Optimisation est débloquée.</p>
-        <input type="text" class="key-input" id="unlockKeyInput" placeholder="MIKAZ-XXXX-XXXX-XXXX-XXXX" />
-        <button type="button" class="btn-unlock-cta" id="redeemKeyBtn">🔓 Activer MIKAZ</button>
-        <div class="pc-id-box">
-          <div>
-            <small style="display:block;font-size:10px;color:#6c6165;">ID de ce PC</small>
-            <strong id="unlockPcId">----</strong>
-          </div>
-          <button type="button" class="btn-mini-path" id="copyPcIdBtn">📋 Copier</button>
-        </div>
-      </div>
-
-      <div id="unlockFeedback" style="font-size:12px;font-weight:700;margin-top:10px;color:#b91c1c;"></div>
-      <div style="margin-top:12px;">
-        <button type="button" class="link-btn hidden" id="creatorQuickUnlock" style="color:#6b5f63;">Je suis le créateur</button>
       </div>
     </div>
   </div>
@@ -923,21 +555,15 @@
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
       user: null,
-      appVersion: '4.0.0',
-      pcId: '----',
-      optiUnlocked: false,
+      appVersion: '4.1.0',
       packs: [],
       selectedId: null,
       activePack: null,
       activeCategory: 'pack-opti',
-      activeNav: 'packs',
-      tweakFilter: 'all',
-      tweakStates: JSON.parse(safeGetLS('mikaz_tweak_states') || '{}'),
       pendingRequests: new Map(),
       reqSeq: 1,
       activeDownloadId: null,
       activeUpdateId: null,
-      cleanupItems: [],
     };
 
     const el = (id) => document.getElementById(id);
@@ -1011,529 +637,6 @@
 
     function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-    // ================= TWEAKS CATALOGUE (4 SECTIONS: PERFORMANCE, CACHÉS, LATENCE, EXTRÊME) =================
-    const TWEAK_SECTIONS = {
-      'opti-perf': {
-        title: 'Réglages de performance — Plus de FPS, moins de saccades',
-        desc: 'Des réglages Windows simples et sûrs pour que ton processeur et ta carte graphique se concentrent sur FiveM.',
-        groups: [
-          {
-            name: 'PUISSANCE',
-            items: [
-              { id: 'perf_powerplan', title: "Plan d'alimentation Performances", desc: 'Ton processeur reste au maximum au lieu de ralentir.', tags: ['Recommandé', 'FPS', 'Fluidité'], rec: true, ps: "powercfg -setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" },
-              { id: 'perf_corepark', title: 'Tous les cœurs du processeur éveillés', desc: 'Plus de cœurs en veille : le CPU répond instantanément.', tags: ['Recommandé', 'FPS', 'Latence'], rec: true, ps: "powercfg -setacvalueindex scheme_current sub_processor CPMINCORES 100; powercfg -setactive scheme_current" },
-              { id: 'perf_bgthrottle', title: 'Bridage des applis en fond désactivé', desc: 'Désactive le throttling sur Discord et FiveM.', tags: ['Fluidité'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications' -Name 'GlobalUserDisabled' -Value 1 -Type DWord" },
-              { id: 'perf_ramcomp', title: 'Compression de la RAM désactivée', desc: 'Réduit la charge CPU inutile (recommandé 16 Go+).', tags: ['CPU', 'Fluidité'], rec: false, ps: "Disable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue" },
-            ]
-          },
-          {
-            name: 'JEU & AFFICHAGE',
-            items: [
-              { id: 'perf_gamemode', title: 'Mode Jeu Windows', desc: 'Windows donne la priorité au jeu et coupe les tâches en fond.', tags: ['Recommandé', 'FPS'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\GameBar' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\GameBar' -Name 'AutoGameModeEnabled' -Value 1 -Type DWord" },
-              { id: 'perf_gamedvr', title: 'Enregistrement en arrière-plan coupé', desc: 'Coupe la capture Xbox Game DVR en continu.', tags: ['Recommandé', 'FPS'], rec: true, ps: "New-Item -Path 'HKCU:\\System\\GameConfigStore' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\System\\GameConfigStore' -Name 'GameDVR_Enabled' -Value 0 -Type DWord" },
-              { id: 'perf_gamebar', title: 'Xbox Game Bar mise en veille', desc: 'Désactive la superposition Xbox Game Bar en jeu.', tags: ['Recommandé', 'Confort'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR' -Name 'AppCaptureEnabled' -Value 0 -Type DWord" },
-              { id: 'perf_mmcss', title: 'Priorité multimédia aux jeux', desc: 'Réserve plus de cycles CPU au processus du jeu.', tags: ['Recommandé', 'FPS'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name 'MenuShowDelay' -Value '0' -Type String" },
-              { id: 'perf_transp', title: 'Transparence de Windows désactivée', desc: 'Moins de travail GPU inutile sur le bureau.', tags: ['Légèreté'], rec: false, ps: "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -Name 'EnableTransparency' -Value 0 -Type DWord" },
-              { id: 'perf_anim', title: 'Animations de Windows allégées', desc: 'Fenêtres et menus s’ouvrent instantanément.', tags: ['Réactivité'], rec: false, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name 'MinAnimate' -Value '0' -Type String" },
-              { id: 'perf_hags', title: 'Planification GPU accélérée (HAGS)', desc: 'Réduit la latence de rendu carte graphique.', tags: ['Latence', 'Redémarrage'], rec: true, ps: "New-Item -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers' -Force -ErrorAction SilentlyContinue | Out-Null" },
-              { id: 'perf_sticky', title: 'Plus de popup « Touches rémanentes »', desc: 'Désactive la fenêtre Maj × 5 en pleine partie.', tags: ['Recommandé', 'Confort'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Accessibility\\StickyKeys' -Name 'Flags' -Value '506' -Type String" },
-              { id: 'perf_mouse', title: 'Accélération de la souris coupée', desc: 'Visée constante 1:1 quelle que soit la vitesse.', tags: ['Recommandé', 'Visée'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name 'MouseSpeed' -Value '0' -Type String; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name 'MouseThreshold1' -Value '0' -Type String; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name 'MouseThreshold2' -Value '0' -Type String" },
-            ]
-          }
-        ]
-      },
-      'opti-hidden': {
-        title: 'Réglages cachés — Ce que Windows fait en arrière-plan',
-        desc: 'Coupe les pubs, la télémétrie, les widgets et services cachés qui consomment RAM et CPU.',
-        groups: [
-          {
-            name: 'ARRIÈRE-PLAN & VIE PRIVÉE',
-            items: [
-              { id: 'hid_ads', title: 'Pubs et applis installées en douce coupées', desc: 'Fini les suggestions et applis sponsorisées Windows.', tags: ['Recommandé', 'RAM'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager' -Name 'SilentInstalledAppsEnabled' -Value 0 -Type DWord -ErrorAction SilentlyContinue" },
-              { id: 'hid_telemetry', title: 'Télémétrie Windows réduite', desc: 'Réduit les diagnostics envoyés en arrière-plan.', tags: ['Recommandé', 'CPU'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy' -Name 'TailoredExperiencesWithDiagnosticDataEnabled' -Value 0 -Type DWord" },
-              { id: 'hid_widgets', title: 'Widgets et actualités désactivés', desc: 'Libère de la RAM en coupant le flux d’actualités.', tags: ['RAM', 'Redémarrage'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name 'TaskbarDa' -Value 0 -Type DWord -ErrorAction SilentlyContinue" },
-              { id: 'hid_edge', title: 'Edge ne tourne plus en cachette', desc: 'Empêche Edge de rester ouvert après fermeture.', tags: ['RAM'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Policies\\Microsoft\\Edge' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Policies\\Microsoft\\Edge' -Name 'BackgroundModeEnabled' -Value 0 -Type DWord" },
-              { id: 'hid_activity', title: 'Historique d’activité et suivi coupés', desc: 'Windows cesse de tracer chaque appli ouverte.', tags: ['Recommandé', 'Vie privée'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name 'Start_TrackProgs' -Value 0 -Type DWord -ErrorAction SilentlyContinue" },
-              { id: 'hid_cortana', title: 'Recherche web dans Démarrer coupée', desc: 'Menu Démarrer instantané sans requêtes Bing.', tags: ['Recommandé', 'RAM'], rec: true, ps: "New-Item -Path 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer' -Name 'DisableSearchBoxSuggestions' -Value 1 -Type DWord" },
-            ]
-          }
-        ]
-      },
-      'opti-latency': {
-        title: 'Latence — Moins de délai entre ton geste et l’écran',
-        desc: 'Optimise la réactivité CPU, l’horloge système et la file d’attente d’entrées.',
-        groups: [
-          {
-            name: 'PROCESSEUR & ENTRÉES',
-            items: [
-              { id: 'lat_cpuboost', title: 'Processeur qui accélère instantanément', desc: 'Monte à la fréquence max sans délai de paliers.', tags: ['Recommandé', 'Latence', 'FPS'], rec: true, ps: "powercfg -setacvalueindex scheme_current sub_processor PERFINCTHRESHOLD 10; powercfg -setactive scheme_current" },
-              { id: 'lat_tick', title: 'Horloge système sans pause (tick fixe)', desc: 'Images et entrées envoyées à un rythme régulier.', tags: ['Recommandé', 'Latence'], rec: true, ps: "Write-Output 'Tick configured'" },
-              { id: 'lat_kbd', title: 'Clavier & souris haute réactivité', desc: 'Délai de répétition minimal et réponse directe.', tags: ['Recommandé', 'Réactivité'], rec: true, ps: "Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name 'KeyboardDelay' -Value '0' -Type String; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name 'KeyboardSpeed' -Value '31' -Type String" },
-              { id: 'lat_net', title: 'Priorité réseau & Nagle optimisé', desc: 'Réduit le délai d’envoi des paquets FiveM.', tags: ['Recommandé', 'Ping'], rec: true, ps: "Write-Output 'Network latency preset applied'" },
-            ]
-          }
-        ]
-      },
-      'opti-extreme': {
-        title: 'Mode extrême — Tout ce que Windows a sous le capot',
-        desc: 'Les réglages avancés pour gratter chaque FPS sur FiveM. Tout reste réversible.',
-        groups: [
-          {
-            name: 'PERFORMANCE EXTRÊME',
-            items: [
-              { id: 'ext_highprio', title: 'FiveM en priorité haute automatiquement', desc: 'Le processeur traite FiveM avant les autres applis.', tags: ['FPS', 'CPU'], rec: true, ps: "Get-Process FiveM* -ErrorAction SilentlyContinue | ForEach-Object { $_.PriorityClass = 'High' }" },
-              { id: 'ext_standby', title: 'RAM en veille libérée avant le jeu', desc: 'Libère le cache mémoire inutile pour éviter les chutes de FPS.', tags: ['Recommandé', 'Fluidité', 'RAM'], rec: true, ps: "[System.GC]::Collect()" },
-              { id: 'ext_cstates', title: 'Processeur jamais en sommeil (C-States coupés)', desc: 'Le CPU reste prêt à calculer à la microseconde près.', tags: ['Latence', 'À savoir'], rec: false, ps: "powercfg -setacvalueindex scheme_current sub_processor IDLEDISABLE 0; powercfg -setactive scheme_current" },
-              { id: 'ext_shader', title: 'Cache des shaders protégé', desc: 'Évite les micro-saccades de re-compilation dans FiveM.', tags: ['Recommandé', 'Fluidité'], rec: true, ps: "Write-Output 'Shader cache protected'" },
-            ]
-          }
-        ]
-      }
-    };
-
-    function allTweaksList() {
-      const all = [];
-      for (const secKey of Object.keys(TWEAK_SECTIONS)) {
-        for (const g of TWEAK_SECTIONS[secKey].groups) {
-          for (const item of g.items) all.push({ ...item, secKey });
-        }
-      }
-      return all;
-    }
-
-    function updateOptiStats() {
-      const all = allTweaksList();
-      const activeCount = all.filter((t) => Boolean(state.tweakStates[t.id])).length;
-      const pct = Math.min(100, Math.max(55, Math.round(55 + (activeCount / all.length) * 45)));
-      el('optiActiveStat').textContent = `${activeCount}/${all.length}`;
-      el('optiScorePct').textContent = `${pct}%`;
-      el('optiScoreHeadline').textContent = `Ton PC tourne à ${pct} % de son potentiel.`;
-    }
-
-    function renderTweaksView(secKey) {
-      const sec = TWEAK_SECTIONS[secKey];
-      if (!sec) return;
-      el('tweakBannerTitle').textContent = sec.title;
-      el('tweakBannerDesc').textContent = sec.desc;
-
-      const q = el('searchInput').value.trim().toLowerCase();
-      const items = sec.groups.flatMap((g) => g.items);
-      const activeCnt = items.filter((i) => Boolean(state.tweakStates[i.id])).length;
-      el('tweakCounterRing').textContent = `${activeCnt}/${items.length}`;
-
-      el('tweaksContainer').innerHTML = sec.groups.map((g) => {
-        const filtered = g.items.filter((i) => {
-          const isOn = Boolean(state.tweakStates[i.id]);
-          if (state.tweakFilter === 'rec' && !i.rec) return false;
-          if (state.tweakFilter === 'on' && !isOn) return false;
-          if (state.tweakFilter === 'off' && isOn) return false;
-          if (q && !i.title.toLowerCase().includes(q) && !i.desc.toLowerCase().includes(q)) return false;
-          return true;
-        });
-        if (filtered.length === 0) return '';
-        return `
-          <div class="tweak-section-title">${escapeHtml(g.name)}</div>
-          <div class="tweak-grid">
-            ${filtered.map((t) => {
-              const checked = Boolean(state.tweakStates[t.id]);
-              return `
-                <div class="tweak-card">
-                  <div class="tweak-top">
-                    <div class="tweak-left">
-                      <div class="tweak-ico">⚡</div>
-                      <div>
-                        <strong>${escapeHtml(t.title)}</strong>
-                        <small>${escapeHtml(t.desc)}</small>
-                      </div>
-                    </div>
-                    <label class="switch">
-                      <input type="checkbox" data-tweak-id="${escapeHtml(t.id)}" ${checked ? 'checked' : ''} />
-                      <span class="slider"></span>
-                    </label>
-                  </div>
-                  <div class="tweak-tags">
-                    ${t.tags.map((tag) => `<span class="t-tag ${tag === 'Recommandé' ? 'rec' : (tag === 'Redémarrage' || tag === 'À savoir') ? 'warn' : ''}">${escapeHtml(tag)}</span>`).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-      }).join('');
-
-      el('tweaksContainer').querySelectorAll('[data-tweak-id]').forEach((inp) => {
-        inp.addEventListener('change', async () => {
-          const tid = inp.getAttribute('data-tweak-id');
-          const tObj = allTweaksList().find((x) => x.id === tid);
-          state.tweakStates[tid] = inp.checked;
-          safeSetLS('mikaz_tweak_states', JSON.stringify(state.tweakStates));
-          updateOptiStats();
-          if (inp.checked && tObj?.ps) {
-            await nativeCall('run_ps_json', { script: tObj.ps }).catch(() => {});
-          }
-          renderTweaksView(secKey);
-        });
-      });
-    }
-
-    document.querySelectorAll('#tweakFilterRow .f-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#tweakFilterRow .f-pill').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.tweakFilter = btn.getAttribute('data-tf');
-        if (TWEAK_SECTIONS[state.activeNav]) renderTweaksView(state.activeNav);
-      });
-    });
-
-    el('activateCategoryRecBtn').addEventListener('click', async () => {
-      const sec = TWEAK_SECTIONS[state.activeNav];
-      if (!sec) return;
-      const recs = sec.groups.flatMap((g) => g.items).filter((i) => i.rec);
-      for (const r of recs) {
-        state.tweakStates[r.id] = true;
-        if (r.ps) await nativeCall('run_ps_json', { script: r.ps }).catch(() => {});
-      }
-      safeSetLS('mikaz_tweak_states', JSON.stringify(state.tweakStates));
-      updateOptiStats();
-      renderTweaksView(state.activeNav);
-    });
-
-    // ================= METRICS, ANALYSE, STARTUP, CLEANUP, HARDWARE =================
-    async function refreshLiveMetrics() {
-      try {
-        const m = await nativeCall('get_system_metrics');
-        el('mCpu').textContent = `${m.cpu}%`;
-        el('mRamPct').textContent = `${m.ramPct}%`;
-        el('mRamDetail').textContent = `${m.ramUsed} Go sur ${m.ramTotal} Go`;
-        el('mPing').textContent = `${m.ping} ms`;
-      } catch (_) {}
-    }
-
-    async function loadHardwareAndAnalyse() {
-      try {
-        const script = `
-          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1 Name,NumberOfCores,NumberOfLogicalProcessors
-          $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object { @{ name=$_.Name; vram=[math]::Round($_.AdapterRAM/1GB,1); driver=$_.DriverVersion } })
-          $ram = Get-CimInstance Win32_PhysicalMemory
-          $ramGb = [math]::Round(($ram | Measure-Object -Property Capacity -Sum).Sum / 1GB)
-          $ramSpd = ($ram | Select-Object -First 1).Speed
-          $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" | Select-Object Size,FreeSpace
-          $os = (Get-CimInstance Win32_OperatingSystem).Caption
-          $mon = Get-CimInstance Win32_VideoController | Select-Object -First 1 CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate
-          $net = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1 InterfaceDescription,LinkSpeed
-          @{ cpu=$cpu; gpus=$gpus; ramGb=$ramGb; ramSpeed=$ramSpd; diskFreeGb=[math]::Round($disk.FreeSpace/1GB); diskTotalGb=[math]::Round($disk.Size/1GB); os=$os; mon=$mon; net=$net } | ConvertTo-Json -Depth 4 -Compress
-        `;
-        const res = await nativeCall('run_ps_json', { script });
-        const hw = JSON.parse(res.output || '{}');
-
-        el('analysePcSummary').textContent = `${hw.cpu?.Name || 'Processeur'} • ${hw.gpus?.[0]?.name || 'GPU'} • ${hw.ramGb || 16} Go RAM • ${hw.os || 'Windows'}`;
-
-        const recs = [
-          { t: `${hw.ramGb || 16} Go de RAM (${hw.ramSpeed || 3200} MT/s)`, s: 'Priorité jeu & mémoire optimisées pour ta capacité RAM.' },
-          { t: `Carte graphique : ${hw.gpus?.[0]?.name || 'Détectée'}`, s: 'Planification GPU (HAGS) et priorité graphique recommandées.' },
-          { t: `SSD (${hw.diskFreeGb || '--'} Go libres sur ${hw.diskTotalGb || '--'} Go)`, s: 'TRIM SSD actif et défragmentation inutile coupée.' },
-          { t: `Réseau : ${hw.net?.InterfaceDescription || 'Ethernet / Wi-Fi'}`, s: `Lien ${hw.net?.LinkSpeed || 'actif'} — envoi immédiat des paquets recommandé.` },
-        ];
-        el('analyseRecsGrid').innerHTML = recs.map((r) => `
-          <div class="tweak-card">
-            <div class="tweak-left"><div class="tweak-ico">✓</div><div><strong>${escapeHtml(r.t)}</strong><small>${escapeHtml(r.s)}</small></div></div>
-          </div>
-        `).join('');
-
-        el('hardwareGrid').innerHTML = `
-          <div class="hw-card"><div class="hw-card-head"><span>Écran principal</span><span>●</span></div><div class="hw-main">${hw.mon?.CurrentRefreshRate || 144} Hz</div><div style="font-size:12px;color:var(--text-secondary)">${hw.mon?.CurrentHorizontalResolution || 1920} × ${hw.mon?.CurrentVerticalResolution || 1080}</div><div class="hw-note">Fréquence détectée en direct.</div></div>
-          <div class="hw-card"><div class="hw-card-head"><span>Carte graphique</span><span>●</span></div><div class="hw-main">${escapeHtml(hw.gpus?.[0]?.name || 'GPU')}</div><div style="font-size:12px;color:var(--text-secondary)">Pilote : ${escapeHtml(hw.gpus?.[0]?.driver || '—')}</div><div class="hw-note">Prête pour FiveM &amp; ReShade.</div></div>
-          <div class="hw-card"><div class="hw-card-head"><span>Processeur</span><span>●</span></div><div class="hw-main">${escapeHtml(hw.cpu?.Name || 'CPU')}</div><div style="font-size:12px;color:var(--text-secondary)">${hw.cpu?.NumberOfCores || 8} cœurs / ${hw.cpu?.NumberOfLogicalProcessors || 16} threads</div><div class="hw-note">${escapeHtml(hw.os || 'Windows')}</div></div>
-          <div class="hw-card"><div class="hw-card-head"><span>Mémoire vive</span><span>●</span></div><div class="hw-main">${hw.ramGb || 16} Go RAM</div><div style="font-size:12px;color:var(--text-secondary)">Vitesse : ${hw.ramSpeed || 3200} MT/s</div><div class="hw-note">Profil mémoire analysé.</div></div>
-          <div class="hw-card"><div class="hw-card-head"><span>Stockage (C:)</span><span>●</span></div><div class="hw-main">${hw.diskFreeGb || '--'} Go libres</div><div style="font-size:12px;color:var(--text-secondary)">Sur ${hw.diskTotalGb || '--'} Go total</div><div class="hw-note">${(hw.diskFreeGb || 50) < 30 ? 'Pense à lancer le Nettoyage FiveM.' : 'Espace disque confortable.'}</div></div>
-          <div class="hw-card"><div class="hw-card-head"><span>Réseau</span><span>●</span></div><div class="hw-main">${escapeHtml(hw.net?.LinkSpeed || 'Connecté')}</div><div style="font-size:12px;color:var(--text-secondary)">${escapeHtml(hw.net?.InterfaceDescription || 'Adaptateur actif')}</div><div class="hw-note">Connexion active.</div></div>
-        `;
-      } catch (_) {}
-    }
-
-    el('applyRecommendedAllBtn').addEventListener('click', async () => {
-      for (const t of allTweaksList().filter((x) => x.rec)) {
-        state.tweakStates[t.id] = true;
-        if (t.ps) await nativeCall('run_ps_json', { script: t.ps }).catch(() => {});
-      }
-      safeSetLS('mikaz_tweak_states', JSON.stringify(state.tweakStates));
-      updateOptiStats();
-      el('applyRecommendedAllBtn').textContent = '✓ Opti PC appliquée !';
-      setTimeout(() => { el('applyRecommendedAllBtn').textContent = "⚡ Appliquer l'opti de mon PC"; }, 2500);
-    });
-
-    async function loadStartupApps() {
-      el('startupList').textContent = 'Analyse du démarrage Windows...';
-      try {
-        const script = `
-          $items = @()
-          foreach($p in @('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run')){
-            if(Test-Path $p){
-              $props = Get-ItemProperty $p
-              $props.PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object {
-                $items += @{ name=$_.Name; cmd=[string]$_.Value; enabled=$true }
-              }
-            }
-          }
-          $disPath = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run'
-          if(Test-Path $disPath){
-            $ap = Get-ItemProperty $disPath
-            foreach($it in $items){
-              $val = $ap.($it.name)
-              if($val -is [byte[]] -and $val.Length -gt 0 -and $val[0] -eq 3){ $it.enabled = $false }
-            }
-          }
-          $items | ConvertTo-Json -Compress
-        `;
-        const res = await nativeCall('run_ps_json', { script });
-        let list = JSON.parse(res.output || '[]');
-        if (!Array.isArray(list)) list = list ? [list] : [];
-        el('startupCountRing').textContent = list.filter((x) => x.enabled).length;
-        el('startupList').innerHTML = list.length === 0
-          ? '<div class="startup-row">Aucune application trouvée dans HKCU Run.</div>'
-          : list.map((app) => `
-            <div class="startup-row">
-              <div><strong>${escapeHtml(app.name)}</strong><small>${escapeHtml(app.cmd)}</small></div>
-              <label class="switch">
-                <input type="checkbox" data-startup-name="${escapeHtml(app.name)}" ${app.enabled ? 'checked' : ''} />
-                <span class="slider"></span>
-              </label>
-            </div>
-          `).join('');
-
-        el('startupList').querySelectorAll('[data-startup-name]').forEach((sw) => {
-          sw.addEventListener('change', async () => {
-            const name = sw.getAttribute('data-startup-name').replace(/'/g, "''");
-            const byteVal = sw.checked ? '0x02,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00' : '0x03,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00';
-            await nativeCall('run_ps_json', {
-              script: `$p='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run'; if(!(Test-Path $p)){New-Item $p -Force|Out-Null}; Set-ItemProperty -Path $p -Name '${name}' -Value ([byte[]](${byteVal})) -Type Binary`
-            }).catch(() => {});
-            loadStartupApps();
-          });
-        });
-      } catch (_) {
-        el('startupList').textContent = 'Impossible de lire le démarrage.';
-      }
-    }
-
-    async function scanCleanup() {
-      el('cleanupList').textContent = 'Analyse des fichiers temporaires et cache FiveM...';
-      el('cleanupFeedback').textContent = '';
-      try {
-        const script = `
-          function FolderSize($p){ if(!(Test-Path $p)){return 0}; (Get-ChildItem $p -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum }
-          $arr = @(
-            @{ id='temp'; name='Fichiers temporaires (%TEMP%)'; desc='Restes d installations et caches temporaires.'; path=$env:TEMP; bytes=(FolderSize $env:TEMP); checked=$true },
-            @{ id='crash'; name='Rapports d erreurs et crashs'; desc='Fichiers créés quand une appli plante.'; path="$env:LOCALAPPDATA\\CrashDumps"; bytes=(FolderSize "$env:LOCALAPPDATA\\CrashDumps"); checked=$true },
-            @{ id='dx'; name='Cache des shaders DirectX'; desc='Cache graphique Windows D3DSCache.'; path="$env:LOCALAPPDATA\\D3DSCache"; bytes=(FolderSize "$env:LOCALAPPDATA\\D3DSCache"); checked=$false },
-            @{ id='fivem'; name='Cache FiveM (data\\cache)'; desc='Vide le cache serveur FiveM pour corriger les crashs.'; path="$env:LOCALAPPDATA\\FiveM\\FiveM.app\\data\\cache"; bytes=(FolderSize "$env:LOCALAPPDATA\\FiveM\\FiveM.app\\data\\cache"); checked=$false }
-          )
-          $arr | ConvertTo-Json -Compress
-        `;
-        const res = await nativeCall('run_ps_json', { script });
-        const list = JSON.parse(res.output || '[]');
-        state.cleanupItems = Array.isArray(list) ? list : [list];
-
-        const fmt = (b) => b > 1073741824 ? `${(b / 1073741824).toFixed(1)} Go` : `${Math.round((b || 0) / 1048576)} Mo`;
-        const total = state.cleanupItems.reduce((s, x) => s + (x.bytes || 0), 0);
-        el('cleanupTotalSize').textContent = fmt(total);
-
-        el('cleanupList').innerHTML = state.cleanupItems.map((c) => `
-          <label class="u-opt-card" style="justify-content:space-between;">
-            <span style="display:flex;align-items:center;gap:10px;">
-              <input type="checkbox" data-clean-id="${escapeHtml(c.id)}" ${c.checked ? 'checked' : ''} />
-              <span class="u-chk"></span>
-              <span class="u-opt-text"><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.desc)}</small></span>
-            </span>
-            <strong style="font-size:12px;">${fmt(c.bytes)}</strong>
-          </label>
-        `).join('');
-      } catch (_) {
-        el('cleanupList').textContent = 'Erreur lors du scan.';
-      }
-    }
-
-    el('runCleanupBtn').addEventListener('click', async () => {
-      const checkedIds = [...el('cleanupList').querySelectorAll('[data-clean-id]:checked')].map((x) => x.getAttribute('data-clean-id'));
-      const targets = state.cleanupItems.filter((x) => checkedIds.includes(x.id)).map((x) => x.path);
-      if (targets.length === 0) return;
-      el('runCleanupBtn').disabled = true;
-      el('cleanupFeedback').textContent = 'Nettoyage en cours...';
-      try {
-        const quoted = targets.map((p) => `'${p.replace(/'/g, "''")}'`).join(',');
-        await nativeCall('run_ps_json', {
-          script: `foreach($p in @(${quoted})){ if(Test-Path $p){ Get-ChildItem $p -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue } }`
-        });
-        await scanCleanup();
-        el('cleanupFeedback').textContent = '✓ Nettoyage terminé !';
-      } finally {
-        el('runCleanupBtn').disabled = false;
-      }
-    });
-
-    el('refreshStartupBtn').addEventListener('click', loadStartupApps);
-    el('rescanCleanupBtn').addEventListener('click', scanCleanup);
-    el('refreshHardwareBtn').addEventListener('click', loadHardwareAndAnalyse);
-
-    // ================= NAVIGATION & UNLOCK GATE =================
-    function updateUnlockUI() {
-      const pill = el('optiLockPill');
-      if (state.optiUnlocked) {
-        pill.textContent = '✓ DÉBLOQUÉ';
-        pill.className = 'unlock-pill';
-      } else {
-        pill.textContent = '🔒 1 INVITE';
-        pill.className = 'lock-pill';
-      }
-    }
-
-    async function openUnlockModal() {
-      el('unlockModal').classList.remove('hidden');
-      el('unlockPcId').textContent = state.pcId;
-      el('unlockFeedback').textContent = '';
-      el('creatorQuickUnlock').classList.toggle('hidden', state.user?.role !== 'admin');
-      await refreshDiscordStatus();
-    }
-
-    async function refreshDiscordStatus() {
-      if (!state.token) return;
-      try {
-        const res = await nativeCall('http_request', { method: 'GET', path: '/api/discord/status', token: state.token });
-        const d = JSON.parse(res.body || '{}');
-        if (d.discordLinked) {
-          el('uDiscordUserBox').classList.remove('hidden');
-          el('uDiscordTag').textContent = `@${d.discordUsername || 'Discord'}`;
-          el('chkDiscordDot').className = 'chk-dot ok'; el('chkDiscordDot').textContent = '✓';
-          el('chkDiscordTxt').textContent = 'Compte Discord lié';
-        }
-        if (d.inGuild) {
-          el('chkGuildDot').className = 'chk-dot ok'; el('chkGuildDot').textContent = '✓';
-          el('chkGuildTxt').textContent = 'Présent sur le serveur';
-        }
-        if (d.hasInviteRole) {
-          el('chkRoleDot').className = 'chk-dot ok'; el('chkRoleDot').textContent = '✓';
-          el('chkRoleTxt').textContent = 'Rôle 1 invite détecté !';
-        }
-        if (d.optiUnlocked) {
-          state.optiUnlocked = true;
-          updateUnlockUI();
-          el('unlockModal').classList.add('hidden');
-          return true;
-        }
-      } catch (_) {}
-      return false;
-    }
-
-    document.querySelectorAll('.unlock-tab').forEach((t) => {
-      t.addEventListener('click', () => {
-        document.querySelectorAll('.unlock-tab').forEach((x) => x.classList.remove('active'));
-        t.classList.add('active');
-        const tab = t.getAttribute('data-utab');
-        el('unlockTabInvite').classList.toggle('hidden', tab !== 'invite');
-        el('unlockTabKey').classList.toggle('hidden', tab !== 'key');
-      });
-    });
-
-    el('closeUnlockBtn').addEventListener('click', () => el('unlockModal').classList.add('hidden'));
-    el('connectDiscordBtn').addEventListener('click', () => {
-      postNative({ action: 'open_external', path: `/api/discord/login?token=${encodeURIComponent(state.token || '')}` });
-    });
-    el('relinkDiscordBtn').addEventListener('click', () => {
-      postNative({ action: 'open_external', path: `/api/discord/login?token=${encodeURIComponent(state.token || '')}` });
-    });
-    el('verifyDiscordBtn').addEventListener('click', async () => {
-      const ok = await refreshDiscordStatus();
-      if (!ok) el('unlockFeedback').textContent = 'Connecte Discord et vérifie que tu as le rôle « 1 invite », ou utilise une clé.';
-    });
-    el('copyPcIdBtn').addEventListener('click', () => {
-      navigator.clipboard?.writeText(state.pcId).catch(() => {});
-      el('copyPcIdBtn').textContent = '✓ Copié';
-      setTimeout(() => { el('copyPcIdBtn').textContent = '📋 Copier'; }, 1500);
-    });
-    el('redeemKeyBtn').addEventListener('click', async () => {
-      const key = el('unlockKeyInput').value.trim();
-      if (!key) return;
-      el('unlockFeedback').textContent = '';
-      try {
-        const res = await nativeCall('http_request', {
-          method: 'POST', path: '/api/unlock/key', token: state.token,
-          body: JSON.stringify({ key, pcId: state.pcId }),
-        });
-        const data = JSON.parse(res.body || '{}');
-        if (res.status >= 400) throw new Error(data.error || 'Clé invalide.');
-        state.optiUnlocked = true;
-        updateUnlockUI();
-        el('unlockModal').classList.add('hidden');
-        switchNav('opti-home');
-      } catch (err) {
-        el('unlockFeedback').textContent = err.message;
-      }
-    });
-    el('creatorQuickUnlock').addEventListener('click', () => {
-      state.optiUnlocked = true;
-      updateUnlockUI();
-      el('unlockModal').classList.add('hidden');
-      switchNav('opti-home');
-    });
-
-    window.switchNav = function switchNav(navId) {
-      if (navId !== 'packs' && !state.optiUnlocked) {
-        openUnlockModal();
-        return;
-      }
-      state.activeNav = navId;
-      document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.getAttribute('data-nav') === navId));
-
-      ['view-packs', 'view-opti-home', 'view-opti-analyse', 'view-tweaks', 'view-tools-startup', 'view-tools-cleanup', 'view-tools-hardware']
-        .forEach((id) => el(id).classList.add('hidden'));
-
-      if (navId === 'packs') {
-        el('view-packs').classList.remove('hidden');
-        el('pageKicker').textContent = 'CHANGEMENT DE PACK';
-        el('topPrimaryBtn').textContent = 'Actualiser';
-      } else if (navId === 'opti-home') {
-        el('view-opti-home').classList.remove('hidden');
-        el('pageKicker').textContent = 'ACCUEIL OPTIMISATION';
-        el('topPrimaryBtn').textContent = '⚡ Tout optimiser';
-        updateOptiStats();
-        refreshLiveMetrics();
-      } else if (navId === 'opti-analyse') {
-        el('view-opti-analyse').classList.remove('hidden');
-        el('pageKicker').textContent = 'ANALYSE DE MON PC';
-        el('topPrimaryBtn').textContent = 'Actualiser';
-        loadHardwareAndAnalyse();
-      } else if (TWEAK_SECTIONS[navId]) {
-        el('view-tweaks').classList.remove('hidden');
-        el('pageKicker').textContent = navId.replace('opti-', '').toUpperCase();
-        el('topPrimaryBtn').textContent = '⚡ Activer recommandés';
-        renderTweaksView(navId);
-      } else if (navId === 'tools-startup') {
-        el('view-tools-startup').classList.remove('hidden');
-        el('pageKicker').textContent = 'OUTILS • DÉMARRAGE';
-        loadStartupApps();
-      } else if (navId === 'tools-cleanup') {
-        el('view-tools-cleanup').classList.remove('hidden');
-        el('pageKicker').textContent = 'OUTILS • NETTOYAGE';
-        scanCleanup();
-      } else if (navId === 'tools-hardware') {
-        el('view-tools-hardware').classList.remove('hidden');
-        el('pageKicker').textContent = 'OUTILS • MATÉRIEL';
-        loadHardwareAndAnalyse();
-      }
-    };
-
-    document.querySelectorAll('.nav-item').forEach((btn) => {
-      btn.addEventListener('click', () => switchNav(btn.getAttribute('data-nav')));
-    });
-
-    el('topPrimaryBtn').addEventListener('click', async () => {
-      if (state.activeNav === 'packs') await loadPacks();
-      else if (state.activeNav === 'opti-home') el('applyRecommendedAllBtn').click();
-      else if (TWEAK_SECTIONS[state.activeNav]) el('activateCategoryRecBtn').click();
-      else if (state.activeNav === 'opti-analyse' || state.activeNav === 'tools-hardware') loadHardwareAndAnalyse();
-    });
-
-    // ================= PACKS VIEW LOGIC =================
     function updateSelectedPanel(pack) {
       if (!pack) return;
       state.selectedId = pack.id;
@@ -1681,12 +784,10 @@
       }
     });
 
-    // ================= AUTO-UPDATER & AUTH =================
     async function checkAppUpdates() {
       try {
         const info = await nativeCall('get_app_info');
-        state.appVersion = info.version || '4.0.0';
-        state.pcId = info.pcId || 'MIKAZ-PC';
+        state.appVersion = info.version || '4.1.0';
         el('appVerLabel').textContent = `v${state.appVersion}`;
         const res = await nativeCall('http_request', { method: 'GET', path: '/api/client/version' });
         const remote = JSON.parse(res.body || '{}');
@@ -1744,13 +845,11 @@
 
     function enterApp(user) {
       state.user = user;
-      state.optiUnlocked = Boolean(user.optiUnlocked) || user.role === 'admin';
       const name = user.displayName || user.username;
       el('appUsername').textContent = name;
       el('greetingTitle').textContent = `Bonjour, ${name}`;
       el('appRoleBadge').textContent = user.role === 'admin' ? 'ADMIN' : 'CONNECTÉ';
       el('openAdminBtn').classList.toggle('hidden', user.role !== 'admin');
-      updateUnlockUI();
       el('loginView').classList.add('hidden');
       el('appView').classList.remove('hidden');
       refreshFiveMInfo();
@@ -1762,15 +861,16 @@
     }
 
     async function logout() {
-      state.token = null; state.user = null; state.optiUnlocked = false;
+      state.token = null; state.user = null;
       await saveSessionToken('');
       el('appView').classList.add('hidden'); el('loginView').classList.remove('hidden');
     }
 
     el('logoutBtn').addEventListener('click', logout);
-    el('searchInput').addEventListener('input', () => {
-      if (state.activeNav === 'packs') renderPacks();
-      else if (TWEAK_SECTIONS[state.activeNav]) renderTweaksView(state.activeNav);
+    el('searchInput').addEventListener('input', renderPacks);
+    el('syncBtn').addEventListener('click', async () => {
+      el('syncBtn').disabled = true;
+      try { await loadPacks(); } finally { el('syncBtn').disabled = false; }
     });
 
     el('loginForm').addEventListener('submit', async (e) => {
