@@ -266,14 +266,6 @@ static bool HasSavedBackup() {
     return std::filesystem::exists(b / L"data", ec) || std::filesystem::exists(b / L"mods", ec);
 }
 
-static void BackupFolderBeforeReplace(const std::filesystem::path& src, const std::wstring& slotName) {
-    std::error_code ec;
-    if (!std::filesystem::exists(src, ec)) return;
-    std::filesystem::path dst = GetAppDataDir() / L"backup" / slotName;
-    std::filesystem::remove_all(dst, ec);
-    CopyDirectoryContents(src, dst, ec);
-}
-
 static std::filesystem::path GetDefaultFiveMAppDir() {
     return GetLocalAppDataRoot() / L"FiveM" / L"FiveM.app";
 }
@@ -409,6 +401,14 @@ static bool CopyDirectoryContents(const std::filesystem::path& srcDir, const std
         ec
     );
     return !ec;
+}
+
+static void BackupFolderBeforeReplace(const std::filesystem::path& src, const std::wstring& slotName) {
+    std::error_code ec;
+    if (!std::filesystem::exists(src, ec)) return;
+    std::filesystem::path dst = GetAppDataDir() / L"backup" / slotName;
+    std::filesystem::remove_all(dst, ec);
+    CopyDirectoryContents(src, dst, ec);
 }
 
 static bool ExtractZipArchive(const std::filesystem::path& zipPath, const std::filesystem::path& destDir, int& outFileCount) {
