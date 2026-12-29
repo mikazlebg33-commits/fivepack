@@ -28,6 +28,8 @@ const upload = multer({
   limits: { fileSize: 2 * 1024 * 1024 * 1024 },
 });
 
+const app = express();
+
 function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '1.2 Mo';
   const units = ['o', 'Ko', 'Mo', 'Go'];
@@ -118,8 +120,22 @@ function buildZipBuffer(files) {
   return Buffer.concat([...localParts, centralBuf, eocd]);
 }
 
-const app = express();
-app.use(cors());
+function setSessionCookie(res, token) {
+  res.cookie('mikaz_session', token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 1000 * 60 * 60 * 24 * 365, // 1 year
+    secure: process.env.NODE_ENV === 'production',
+  });
+}
+
+function previewUrlFor(pack) {
+  return pack.hasPreviewImage ? `/api/packs/${pack.id}/preview` : '/assets/mikaz-banner.webp';
+}
+
+app.set('trust proxy', 1);
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
@@ -146,6 +162,7 @@ app.post('/api/auth/register', async (req, res) => {
     }
     const user = await db.createUser(username, password);
     const token = signToken({ id: user.id, username: user.username, displayName: user.displayName, role: user.role });
+    setSessionCookie(res, token);
     res.status(201).json({ token, user });
   } catch (err) {
     console.error('Register error:', err);
@@ -165,11 +182,17 @@ app.post('/api/auth/login', async (req, res) => {
     }
     const safeUser = { id: user.id, username: user.username, displayName: user.displayName, role: user.role };
     const token = signToken(safeUser);
+    setSessionCookie(res, token);
     res.json({ token, user: safeUser });
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Erreur lors de la connexion.' });
   }
+});
+
+app.post('/api/auth/logout', (_req, res) => {
+  res.clearCookie('mikaz_session', { path: '/' });
+  res.json({ ok: true });
 });
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
@@ -188,6 +211,7 @@ app.get('/api/packs/public', async (_req, res) => {
         description: p.description,
         sizeLabel: p.sizeLabel,
         accentColor: p.accentColor,
+        previewUrl: previewUrlFor(p),
         hasMods: p.hasMods,
         hasData: p.hasData,
         hasReshade: p.hasReshade,
@@ -204,14 +228,27 @@ app.get('/api/packs', requireAuth, async (_req, res) => {
   try {
     const packs = await db.listPacks();
     res.json({
-      packs: packs.map(({ filePath, ...rest }) => ({
+      packs: packs.map(({ filePath, previewImagePath, ...rest }) => ({
         ...rest,
+        previewUrl: previewUrlFor(rest),
         hasArchive: Boolean(filePath),
       })),
     });
   } catch (err) {
     console.error('Packs list error:', err);
     res.status(500).json({ error: 'Erreur lors de la récupération des packs.' });
+  }
+});
+
+app.get('/api/packs/:id/preview', async (req, res) => {
+  try {
+    const pack = await db.getPackById(req.params.id);
+    if (pack && pack.previewImagePath && fs.existsSync(pack.previewImagePath)) {
+      return res.sendFile(path.resolve(pack.previewImagePath));
+    }
+    return res.sendFile(path.join(__dirname, '..', 'public', 'assets', 'mikaz-banner.webp'));
+  } catch {
+    return res.sendFile(path.join(__dirname, '..', 'public', 'assets', 'mikaz-banner.webp'));
   }
 });
 
@@ -270,17 +307,24 @@ app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/admin/packs', requireAuth, requireAdmin, upload.single('packFile'), async (req, res) => {
+app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
+  { name: 'packFile', maxCount: 1 },
+  { name: 'previewImage', maxCount: 1 },
+]), async (req, res) => {
   try {
     const body = req.body || {};
+    const packFile = req.files?.packFile?.[0] || null;
+    const previewFile = req.files?.previewImage?.[0] || null;
+
     const name = (body.name || '').trim();
     if (!name) {
-      if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      if (packFile && fs.existsSync(packFile.path)) fs.unlinkSync(packFile.path);
+      if (previewFile && fs.existsSync(previewFile.path)) fs.unlinkSync(previewFile.path);
       return res.status(400).json({ error: 'Le nom du pack est obligatoire.' });
     }
 
-    const fileSize = req.file ? req.file.size : 0;
-    const sizeLabel = (body.sizeLabel || '').trim() || (req.file ? formatBytes(fileSize) : 'Aperçu');
+    const fileSize = packFile ? packFile.size : 0;
+    const sizeLabel = (body.sizeLabel || '').trim() || (packFile ? formatBytes(fileSize) : 'Aperçu');
 
     const hasMods = parseBool(body.hasMods ?? body.deleteCurrentMods);
     const hasData = parseBool(body.hasData ?? body.replaceData);
@@ -289,12 +333,13 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.single('packFile'
     const pack = await db.createPack({
       name,
       version: (body.version || 'v1.0').trim(),
-      category: (body.category || 'PvP').trim(),
+      category: (body.category || 'pack-opti').trim(),
       description: (body.description || '').trim(),
       sizeLabel,
-      fileName: req.file ? req.file.originalname : null,
-      filePath: req.file ? req.file.path : null,
+      fileName: packFile ? packFile.originalname : null,
+      filePath: packFile ? packFile.path : null,
       fileSize,
+      previewImagePath: previewFile ? previewFile.path : null,
       accentColor: (body.accentColor || '#e53935').trim(),
       hasMods,
       hasData,
@@ -302,7 +347,12 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.single('packFile'
       createdBy: req.user.displayName || req.user.username,
     });
 
-    res.status(201).json({ pack });
+    res.status(201).json({
+      pack: {
+        ...pack,
+        previewUrl: previewUrlFor(pack),
+      },
+    });
   } catch (err) {
     console.error('Admin upload error:', err);
     res.status(500).json({ error: 'Impossible d’uploader le pack.' });
@@ -317,6 +367,9 @@ app.delete('/api/admin/packs/:id', requireAuth, requireAdmin, async (req, res) =
     }
     if (removed.filePath && fs.existsSync(removed.filePath)) {
       fs.unlinkSync(removed.filePath);
+    }
+    if (removed.previewImagePath && fs.existsSync(removed.previewImagePath)) {
+      fs.unlinkSync(removed.previewImagePath);
     }
     res.json({ ok: true, id: removed.id });
   } catch (err) {

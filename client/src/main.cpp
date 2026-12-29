@@ -27,6 +27,7 @@
 
 #include "ui_bundle.h"
 #include "logo_bundle.h"
+#include "banner_bundle.h"
 #include "app_config.h"
 
 #ifndef FIVEPACK_API_URL
@@ -597,6 +598,11 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                             {
                                 std::ofstream logoOut(logoPath, std::ios::binary | std::ios::trunc);
                                 logoOut.write(reinterpret_cast<const char*>(MIKAZ_LOGO_WEBP), sizeof(MIKAZ_LOGO_WEBP));
+                            }
+                            std::filesystem::path bannerPath = uiDir / L"mikaz-banner.webp";
+                            {
+                                std::ofstream bannerOut(bannerPath, std::ios::binary | std::ios::trunc);
+                                bannerOut.write(reinterpret_cast<const char*>(MIKAZ_BANNER_WEBP), sizeof(MIKAZ_BANNER_WEBP));
                             }
 
                             ComPtr<ICoreWebView2_3> webview3;

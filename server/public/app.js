@@ -1,8 +1,25 @@
+const CATEGORY_LABELS = {
+  'pack-opti': 'Pack Opti',
+  'pack-alltime': 'Pack Alltime',
+  'pack-onetime': 'Pack Onetime',
+  'pack-neige': 'Pack Neige',
+  'pack-gf': 'Pack GF',
+  'mods': 'Mods',
+  'mods-realiste': 'Mods Réaliste',
+  'blood-fx': 'Blood FX',
+  'hud': 'HUD',
+};
+
+function categoryLabel(cat) {
+  return CATEGORY_LABELS[cat] || cat || 'Pack Opti';
+}
+
 const state = {
   token: localStorage.getItem('mikaz_token') || null,
   user: null,
   authTab: 'login',
   selectedFile: null,
+  selectedPreviewImage: null,
   publicPacks: [],
   activeCategory: 'ALL',
 };
@@ -66,7 +83,7 @@ async function apiFetch(url, options = {}) {
   if (state.token) {
     headers.Authorization = `Bearer ${state.token}`;
   }
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, { ...options, headers, credentials: 'include' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || 'Une erreur est survenue.');
@@ -90,34 +107,74 @@ function contentSummary(p) {
   return items.length ? `Contient : ${items.join(' • ')}` : 'Pack standard';
 }
 
+function scrollToTopDownload() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const actions = el('heroActions');
+  if (actions) {
+    actions.classList.remove('hero-highlight');
+    void actions.offsetWidth;
+    actions.classList.add('hero-highlight');
+  }
+}
+
+function openPackPreview(pack) {
+  el('packPreviewImg').src = pack.previewUrl || '/assets/mikaz-banner.webp';
+  el('packPreviewCat').textContent = `${categoryLabel(pack.category)} • ${pack.version || 'v1.0'}`;
+  el('packPreviewSize').textContent = pack.sizeLabel || 'Pack';
+  el('packPreviewTitle').textContent = pack.name;
+  el('packPreviewDesc').textContent = pack.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.';
+  el('packPreviewContents').innerHTML = `
+    <span class="content-chip ${pack.hasMods ? 'present' : ''}">${pack.hasMods ? '✓ Mods inclus' : 'Sans Mods'}</span>
+    <span class="content-chip ${pack.hasData ? 'present' : ''}">${pack.hasData ? '✓ Data inclus' : 'Sans Data'}</span>
+    <span class="content-chip ${pack.hasReshade ? 'present' : ''}">${pack.hasReshade ? '✓ ReShade inclus' : 'Sans ReShade'}</span>
+  `;
+  el('packPreviewModal').classList.remove('hidden');
+}
+
 function renderCatalogue() {
   const grid = el('catalogueGrid');
   const filtered = state.activeCategory === 'ALL'
     ? state.publicPacks
-    : state.publicPacks.filter((p) => (p.category || 'PvP').toLowerCase() === state.activeCategory.toLowerCase());
+    : state.publicPacks.filter((p) => (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase());
 
   if (filtered.length === 0) {
-    grid.innerHTML = '<div class="cat-card">Aucun pack dans cette catégorie.</div>';
+    grid.innerHTML = '<div class="cat-card">Aucun pack dans cette catégorie pour le moment.</div>';
     return;
   }
 
-  grid.innerHTML = filtered.map((p) => `
-    <article class="cat-card">
-      <div class="cat-cover">
-        <span class="cat-pill">${escapeHtml(p.category || 'PvP')} • ${escapeHtml(p.version)}</span>
-        <span class="cat-pill">${escapeHtml(p.sizeLabel)}</span>
-        <img src="/assets/mikaz-logo.webp" alt="Mikaz" class="cat-cover-img" />
-      </div>
-      <h3>${escapeHtml(p.name)}</h3>
-      <p class="cat-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.')}</p>
-      <div class="cat-contents">
-        <span class="content-chip ${p.hasMods ? 'present' : ''}">${p.hasMods ? '✓ Mods inclus' : 'Sans Mods'}</span>
-        <span class="content-chip ${p.hasData ? 'present' : ''}">${p.hasData ? '✓ Data inclus' : 'Sans Data'}</span>
-        <span class="content-chip ${p.hasReshade ? 'present' : ''}">${p.hasReshade ? '✓ ReShade inclus' : 'Sans ReShade'}</span>
-      </div>
-      <a href="/api/client/download" class="btn btn-primary btn-sm">Installer avec Mikaz.exe</a>
-    </article>
-  `).join('');
+  grid.innerHTML = filtered.map((p) => {
+    const bgUrl = escapeHtml(p.previewUrl || '/assets/mikaz-banner.webp');
+    return `
+      <article class="cat-card">
+        <div class="cat-cover" data-view-id="${escapeHtml(p.id)}" style="background-image:url('${bgUrl}')">
+          <span class="cat-pill">${escapeHtml(categoryLabel(p.category))} • ${escapeHtml(p.version)}</span>
+          <span class="cat-pill">${escapeHtml(p.sizeLabel)}</span>
+        </div>
+        <h3>${escapeHtml(p.name)}</h3>
+        <p class="cat-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.')}</p>
+        <div class="cat-contents">
+          <span class="content-chip ${p.hasMods ? 'present' : ''}">${p.hasMods ? '✓ Mods inclus' : 'Sans Mods'}</span>
+          <span class="content-chip ${p.hasData ? 'present' : ''}">${p.hasData ? '✓ Data inclus' : 'Sans Data'}</span>
+          <span class="content-chip ${p.hasReshade ? 'present' : ''}">${p.hasReshade ? '✓ ReShade inclus' : 'Sans ReShade'}</span>
+        </div>
+        <div class="cat-actions-row">
+          <button type="button" class="btn btn-ghost btn-sm" data-view-id="${escapeHtml(p.id)}">Voir le pack</button>
+          <button type="button" class="btn btn-primary btn-sm" data-install-scroll="1">Installer avec Mikaz.exe</button>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('[data-view-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pack = state.publicPacks.find((x) => x.id === btn.getAttribute('data-view-id'));
+      if (pack) openPackPreview(pack);
+    });
+  });
+
+  grid.querySelectorAll('[data-install-scroll]').forEach((btn) => {
+    btn.addEventListener('click', scrollToTopDownload);
+  });
 }
 
 async function loadPublicPacks() {
@@ -292,10 +349,6 @@ function setFeedback(element, message, type) {
 }
 
 async function restoreSession() {
-  if (!state.token) {
-    syncAuthUI();
-    return;
-  }
   try {
     const { user } = await apiFetch('/api/auth/me');
     state.user = user;
@@ -338,7 +391,17 @@ function setupEventListeners() {
     });
   });
 
-  el('navLogoutBtn').addEventListener('click', () => {
+  el('closePackPreviewModal').addEventListener('click', () => el('packPreviewModal').classList.add('hidden'));
+  el('packPreviewModal').addEventListener('click', (e) => {
+    if (e.target === el('packPreviewModal')) el('packPreviewModal').classList.add('hidden');
+  });
+  el('packPreviewInstallBtn').addEventListener('click', () => {
+    el('packPreviewModal').classList.add('hidden');
+    scrollToTopDownload();
+  });
+
+  el('navLogoutBtn').addEventListener('click', async () => {
+    try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (_) {}
     state.token = null;
     state.user = null;
     localStorage.removeItem('mikaz_token');
@@ -391,7 +454,7 @@ function setupEventListeners() {
   const handleChosenFile = (file) => {
     if (!file) return;
     state.selectedFile = file;
-    el('dropzoneLabel').textContent = `Archive prête : ${file.name}`;
+    el('dropzoneLabel').textContent = `Archive : ${file.name}`;
     inspectZipFile(file);
   };
 
@@ -405,6 +468,23 @@ function setupEventListeners() {
   });
   fileInput.addEventListener('change', () => handleChosenFile(fileInput.files[0]));
 
+  const pdz = el('previewDropzone');
+  const previewInput = el('previewImageFile');
+  const handlePreviewFile = (file) => {
+    if (!file) return;
+    state.selectedPreviewImage = file;
+    el('previewDropLabel').textContent = `Image : ${file.name}`;
+  };
+  pdz.addEventListener('click', () => previewInput.click());
+  pdz.addEventListener('dragover', (e) => { e.preventDefault(); pdz.classList.add('dragover'); });
+  pdz.addEventListener('dragleave', () => pdz.classList.remove('dragover'));
+  pdz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    pdz.classList.remove('dragover');
+    handlePreviewFile(e.dataTransfer.files[0]);
+  });
+  previewInput.addEventListener('change', () => handlePreviewFile(previewInput.files[0]));
+
   el('uploadPackForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const fb = el('uploadFeedback');
@@ -413,13 +493,16 @@ function setupEventListeners() {
     const fd = new FormData();
     fd.append('name', el('packName').value.trim());
     fd.append('version', el('packVersion').value.trim() || 'v1.0');
-    fd.append('category', el('packCategory').value || 'PvP');
+    fd.append('category', el('packCategory').value || 'pack-opti');
     fd.append('description', el('packDesc').value.trim());
     fd.append('hasMods', el('optHasMods').checked ? 'true' : 'false');
     fd.append('hasData', el('optHasData').checked ? 'true' : 'false');
     fd.append('hasReshade', el('optHasReshade').checked ? 'true' : 'false');
     if (state.selectedFile) {
       fd.append('packFile', state.selectedFile);
+    }
+    if (state.selectedPreviewImage) {
+      fd.append('previewImage', state.selectedPreviewImage);
     }
 
     const progWrap = el('uploadProgressWrap');
@@ -430,7 +513,8 @@ function setupEventListeners() {
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/admin/packs');
-    xhr.setRequestHeader('Authorization', `Bearer ${state.token}`);
+    xhr.withCredentials = true;
+    if (state.token) xhr.setRequestHeader('Authorization', `Bearer ${state.token}`);
 
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable) {
@@ -449,8 +533,10 @@ function setupEventListeners() {
           el('packVersion').value = 'v1.0';
           el('optHasMods').checked = true;
           state.selectedFile = null;
-          el('dropzoneLabel').textContent = 'Glisser-déposer le fichier .zip du pack ici';
-          el('dropzoneSub').textContent = 'Analyse automatique du .zip • Dézippé automatiquement dans Mikaz.exe';
+          state.selectedPreviewImage = null;
+          el('dropzoneLabel').textContent = 'Archive .zip du pack';
+          el('dropzoneSub').textContent = 'Dézippée auto dans Mikaz.exe';
+          el('previewDropLabel').textContent = 'Photo d\'aperçu (optionnel)';
           await Promise.all([loadAdminData(), loadPublicPacks()]);
         } else {
           setFeedback(fb, res.error || 'Erreur lors de l’upload.', 'error');

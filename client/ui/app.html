@@ -66,6 +66,13 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
+    /* Custom sleek scrollbar replacing default Windows bar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(130, 120, 124, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
+
     body {
       font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
       background: var(--bg-app);
@@ -296,6 +303,11 @@
     .btn-cta:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .login-footer { margin-top: 18px; text-align: center; font-size: 12px; color: #9e9397; }
+    .remember-row { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; cursor: pointer; font-size: 12.5px; color: #cbc2c5; font-weight: 600; }
+    .remember-row input { display: none; }
+    .rem-box { width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid rgba(255,255,255,0.28); display: grid; place-items: center; flex-shrink: 0; }
+    .remember-row input:checked + .rem-box { background: #e53935; border-color: #e53935; }
+    .remember-row input:checked + .rem-box::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 800; }
     .link-btn { background: none; border: none; color: #ff5b57; font-weight: 700; cursor: pointer; font-size: 12px; }
     .link-btn:hover { text-decoration: underline; }
 
@@ -460,9 +472,25 @@
     .opt-state.yes { background: var(--green-soft); color: var(--green); }
     .opt-state.no { background: rgba(128, 128, 128, 0.14); color: var(--text-secondary); }
 
-    .section-row { display: flex; align-items: center; justify-content: space-between; }
+    .section-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .section-row h2 { font-size: 16px; font-weight: 800; }
     .section-row span { font-size: 12px; color: var(--text-secondary); }
+
+    .cat-bar { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; flex-shrink: 0; }
+    .cat-tab {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .cat-tab:hover { color: var(--text-primary); border-color: var(--accent-border); }
+    .cat-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .packs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .pack-card {
@@ -485,27 +513,38 @@
     .pack-card:hover { transform: translateY(-4px); border-color: var(--accent-border); }
     .pack-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
     .pack-cover {
-      height: 100px;
+      height: 112px;
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      background: linear-gradient(135deg, #211216, #8f1d24);
+      background-color: #1c0c10;
+      background-size: cover;
+      background-position: center;
       position: relative;
       overflow: hidden;
     }
-    .pack-cover-logo {
+    .pack-cover::before {
+      content: '';
       position: absolute;
-      right: 10px;
-      bottom: 8px;
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      object-fit: cover;
-      opacity: 0.92;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10,6,8,0.28) 0%, rgba(10,6,8,0.72) 100%);
     }
+    .pack-cover > * { position: relative; z-index: 1; }
+    .pack-card-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+    .btn-view {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-view:hover { border-color: var(--accent-border); }
+    .preview-hero-img { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 14px; background: #120c0e; }
     .cover-pill { background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
     .pack-name { font-size: 15px; font-weight: 800; }
     .pack-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.4; min-height: 34px; }
@@ -639,6 +678,12 @@
           <input type="password" id="loginPass" required placeholder="••••••••" autocomplete="current-password" />
         </label>
 
+        <label class="remember-row">
+          <input type="checkbox" id="rememberMe" checked />
+          <span class="rem-box"></span>
+          <span>Rester connecté (même après les mises à jour)</span>
+        </label>
+
         <div class="login-error hidden" id="loginError"></div>
 
         <button type="submit" class="btn-cta" id="loginSubmitBtn">
@@ -763,13 +808,40 @@
       </div>
 
       <div class="section-row">
-        <h2>Catalogue des packs FiveM</h2>
-        <span>Clique sur « Télécharger &amp; Appliquer » pour choisir tes options</span>
+        <h2>Catalogue des packs &amp; mods FiveM</h2>
+        <span>Clique sur « Voir » pour l'aperçu photo ou « Télécharger »</span>
+      </div>
+
+      <div class="cat-bar" id="catBar">
+        <button type="button" class="cat-tab active" data-cat="ALL">Tous</button>
+        <button type="button" class="cat-tab" data-cat="pack-opti">Pack Opti</button>
+        <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
+        <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
+        <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
+        <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
+        <button type="button" class="cat-tab" data-cat="mods">Mods</button>
+        <button type="button" class="cat-tab" data-cat="mods-realiste">Mods Réaliste</button>
+        <button type="button" class="cat-tab" data-cat="blood-fx">Blood FX</button>
+        <button type="button" class="cat-tab" data-cat="hud">HUD</button>
       </div>
 
       <div class="packs-grid" id="packsGrid"></div>
     </main>
   </section>
+
+  <!-- VIEW PACK PREVIEW MODAL ("Voir le pack") -->
+  <div class="modal-bg hidden" id="viewPackModal">
+    <div class="install-modal" style="width:520px;">
+      <img src="mikaz-banner.webp" alt="Aperçu" class="preview-hero-img" id="viewPackImg" />
+      <h3 id="viewPackTitle">Nom du pack</h3>
+      <p class="install-sub" id="viewPackDesc">Description...</p>
+      <div class="pack-badges" id="viewPackBadges" style="margin-bottom:16px;"></div>
+      <div class="modal-actions-row">
+        <button type="button" class="btn-cancel" id="closeViewPackBtn">Fermer</button>
+        <button type="button" class="btn-cta" id="viewPackInstallBtn">Télécharger &amp; Appliquer</button>
+      </div>
+    </div>
+  </div>
 
   <!-- USER OPTIONS + AUTO-UNZIP INSTALL MODAL -->
   <div class="modal-bg hidden" id="installModal">
@@ -840,12 +912,27 @@
     function safeSetLS(k, v) { try { window.localStorage.setItem(k, v); } catch (_) {} }
     function safeDelLS(k) { try { window.localStorage.removeItem(k); } catch (_) {} }
 
+    const API_BASE = 'https://fivepack-web-production.up.railway.app';
+    const CATEGORY_LABELS = {
+      'pack-opti': 'Pack Opti',
+      'pack-alltime': 'Pack Alltime',
+      'pack-onetime': 'Pack Onetime',
+      'pack-neige': 'Pack Neige',
+      'pack-gf': 'Pack GF',
+      'mods': 'Mods',
+      'mods-realiste': 'Mods Réaliste',
+      'blood-fx': 'Blood FX',
+      'hud': 'HUD',
+    };
+    const catLabel = (c) => CATEGORY_LABELS[c] || c || 'Pack Opti';
+
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
       user: null,
       packs: [],
       selectedId: null,
       activePack: null,
+      activeCategory: 'ALL',
       pendingRequests: new Map(),
       reqSeq: 1,
       activeDownloadId: null,
@@ -959,17 +1046,57 @@
       });
     }
 
+    function packBannerSrc(p) {
+      if (p && p.hasPreviewImage && p.previewUrl) {
+        return `${API_BASE}${p.previewUrl}`;
+      }
+      return 'mikaz-banner.webp';
+    }
+
+    function openViewPackModal(pack) {
+      state.activePack = pack;
+      el('viewPackImg').src = packBannerSrc(pack);
+      el('viewPackTitle').textContent = `${pack.name} (${catLabel(pack.category)})`;
+      el('viewPackDesc').textContent = pack.description || 'Pack FiveM prêt à être dézippé et appliqué.';
+      const hasM = pack.hasMods ?? pack.deleteCurrentMods;
+      const hasD = pack.hasData ?? pack.replaceData;
+      const hasR = pack.hasReshade ?? pack.installReshade;
+      el('viewPackBadges').innerHTML = `
+        <span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span>
+        <span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span>
+        <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ ReShade' : 'Sans ReShade'}</span>
+      `;
+      el('viewPackModal').classList.remove('hidden');
+    }
+
+    el('closeViewPackBtn').addEventListener('click', () => el('viewPackModal').classList.add('hidden'));
+    el('viewPackInstallBtn').addEventListener('click', () => {
+      el('viewPackModal').classList.add('hidden');
+      if (state.activePack) openUserOptionsModal(state.activePack);
+    });
+
+    document.querySelectorAll('#catBar .cat-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('#catBar .cat-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.activeCategory = tab.getAttribute('data-cat');
+        renderPacks();
+      });
+    });
+
     function renderPacks() {
       const q = el('searchInput').value.trim().toLowerCase();
-      const filtered = state.packs.filter((p) =>
-        p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)
-      );
+      const filtered = state.packs.filter((p) => {
+        const matchCat = state.activeCategory === 'ALL' || (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase();
+        const matchQ = p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
 
       el('statPackCount').textContent = state.packs.length;
       const grid = el('packsGrid');
 
       if (filtered.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;opacity:0.65;padding:24px;">Aucun pack trouvé.</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1;opacity:0.65;padding:24px;">Aucun pack dans cette catégorie.</div>';
         return;
       }
 
@@ -977,12 +1104,12 @@
         const hasM = p.hasMods ?? p.deleteCurrentMods;
         const hasD = p.hasData ?? p.replaceData;
         const hasR = p.hasReshade ?? p.installReshade;
+        const bgSrc = escapeHtml(packBannerSrc(p));
         return `
-          <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}" style="animation-delay:${idx * 0.05}s">
-            <div class="pack-cover">
-              <span class="cover-pill">${escapeHtml(p.category || 'PvP')} • ${escapeHtml(p.version || 'v1.0')}</span>
+          <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}" style="animation-delay:${idx * 0.04}s">
+            <div class="pack-cover" style="background-image:url('${bgSrc}')">
+              <span class="cover-pill">${escapeHtml(catLabel(p.category))} • ${escapeHtml(p.version || 'v1.0')}</span>
               <span class="cover-pill">${escapeHtml(p.sizeLabel || 'Pack')}</span>
-              <img src="mikaz-logo.webp" alt="Mikaz" class="pack-cover-logo" />
             </div>
             <div class="pack-name">${escapeHtml(p.name)}</div>
             <div class="pack-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement.')}</div>
@@ -991,18 +1118,28 @@
               <span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span>
               <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ ReShade' : 'Sans ReShade'}</span>
             </div>
-            <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">
-              Télécharger &amp; Appliquer
-            </button>
+            <div class="pack-card-actions">
+              <button type="button" class="btn-view" data-view="${escapeHtml(p.id)}">Voir le pack</button>
+              <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">
+                Télécharger
+              </button>
+            </div>
           </div>
         `;
       }).join('');
 
       grid.querySelectorAll('.pack-card').forEach((card) => {
         card.addEventListener('click', (e) => {
-          if (e.target.closest('.pack-dl-btn')) return;
+          if (e.target.closest('button')) return;
           const pack = state.packs.find((x) => x.id === card.getAttribute('data-id'));
           updateSelectedPanel(pack);
+        });
+      });
+
+      grid.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pack = state.packs.find((x) => x.id === btn.getAttribute('data-view'));
+          if (pack) openViewPackModal(pack);
         });
       });
 
@@ -1107,8 +1244,15 @@
         el('step_st_unzip').textContent = dlRes.unzipped ? `${dlRes.extractedFiles} fichiers extraits ✓` : 'Extrait ✓';
         el('installBar').style.width = '75%';
 
+        const isDirectMod = ['mods', 'mods-realiste', 'blood-fx', 'hud'].includes(pack.category);
+        const modTargetLabel = pack.category === 'blood-fx'
+          ? 'FiveM\\citizen\\common\\data\\effects\\'
+          : pack.category === 'hud'
+            ? 'FiveM\\citizen\\platform\\data\\'
+            : 'FiveM Application Data\\mods\\';
+
         const simSteps = [
-          { key: 'mods', enabled: useMods, msg: 'Simulation : remplacement des mods actuels...', pct: 84 },
+          { key: 'mods', enabled: useMods || isDirectMod, msg: `Simulation : installation dans ${modTargetLabel}...`, pct: 84 },
           { key: 'data', enabled: useData, msg: 'Simulation : remplacement du dossier data...', pct: 92 },
           { key: 'reshade', enabled: useReshade, msg: 'Simulation : installation des shaders ReShade...', pct: 98 },
         ];
@@ -1200,7 +1344,9 @@
         if (res.status >= 400) throw new Error(data.error || 'Identifiants incorrects.');
 
         state.token = data.token;
-        await saveSessionToken(data.token);
+        if (el('rememberMe').checked) {
+          await saveSessionToken(data.token);
+        }
         enterApp(data.user);
         await loadPacks();
       } catch (err) {

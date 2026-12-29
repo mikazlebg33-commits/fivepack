@@ -31,7 +31,6 @@
         <a href="#fonctions" class="nav-link">Fonctions</a>
         <a href="#catalogue" class="nav-link">Catalogue</a>
         <button type="button" class="nav-link nav-btn hidden" id="navAdminBtn">Panel Admin</button>
-        <button type="button" class="nav-link nav-btn" id="navAuthBtn">Connexion</button>
 
         <div class="user-pill hidden" id="navUserPill">
           <img src="/assets/mikaz-logo.webp" alt="Mikaz" class="user-avatar-img" />
@@ -40,10 +39,9 @@
           <button type="button" class="logout-mini" id="navLogoutBtn" title="Se déconnecter">✕</button>
         </div>
 
-        <a href="/api/client/download" class="btn btn-primary btn-sm" id="navDownloadBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Télécharger
-        </a>
+        <button type="button" class="btn btn-primary btn-sm" id="navAuthBtn">
+          Connexion
+        </button>
       </nav>
     </div>
   </header>
@@ -68,8 +66,8 @@
             Télécharge <strong>Mikaz.exe</strong>, connecte-toi avec ton compte et profite de packs complets (Mods, Data, ReShade) décompressés automatiquement avec tes propres options à la carte.
           </p>
 
-          <div class="hero-actions">
-            <a href="/api/client/download" class="btn btn-primary btn-lg">
+          <div class="hero-actions" id="heroActions">
+            <a href="/api/client/download" class="btn btn-primary btn-lg" id="heroDownloadExeBtn">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Télécharger Mikaz.exe
             </a>
@@ -240,9 +238,15 @@
           </div>
           <div class="filter-pills" id="categoryFilters">
             <button type="button" class="filter-pill active" data-cat="ALL">Tous</button>
-            <button type="button" class="filter-pill" data-cat="PvP">PvP</button>
-            <button type="button" class="filter-pill" data-cat="Roleplay">Roleplay</button>
-            <button type="button" class="filter-pill" data-cat="FPS">FPS</button>
+            <button type="button" class="filter-pill" data-cat="pack-opti">Pack Opti</button>
+            <button type="button" class="filter-pill" data-cat="pack-alltime">Pack Alltime</button>
+            <button type="button" class="filter-pill" data-cat="pack-onetime">Pack Onetime</button>
+            <button type="button" class="filter-pill" data-cat="pack-neige">Pack Neige</button>
+            <button type="button" class="filter-pill" data-cat="pack-gf">Pack GF</button>
+            <button type="button" class="filter-pill" data-cat="mods">Mods</button>
+            <button type="button" class="filter-pill" data-cat="mods-realiste">Mods Réaliste</button>
+            <button type="button" class="filter-pill" data-cat="blood-fx">Blood FX</button>
+            <button type="button" class="filter-pill" data-cat="hud">HUD</button>
           </div>
         </div>
         <div class="catalogue-grid" id="catalogueGrid"></div>
@@ -302,10 +306,15 @@
             <label class="field">
               <span>Catégorie</span>
               <select id="packCategory">
-                <option value="PvP">PvP</option>
-                <option value="Roleplay">Roleplay</option>
-                <option value="FPS">FPS Boost</option>
-                <option value="Graphique">Graphique</option>
+                <option value="pack-opti">Pack Opti</option>
+                <option value="pack-alltime">Pack Alltime</option>
+                <option value="pack-onetime">Pack Onetime</option>
+                <option value="pack-neige">Pack Neige</option>
+                <option value="pack-gf">Pack GF</option>
+                <option value="mods">Mods (dossier mods)</option>
+                <option value="mods-realiste">Mods Réaliste (dossier mods)</option>
+                <option value="blood-fx">Blood FX (dossier effects)</option>
+                <option value="hud">HUD (dossier hud)</option>
               </select>
             </label>
           </div>
@@ -315,13 +324,24 @@
             <textarea id="packDesc" rows="2" placeholder="Décris brièvement ce que le pack apporte en jeu..."></textarea>
           </label>
 
-          <div class="dropzone" id="packDropzone">
-            <input type="file" id="packFile" accept=".zip,.rar,.7z" hidden />
-            <div class="dropzone-icon">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div class="upload-dual">
+            <div class="dropzone" id="packDropzone">
+              <input type="file" id="packFile" accept=".zip,.rar,.7z" hidden />
+              <div class="dropzone-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="dropzone-title" id="dropzoneLabel">Archive .zip du pack</div>
+              <div class="dropzone-sub" id="dropzoneSub">Dézippée auto dans Mikaz.exe</div>
             </div>
-            <div class="dropzone-title" id="dropzoneLabel">Glisser-déposer le fichier .zip du pack ici</div>
-            <div class="dropzone-sub" id="dropzoneSub">Analyse automatique du .zip • Dézippé automatiquement dans Mikaz.exe</div>
+
+            <div class="dropzone" id="previewDropzone">
+              <input type="file" id="previewImageFile" accept="image/*" hidden />
+              <div class="dropzone-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </div>
+              <div class="dropzone-title" id="previewDropLabel">Photo d'aperçu (optionnel)</div>
+              <div class="dropzone-sub" id="previewDropSub">Affichée dans « Voir le pack »</div>
+            </div>
           </div>
 
           <div class="options-group">
@@ -388,6 +408,24 @@
       </div>
     </section>
   </main>
+
+  <!-- PACK PREVIEW MODAL ("Voir le pack") -->
+  <div class="modal-backdrop hidden" id="packPreviewModal">
+    <div class="modal-card modal-preview-card">
+      <button type="button" class="modal-close" id="closePackPreviewModal" aria-label="Fermer">✕</button>
+      <img src="/assets/mikaz-banner.webp" alt="Aperçu du pack" class="pack-preview-hero" id="packPreviewImg" />
+      <div class="pack-preview-body">
+        <div class="pack-preview-meta">
+          <span class="cat-pill" id="packPreviewCat">Pack Opti</span>
+          <span class="cat-pill" id="packPreviewSize">1.24 Go</span>
+        </div>
+        <h2 id="packPreviewTitle">Nom du pack</h2>
+        <p class="auth-subtitle" id="packPreviewDesc">Description...</p>
+        <div class="cat-contents" id="packPreviewContents"></div>
+        <button type="button" class="btn btn-primary btn-full" id="packPreviewInstallBtn">Installer avec Mikaz.exe</button>
+      </div>
+    </div>
+  </div>
 
   <!-- AUTH MODAL -->
   <div class="modal-backdrop hidden" id="authModal">

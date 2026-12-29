@@ -35,12 +35,14 @@ function formatPack(row) {
     id: row.id,
     name: row.name,
     version: row.version || 'v1.0',
-    category: row.category || 'PvP',
+    category: row.category || 'pack-opti',
     description: row.description || '',
     sizeLabel: row.size_label || row.sizeLabel || '—',
     fileName: row.file_name || row.fileName || null,
     filePath: row.file_path || row.filePath || null,
     fileSize: Number(row.file_size || row.fileSize || 0),
+    previewImagePath: row.preview_image_path || row.previewImagePath || null,
+    hasPreviewImage: Boolean(row.preview_image_path || row.previewImagePath),
     accentColor: row.accent_color || row.accentColor || '#e53935',
     hasMods,
     hasData,
@@ -58,10 +60,10 @@ function formatPack(row) {
 const STARTER_PACKS = [
   {
     id: 'pack-quantum-pvp',
-    name: 'Quantum PvP v2.4',
+    name: 'Mikaz Opti v2.4',
     version: 'v2.4',
-    category: 'PvP',
-    description: 'Pack PvP fluide ultra optimisé avec ciel personnalisé, routes propres et preset ReShade lumineux.',
+    category: 'pack-opti',
+    description: 'Pack optimisé ultra fluide avec ciel personnalisé, routes propres et preset ReShade lumineux.',
     sizeLabel: '1.24 Go',
     accentColor: '#e53935',
     hasMods: true,
@@ -71,10 +73,10 @@ const STARTER_PACKS = [
   },
   {
     id: 'pack-nocturne-rp',
-    name: 'Nocturne RP Redux',
+    name: 'Mikaz Neige Winter',
     version: 'v1.8',
-    category: 'Roleplay',
-    description: 'Ambiance cinématique nuit/pluie idéale pour serveurs Roleplay avec shaders doux sans perte de FPS.',
+    category: 'pack-neige',
+    description: 'Ambiance neige & fêtes avec shaders doux sans perte de FPS.',
     sizeLabel: '2.10 Go',
     accentColor: '#c62828',
     hasMods: true,
@@ -84,14 +86,14 @@ const STARTER_PACKS = [
   },
   {
     id: 'pack-fps-boost',
-    name: 'FPS Boost Clean',
+    name: 'Blood FX Crimson',
     version: 'v3.0',
-    category: 'FPS',
-    description: 'Pack léger orienté performance maximale : suppression des effets inutiles et visibilité PvP accrue.',
-    sizeLabel: '480 Mo',
+    category: 'blood-fx',
+    description: 'Effets Blood FX nets et légers installés directement dans le dossier mods/effects.',
+    sizeLabel: '48 Mo',
     accentColor: '#f59e0b',
-    hasMods: false,
-    hasData: true,
+    hasMods: true,
+    hasData: false,
     hasReshade: false,
     downloads: 314,
   },
@@ -139,7 +141,8 @@ async function initDb() {
         created_by TEXT NOT NULL DEFAULT 'Admin',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
-      ALTER TABLE packs ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'PvP';
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'pack-opti';
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS preview_image_path TEXT;
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_mods BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_data BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_reshade BOOLEAN NOT NULL DEFAULT FALSE;
@@ -272,18 +275,19 @@ async function createPack(packInput) {
 
   if (usePostgres()) {
     const res = await pool.query(
-      `INSERT INTO packs (id, name, version, category, description, size_label, file_name, file_path, file_size, accent_color, has_mods, has_data, has_reshade, delete_current_mods, replace_data, install_reshade, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$11,$12,$13,$14) RETURNING *`,
+      `INSERT INTO packs (id, name, version, category, description, size_label, file_name, file_path, file_size, preview_image_path, accent_color, has_mods, has_data, has_reshade, delete_current_mods, replace_data, install_reshade, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$12,$13,$14,$15) RETURNING *`,
       [
         id,
         packInput.name,
         packInput.version || 'v1.0',
-        packInput.category || 'PvP',
+        packInput.category || 'pack-opti',
         packInput.description || '',
         packInput.sizeLabel || '—',
         packInput.fileName || null,
         packInput.filePath || null,
         packInput.fileSize || 0,
+        packInput.previewImagePath || null,
         packInput.accentColor || '#e53935',
         hasMods,
         hasData,
@@ -298,12 +302,13 @@ async function createPack(packInput) {
     id,
     name: packInput.name,
     version: packInput.version || 'v1.0',
-    category: packInput.category || 'PvP',
+    category: packInput.category || 'pack-opti',
     description: packInput.description || '',
     sizeLabel: packInput.sizeLabel || '—',
     fileName: packInput.fileName || null,
     filePath: packInput.filePath || null,
     fileSize: packInput.fileSize || 0,
+    previewImagePath: packInput.previewImagePath || null,
     accentColor: packInput.accentColor || '#e53935',
     hasMods,
     hasData,

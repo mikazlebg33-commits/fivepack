@@ -41,11 +41,23 @@ add_custom_command(
   COMMENT "Embedding Mikaz logo into logo_bundle.h"
 )
 
+add_custom_command(
+  OUTPUT "${GENERATED_DIR}/banner_bundle.h"
+  COMMAND "${CMAKE_COMMAND}"
+    -DINPUT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/ui/mikaz-banner.webp
+    -DOUTPUT_HEADER=${GENERATED_DIR}/banner_bundle.h
+    -DVAR_NAME=MIKAZ_BANNER_WEBP
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_html.cmake"
+  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/mikaz-banner.webp" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_html.cmake"
+  COMMENT "Embedding Mikaz banner into banner_bundle.h"
+)
+
 add_executable(Mikaz WIN32
   src/main.cpp
   src/resource.rc
   "${GENERATED_DIR}/ui_bundle.h"
   "${GENERATED_DIR}/logo_bundle.h"
+  "${GENERATED_DIR}/banner_bundle.h"
   "${GENERATED_DIR}/app_config.h"
 )
 

@@ -77,10 +77,27 @@ function verifyToken(token) {
   }
 }
 
+function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader || typeof cookieHeader !== 'string') return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  }
+  return out;
+}
+
 function extractToken(req) {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7).trim();
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  if (cookies.mikaz_session) {
+    return cookies.mikaz_session;
   }
   if (req.query && typeof req.query.token === 'string') {
     return req.query.token;
