@@ -345,6 +345,7 @@ function renderAdminUsers(filter = '') {
   }
   usersBox.innerHTML = list.map((u) => {
     const isAdmin = u.role === 'admin';
+    const isVerified = Boolean(u.verified);
     const isSelfOrRoot = u.id === state.user?.id || u.username.toLowerCase() === 'mikaz';
     return `
       <div class="user-row">
@@ -352,16 +353,37 @@ function renderAdminUsers(filter = '') {
           <strong>${escapeHtml(u.displayName || u.username)}</strong>
           <span style="opacity:0.55">@${escapeHtml(u.username)}</span>
           <span class="role-tag" style="margin-left:8px">${isAdmin ? 'ADMIN' : 'MEMBRE'}</span>
+          ${isVerified ? '<span class="status-badge approved" style="margin-left:6px">✓ Vérifié</span>' : ''}
         </div>
-        <div>
+        <div class="admin-actions-row">
+          <button type="button" class="${isVerified ? 'btn-danger-soft' : 'btn-edit-soft'}" data-verify-id="${escapeHtml(u.id)}" data-next-verify="${isVerified ? '0' : '1'}">${isVerified ? 'Retirer Vérifié' : '✓ Vérifier'}</button>
           ${isSelfOrRoot
-            ? '<span style="font-size:11.5px;color:var(--muted)">Protégé</span>'
+            ? '<span style="font-size:11.5px;color:var(--muted);padding:6px 4px">Protégé</span>'
             : `<button type="button" class="${isAdmin ? 'btn-danger-soft' : 'btn-success-soft'}" data-role-id="${escapeHtml(u.id)}" data-next-role="${isAdmin ? 'user' : 'admin'}">${isAdmin ? 'Retirer Admin' : 'Mettre Admin'}</button>`
           }
         </div>
       </div>
     `;
   }).join('');
+
+  usersBox.querySelectorAll('[data-verify-id]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const uid = btn.getAttribute('data-verify-id');
+      const verified = btn.getAttribute('data-next-verify') === '1';
+      btn.disabled = true;
+      try {
+        await apiFetch(`/api/admin/users/${encodeURIComponent(uid)}/verify`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ verified }),
+        });
+        await loadAdminData();
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
+      }
+    });
+  });
 
   usersBox.querySelectorAll('[data-role-id]').forEach((btn) => {
     btn.addEventListener('click', async () => {

@@ -39,7 +39,7 @@
 #define FIVEPACK_API_URL "http://localhost:3000"
 #endif
 
-#define MIKAZ_APP_VERSION "4.3.0"
+#define MIKAZ_APP_VERSION "4.4.0"
 #define MIKAZ_COPYDATA_DEEPLINK 0x4D4B5A31
 
 #ifndef DWMWA_WINDOW_CORNER_PREFERENCE

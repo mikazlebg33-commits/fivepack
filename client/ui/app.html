@@ -282,7 +282,50 @@
     .mp-step strong { display: block; color: var(--text-primary); font-size: 11.5px; margin-bottom: 2px; }
     .local-pill { background: rgba(59,130,246,0.2); color: #60a5fa; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
     .pending-pill { background: rgba(245,158,11,0.2); color: #fbbf24; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
-    .pack-author { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: -4px; }
+    .pack-author { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: -4px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; width: fit-content; }
+    .pack-author:hover { text-decoration: underline; }
+    .verified-badge { display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #3b82f6, #06b6d4); color: #fff; font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; letter-spacing: 0.02em; }
+    .like-btn { background: rgba(0,0,0,0.52); border: 1px solid rgba(255,255,255,0.2); color: #fff; height: 26px; padding: 0 8px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .like-btn.active { background: rgba(229,57,53,0.9); border-color: #ef4444; color: #fff; }
+
+    /* LEADERBOARD */
+    .lb-hero { background: linear-gradient(125deg, #1b0b12, #2b1218 55%, #16101c); border: 1px solid var(--accent-border); border-radius: 18px; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; box-shadow: 0 18px 40px rgba(0,0,0,0.35); }
+    .lb-hero h2 { font-size: 22px; font-weight: 800; background: linear-gradient(90deg, #fff, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .lb-hero p { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+    .lb-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .lb-tab { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary); font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+    .lb-tab.active { background: linear-gradient(135deg, #e53935, #f59e0b); border-color: transparent; color: #fff; box-shadow: 0 6px 18px var(--accent-glow); }
+
+    .podium-grid { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 14px; align-items: end; margin-bottom: 18px; }
+    .podium-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; text-align: center; position: relative; box-shadow: var(--shadow-card); transition: transform 0.2s ease; cursor: pointer; }
+    .podium-card:hover { transform: translateY(-4px); }
+    .podium-card.rank-1 { border-color: rgba(251,191,36,0.7); background: linear-gradient(180deg, rgba(251,191,36,0.12), var(--bg-surface) 55%); padding: 22px 18px; box-shadow: 0 0 32px rgba(251,191,36,0.18); }
+    .podium-card.rank-2 { border-color: rgba(203,213,225,0.55); background: linear-gradient(180deg, rgba(203,213,225,0.08), var(--bg-surface) 55%); }
+    .podium-card.rank-3 { border-color: rgba(217,119,6,0.55); background: linear-gradient(180deg, rgba(217,119,6,0.08), var(--bg-surface) 55%); }
+    .podium-crown { display: inline-flex; align-items: center; justify-content: center; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-bottom: 10px; }
+    .rank-1 .podium-crown { background: linear-gradient(135deg, #fbbf24, #d97706); color: #1c1002; }
+    .rank-2 .podium-crown { background: #cbd5e1; color: #0f172a; }
+    .rank-3 .podium-crown { background: #d97706; color: #fff; }
+    .podium-cover { width: 100%; height: 92px; border-radius: 12px; object-fit: cover; margin-bottom: 10px; border: 1px solid var(--border); }
+    .podium-name { font-size: 15px; font-weight: 800; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .podium-meta { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 8px; }
+    .podium-stats { display: flex; justify-content: center; gap: 10px; font-size: 12px; font-weight: 800; }
+
+    .lb-list { display: flex; flex-direction: column; gap: 8px; }
+    .lb-row { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 13px; padding: 11px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; transition: border-color 0.16s ease; }
+    .lb-row:hover { border-color: var(--accent-border); }
+    .lb-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .lb-rank-num { width: 30px; height: 30px; border-radius: 9px; background: var(--bg-elevated); display: grid; place-items: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+    .lb-thumb { width: 48px; height: 34px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+    .lb-row-stats { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+
+    .creator-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .creator-avatar { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
+    .creator-stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .c-stat { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .c-stat strong { display: block; font-size: 16px; font-weight: 800; }
+    .c-stat span { font-size: 10.5px; color: var(--text-secondary); }
+    .creator-packs-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
 
     /* ================= MODALS ================= */
     .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 60; }
@@ -393,6 +436,10 @@
         <button type="button" class="nav-pill inactive" id="navMyPacksBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           Mes Packs
+        </button>
+        <button type="button" class="nav-pill inactive" id="navLeaderboardBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          Classement
         </button>
       </div>
 
@@ -537,6 +584,23 @@
 
         <div class="packs-grid" id="localPacksGrid"></div>
       </div>
+
+      <div id="leaderboardSection" class="hidden">
+        <div class="lb-hero">
+          <div>
+            <h2>Classement Mikaz</h2>
+            <p>Top packs votés par la communauté, téléchargements &amp; meilleurs créateurs FiveM.</p>
+          </div>
+          <div class="lb-tabs" id="lbTabs">
+            <button type="button" class="lb-tab active" data-lb="likes">♥ Top Likes</button>
+            <button type="button" class="lb-tab" data-lb="trending">⚡ Tendances</button>
+            <button type="button" class="lb-tab" data-lb="downloads">↓ Plus Téléchargés</button>
+            <button type="button" class="lb-tab" data-lb="creators">👑 Top Créateurs</button>
+          </div>
+        </div>
+        <div id="lbPodium" class="podium-grid"></div>
+        <div id="lbList" class="lb-list"></div>
+      </div>
     </main>
   </section>
 
@@ -550,6 +614,28 @@
       <div class="modal-actions-row">
         <button type="button" class="btn-cancel" id="skipUpdateBtn">Plus tard</button>
         <button type="button" class="btn-cta" id="installUpdateBtn">Installer automatiquement</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATOR PROFILE MODAL -->
+  <div class="modal-bg hidden" id="creatorModal">
+    <div class="install-modal" style="width:520px;">
+      <div class="creator-head">
+        <img src="mikaz-logo.webp" alt="Creator" class="creator-avatar" />
+        <div>
+          <h3 id="creatorName" style="display:flex;align-items:center;gap:8px;">@Créateur</h3>
+          <div class="install-sub" id="creatorRoleSub" style="margin:0;">Créateur Mikaz</div>
+        </div>
+      </div>
+      <div class="creator-stats-bar">
+        <div class="c-stat"><strong id="creatorStatPacks">0</strong><span>Packs publiés</span></div>
+        <div class="c-stat"><strong id="creatorStatDl">0</strong><span>Téléchargements</span></div>
+        <div class="c-stat"><strong id="creatorStatLikes">0</strong><span>Likes reçus</span></div>
+      </div>
+      <div class="creator-packs-list" id="creatorPacksList"></div>
+      <div class="modal-actions-row" style="margin-top:14px;">
+        <button type="button" class="btn-cancel" id="closeCreatorModalBtn" style="width:100%;">Fermer</button>
       </div>
     </div>
   </div>
@@ -635,7 +721,7 @@
     function safeSetLS(k, v) { try { window.localStorage.setItem(k, v); } catch (_) {} }
     function safeDelLS(k) { try { window.localStorage.removeItem(k); } catch (_) {} }
 
-    const API_BASE = 'https://fivepack-web-production.up.railway.app';
+    const API_BASE = 'https://mikaz.up.railway.app';
     const CATEGORY_LABELS = {
       'pack-opti': 'Pack Opti',
       'pack-alltime': 'Pack Alltime',
@@ -653,9 +739,11 @@
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
       user: null,
-      appVersion: '4.3.0',
+      appVersion: '4.4.0',
       packs: [],
       localPacks: [],
+      leaderboard: null,
+      lbTab: 'likes',
       activeSection: 'packs',
       pickedLocalFile: null,
       pickedLocalImgs: [],
@@ -886,11 +974,12 @@
               <span class="cover-pill">${escapeHtml(catLabel(p.category))} • ${escapeHtml(p.version || 'v1.0')}</span>
               <div style="display:flex;gap:5px;align-items:center;">
                 ${isInstalled ? '<span class="installed-pill">INSTALLÉ ✓</span>' : `<span class="cover-pill">${escapeHtml(p.sizeLabel || 'Pack')}</span>`}
+                <button type="button" class="like-btn ${p.likedByMe ? 'active' : ''}" data-like="${escapeHtml(p.id)}" title="Liker">👍 ${Number(p.likesCount || 0)}</button>
                 <button type="button" class="fav-btn ${isFav ? 'active' : ''}" data-fav="${escapeHtml(p.id)}" title="Favori">${isFav ? '♥' : '♡'}</button>
               </div>
             </div>
             <div class="pack-name">${escapeHtml(p.name)}</div>
-            ${p.category === 'pack-communaute' && p.createdBy ? `<div class="pack-author">par @${escapeHtml(p.createdBy)}</div>` : ''}
+            ${p.createdBy ? `<div class="pack-author" data-creator="${escapeHtml(p.createdBy)}">par @${escapeHtml(p.createdBy)} ${p.authorVerified ? '<span class="verified-badge">✓ Vérifié</span>' : ''}</div>` : ''}
             <div class="pack-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement.')}</div>
             <div class="pack-badges">
               <span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span>
@@ -904,7 +993,9 @@
           </div>
         `;
       }).join('');
-      grid.querySelectorAll('.pack-card').forEach((card) => card.addEventListener('click', (e) => { if (!e.target.closest('button')) updateSelectedPanel(state.packs.find((x) => x.id === card.getAttribute('data-id'))); }));
+      grid.querySelectorAll('.pack-card').forEach((card) => card.addEventListener('click', (e) => { if (!e.target.closest('button') && !e.target.closest('[data-creator]')) updateSelectedPanel(state.packs.find((x) => x.id === card.getAttribute('data-id'))); }));
+      grid.querySelectorAll('[data-like]').forEach((btn) => btn.addEventListener('click', (e) => { e.stopPropagation(); togglePackLike(btn.getAttribute('data-like')); }));
+      grid.querySelectorAll('[data-creator]').forEach((btn) => btn.addEventListener('click', (e) => { e.stopPropagation(); openCreatorProfile(btn.getAttribute('data-creator')); }));
       grid.querySelectorAll('[data-fav]').forEach((btn) => btn.addEventListener('click', (e) => { e.stopPropagation(); toggleFavorite(btn.getAttribute('data-fav')); }));
       grid.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => openViewPackModal(state.packs.find((x) => x.id === btn.getAttribute('data-view')))));
       grid.querySelectorAll('.pack-dl-btn').forEach((btn) => btn.addEventListener('click', () => openUserOptionsModal(state.packs.find((x) => x.id === btn.getAttribute('data-dl')))));
@@ -1108,12 +1199,169 @@
       state.activeSection = sec;
       el('mikazPacksSection').classList.toggle('hidden', sec !== 'packs');
       el('myPacksSection').classList.toggle('hidden', sec !== 'mypacks');
+      el('leaderboardSection').classList.toggle('hidden', sec !== 'leaderboard');
       el('navMikazPacksBtn').classList.toggle('inactive', sec !== 'packs');
       el('navMyPacksBtn').classList.toggle('inactive', sec !== 'mypacks');
+      el('navLeaderboardBtn').classList.toggle('inactive', sec !== 'leaderboard');
       if (sec === 'mypacks') loadLocalPacks();
+      if (sec === 'leaderboard') loadLeaderboard();
     }
     el('navMikazPacksBtn').addEventListener('click', () => switchAppSection('packs'));
     el('navMyPacksBtn').addEventListener('click', () => switchAppSection('mypacks'));
+    el('navLeaderboardBtn').addEventListener('click', () => switchAppSection('leaderboard'));
+
+    async function togglePackLike(packId) {
+      try {
+        const res = await nativeCall('http_request', { method: 'POST', path: `/api/packs/${encodeURIComponent(packId)}/like`, token: state.token });
+        const data = JSON.parse(res.body || '{}');
+        if (res.status >= 400) return;
+        const p = state.packs.find((x) => x.id === packId);
+        if (p) {
+          p.likedByMe = data.liked;
+          p.likesCount = data.likesCount;
+        }
+        renderPacks();
+        if (state.activeSection === 'leaderboard') loadLeaderboard();
+      } catch (_) {}
+    }
+
+    async function openCreatorProfile(username) {
+      try {
+        const res = await nativeCall('http_request', { method: 'GET', path: `/api/creators/${encodeURIComponent(username)}`, token: state.token });
+        const prof = JSON.parse(res.body || '{}');
+        if (res.status >= 400) return alert(prof.error || 'Profil introuvable');
+        el('creatorName').innerHTML = `@${escapeHtml(prof.displayName || prof.username)} ${prof.verified ? '<span class="verified-badge">✓ Créateur Vérifié</span>' : ''}`;
+        el('creatorRoleSub').textContent = prof.role === 'admin' ? 'Administrateur Mikaz' : 'Créateur Communauté';
+        el('creatorStatPacks').textContent = prof.packCount || 0;
+        el('creatorStatDl').textContent = prof.totalDownloads || 0;
+        el('creatorStatLikes').textContent = prof.totalLikes || 0;
+        const list = el('creatorPacksList');
+        list.innerHTML = (prof.packs || []).map((p) => `
+          <div class="lb-row" data-cp-id="${escapeHtml(p.id)}">
+            <div class="lb-row-left">
+              <img src="${escapeHtml(packBannerSrc(p))}" class="lb-thumb" alt="" />
+              <div>
+                <div style="font-weight:800;font-size:13px;">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:11px;">${escapeHtml(p.version)}</span></div>
+                <div style="font-size:11px;color:var(--text-secondary);">👍 ${p.likesCount || 0} • ↓ ${p.downloads || 0}</div>
+              </div>
+            </div>
+            <button type="button" class="btn-cta" style="padding:6px 12px;font-size:11px;" data-cp-dl="${escapeHtml(p.id)}">Installer</button>
+          </div>
+        `).join('') || '<div style="opacity:0.6;text-align:center;padding:16px;">Aucun pack publié.</div>';
+        list.querySelectorAll('[data-cp-dl]').forEach((b) => b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          el('creatorModal').classList.add('hidden');
+          const pk = (prof.packs || []).find((x) => x.id === b.getAttribute('data-cp-dl'));
+          if (pk) openUserOptionsModal(pk);
+        }));
+        el('creatorModal').classList.remove('hidden');
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+    el('closeCreatorModalBtn').addEventListener('click', () => el('creatorModal').classList.add('hidden'));
+
+    document.querySelectorAll('#lbTabs .lb-tab').forEach((t) => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('#lbTabs .lb-tab').forEach((x) => x.classList.remove('active'));
+        t.classList.add('active');
+        state.lbTab = t.getAttribute('data-lb');
+        renderLeaderboard();
+      });
+    });
+
+    async function loadLeaderboard() {
+      try {
+        const res = await nativeCall('http_request', { method: 'GET', path: '/api/leaderboard', token: state.token });
+        if (res.status >= 400) return;
+        state.leaderboard = JSON.parse(res.body || '{}');
+        renderLeaderboard();
+      } catch (_) {}
+    }
+
+    function renderLeaderboard() {
+      const lb = state.leaderboard;
+      if (!lb) return;
+      const isCreators = state.lbTab === 'creators';
+      const items = isCreators
+        ? (lb.topCreators || [])
+        : (state.lbTab === 'downloads' ? lb.topPacksByDownloads : (state.lbTab === 'trending' ? lb.trendingPacks : lb.topPacksByLikes)) || [];
+
+      const podiumBox = el('lbPodium');
+      const listBox = el('lbList');
+      if (items.length === 0) {
+        podiumBox.innerHTML = '';
+        listBox.innerHTML = '<div style="opacity:0.65;text-align:center;padding:28px;">Aucune donnée pour le classement.</div>';
+        return;
+      }
+
+      const podiumOrder = [items[1], items[0], items[2]];
+      const podiumRanks = [2, 1, 3];
+      podiumBox.innerHTML = podiumOrder.map((it, i) => {
+        if (!it) return '<div></div>';
+        const r = podiumRanks[i];
+        const label = r === 1 ? '👑 #1' : `#${r}`;
+        if (isCreators) {
+          return `
+            <div class="podium-card rank-${r}" data-lb-creator="${escapeHtml(it.username)}">
+              <div class="podium-crown">${label}</div>
+              <img src="mikaz-logo.webp" class="podium-cover" style="width:70px;height:70px;border-radius:50%;margin:0 auto 10px;display:block;" alt="" />
+              <div class="podium-name">@${escapeHtml(it.displayName)} ${it.verified ? '<span class="verified-badge">✓</span>' : ''}</div>
+              <div class="podium-meta">${it.packCount} pack(s)</div>
+              <div class="podium-stats"><span>👍 ${it.totalLikes}</span><span>↓ ${it.totalDownloads}</span></div>
+            </div>
+          `;
+        }
+        return `
+          <div class="podium-card rank-${r}" data-lb-pack="${escapeHtml(it.id)}">
+            <div class="podium-crown">${label}</div>
+            <img src="${escapeHtml(packBannerSrc(it))}" class="podium-cover" alt="" />
+            <div class="podium-name">${escapeHtml(it.name)}</div>
+            <div class="podium-meta">par @${escapeHtml(it.createdBy || 'Mikaz')}</div>
+            <div class="podium-stats"><span>👍 ${it.likesCount || 0}</span><span>↓ ${it.downloads || 0}</span></div>
+          </div>
+        `;
+      }).join('');
+
+      const rest = items.slice(3);
+      listBox.innerHTML = rest.map((it, idx) => {
+        const rank = idx + 4;
+        if (isCreators) {
+          return `
+            <div class="lb-row" data-lb-creator="${escapeHtml(it.username)}">
+              <div class="lb-row-left">
+                <div class="lb-rank-num">#${rank}</div>
+                <img src="mikaz-logo.webp" class="lb-thumb" style="width:34px;border-radius:50%;" alt="" />
+                <div>
+                  <div style="font-weight:800;font-size:13.5px;">@${escapeHtml(it.displayName)} ${it.verified ? '<span class="verified-badge">✓ Vérifié</span>' : ''}</div>
+                  <div style="font-size:11px;color:var(--text-secondary);">${it.packCount} pack(s) publié(s)</div>
+                </div>
+              </div>
+              <div class="lb-row-stats"><span>👍 ${it.totalLikes}</span><span>↓ ${it.totalDownloads}</span></div>
+            </div>
+          `;
+        }
+        return `
+          <div class="lb-row" data-lb-pack="${escapeHtml(it.id)}">
+            <div class="lb-row-left">
+              <div class="lb-rank-num">#${rank}</div>
+              <img src="${escapeHtml(packBannerSrc(it))}" class="lb-thumb" alt="" />
+              <div>
+                <div style="font-weight:800;font-size:13.5px;">${escapeHtml(it.name)} <span style="opacity:0.55;font-size:11px;">${escapeHtml(it.version || 'v1.0')}</span></div>
+                <div style="font-size:11px;color:var(--text-secondary);">par @${escapeHtml(it.createdBy || 'Mikaz')} • ${escapeHtml(catLabel(it.category))}</div>
+              </div>
+            </div>
+            <div class="lb-row-stats"><span>👍 ${it.likesCount || 0}</span><span>↓ ${it.downloads || 0}</span></div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-lb-creator]').forEach((node) => node.addEventListener('click', () => openCreatorProfile(node.getAttribute('data-lb-creator'))));
+      document.querySelectorAll('[data-lb-pack]').forEach((node) => node.addEventListener('click', () => {
+        const pk = state.packs.find((x) => x.id === node.getAttribute('data-lb-pack'));
+        if (pk) openViewPackModal(pk);
+      }));
+    }
 
     async function loadLocalPacks() {
       try {

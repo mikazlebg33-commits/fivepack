@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-set(FIVEPACK_API_URL "https://fivepack-web-production.up.railway.app" CACHE STRING "Base URL of the Mikaz server")
+set(FIVEPACK_API_URL "https://mikaz.up.railway.app" CACHE STRING "Base URL of the Mikaz server")
 set(WEBVIEW2_DIR "" CACHE PATH "Path to extracted Microsoft.Web.WebView2 NuGet package")
 set(MINIZ_DIR "" CACHE PATH "Path to extracted miniz source")
 

@@ -10,9 +10,35 @@ const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
-const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.3.0';
+const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.4.0';
 const CLIENT_DOWNLOAD_URL = process.env.CLIENT_DOWNLOAD_URL ||
   'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/Mikaz.exe';
+const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL ||
+  'https://discord.com/api/webhooks/1587475568893501542/qVhYxMwM9Ofnl981fBoi8VturVZXpRg9qmC4MSZOM3lfU0oJeGfs2v7JHL434r1WqOlr';
+
+async function sendDiscordWebhook({ title, description, color = 0xe53935, fields = [], url = 'https://mikaz.up.railway.app' }) {
+  if (!DISCORD_WEBHOOK_URL) return;
+  try {
+    await fetch(DISCORD_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'Mikaz Packs',
+        embeds: [{
+          title,
+          description,
+          url,
+          color,
+          fields,
+          footer: { text: 'Mikaz • mikaz.up.railway.app' },
+          timestamp: new Date().toISOString(),
+        }],
+      }),
+    });
+  } catch (err) {
+    console.error('Discord webhook error:', err.message);
+  }
+}
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -347,13 +373,54 @@ app.get('/api/packs/public', async (_req, res) => {
   }
 });
 
-app.get('/api/packs', requireAuth, async (_req, res) => {
+app.get('/api/packs', requireAuth, async (req, res) => {
   try {
-    const packs = await db.listPacks();
+    const packs = await db.listPacks({ viewerId: req.user.id });
     res.json({ packs: packs.map(serializePack) });
   } catch (err) {
     console.error('Packs list error:', err);
     res.status(500).json({ error: 'Erreur lors de la récupération des packs.' });
+  }
+});
+
+app.post('/api/packs/:id/like', requireAuth, async (req, res) => {
+  try {
+    const pack = await db.getPackById(req.params.id);
+    if (!pack) return res.status(404).json({ error: 'Pack introuvable.' });
+    const result = await db.togglePackLike(pack.id, req.user.id);
+    res.json(result);
+  } catch (err) {
+    console.error('Toggle like error:', err);
+    res.status(500).json({ error: 'Erreur lors du vote.' });
+  }
+});
+
+app.get('/api/leaderboard', requireAuth, async (req, res) => {
+  try {
+    const lb = await db.getLeaderboard(req.user.id);
+    res.json({
+      topPacksByLikes: lb.topPacksByLikes.map(serializePack),
+      topPacksByDownloads: lb.topPacksByDownloads.map(serializePack),
+      trendingPacks: lb.trendingPacks.map(serializePack),
+      topCreators: lb.topCreators,
+    });
+  } catch (err) {
+    console.error('Leaderboard error:', err);
+    res.status(500).json({ error: 'Erreur chargement du classement.' });
+  }
+});
+
+app.get('/api/creators/:username', requireAuth, async (req, res) => {
+  try {
+    const profile = await db.getCreatorProfile(req.params.username, req.user.id);
+    if (!profile) return res.status(404).json({ error: 'Créateur introuvable.' });
+    res.json({
+      ...profile,
+      packs: profile.packs.map(serializePack),
+    });
+  } catch (err) {
+    console.error('Creator profile error:', err);
+    res.status(500).json({ error: 'Erreur chargement du profil créateur.' });
   }
 });
 
@@ -492,6 +559,18 @@ app.post('/api/my-packs', requireAuth, upload.fields([
       createdBy: req.user.displayName || req.user.username,
     });
 
+    if (submitNow) {
+      sendDiscordWebhook({
+        title: '📩 Nouvelle demande de pack communauté',
+        description: `**${pack.name}** (${pack.version}) soumis par **@${pack.createdBy}** est en attente de validation Admin.`,
+        color: 0xf59e0b,
+        fields: [
+          { name: 'Taille', value: pack.sizeLabel || '—', inline: true },
+          { name: 'Contenu', value: [pack.hasMods && 'Mods', pack.hasData && 'Data', pack.hasReshade && '.ini'].filter(Boolean).join(', ') || 'Pack', inline: true },
+        ],
+      });
+    }
+
     res.status(201).json({ pack: serializePack(pack) });
   } catch (err) {
     cleanupFiles([packFile, ...previewFiles]);
@@ -507,6 +586,15 @@ app.post('/api/my-packs/:id/submit', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Pack introuvable.' });
     }
     const updated = await db.updatePack(pack.id, { status: 'pending', adminNote: '' });
+    sendDiscordWebhook({
+      title: '📩 Nouvelle demande de pack communauté',
+      description: `**${updated.name}** (${updated.version}) soumis par **@${updated.createdBy}** est en attente de validation Admin.`,
+      color: 0xf59e0b,
+      fields: [
+        { name: 'Taille', value: updated.sizeLabel || '—', inline: true },
+        { name: 'Contenu', value: [updated.hasMods && 'Mods', updated.hasData && 'Data', updated.hasReshade && '.ini'].filter(Boolean).join(', ') || 'Pack', inline: true },
+      ],
+    });
     res.json({ pack: serializePack(updated) });
   } catch (err) {
     console.error('Submit pack error:', err);
@@ -589,6 +677,16 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
       status: 'approved',
       authorId: req.user.id,
       createdBy: req.user.displayName || req.user.username,
+    });
+
+    sendDiscordWebhook({
+      title: '🔥 Nouveau pack officiel publié !',
+      description: `**${pack.name}** (${pack.version}) vient d'être ajouté dans **${pack.category}** par **@${pack.createdBy}**.`,
+      color: 0xe53935,
+      fields: [
+        { name: 'Taille', value: pack.sizeLabel || '—', inline: true },
+        { name: 'Contenu', value: [pack.hasMods && 'Mods', pack.hasData && 'Data', pack.hasReshade && '.ini'].filter(Boolean).join(', ') || 'Pack', inline: true },
+      ],
     });
 
     res.status(201).json({ pack: serializePack(pack) });
@@ -677,6 +775,15 @@ app.post('/api/admin/submissions/:id/approve', requireAuth, requireAdmin, async 
       adminNote: '',
     });
     if (!updated) return res.status(404).json({ error: 'Demande introuvable.' });
+    sendDiscordWebhook({
+      title: '✅ Pack communauté accepté !',
+      description: `**${updated.name}** (${updated.version}) créé par **@${updated.createdBy}** est maintenant disponible dans **Packs communauté** sur Mikaz.exe !`,
+      color: 0x22c55e,
+      fields: [
+        { name: 'Taille', value: updated.sizeLabel || '—', inline: true },
+        { name: 'Contenu', value: [updated.hasMods && 'Mods', updated.hasData && 'Data', updated.hasReshade && '.ini'].filter(Boolean).join(', ') || 'Pack', inline: true },
+      ],
+    });
     res.json({ pack: serializePack(updated) });
   } catch (err) {
     console.error('Approve submission error:', err);
@@ -692,6 +799,15 @@ app.post('/api/admin/submissions/:id/reject', requireAuth, requireAdmin, async (
       adminNote: note,
     });
     if (!updated) return res.status(404).json({ error: 'Demande introuvable.' });
+    sendDiscordWebhook({
+      title: '✅ Pack communauté accepté !',
+      description: `**${updated.name}** (${updated.version}) créé par **@${updated.createdBy}** est maintenant disponible dans **Packs communauté** sur Mikaz.exe !`,
+      color: 0x22c55e,
+      fields: [
+        { name: 'Taille', value: updated.sizeLabel || '—', inline: true },
+        { name: 'Contenu', value: [updated.hasMods && 'Mods', updated.hasData && 'Data', updated.hasReshade && '.ini'].filter(Boolean).join(', ') || 'Pack', inline: true },
+      ],
+    });
     res.json({ pack: serializePack(updated) });
   } catch (err) {
     console.error('Reject submission error:', err);
@@ -732,6 +848,19 @@ app.patch('/api/admin/users/:id/role', requireAuth, requireAdmin, async (req, re
   } catch (err) {
     console.error('Admin role update error:', err);
     res.status(500).json({ error: 'Erreur lors de la mise à jour du rôle.' });
+  }
+});
+
+app.patch('/api/admin/users/:id/verify', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    const verified = Boolean(req.body?.verified);
+    const updated = await db.updateUserVerified(targetId, verified);
+    if (!updated) return res.status(404).json({ error: 'Utilisateur introuvable.' });
+    res.json({ user: updated });
+  } catch (err) {
+    console.error('Admin verify update error:', err);
+    res.status(500).json({ error: 'Erreur lors de la mise à jour du badge vérifié.' });
   }
 });
 

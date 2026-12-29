@@ -155,6 +155,14 @@ async function initDb() {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS opti_unlocked BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS unlocked_via TEXT;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS pc_id TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS verified BOOLEAN NOT NULL DEFAULT FALSE;
+
+      CREATE TABLE IF NOT EXISTS pack_likes (
+        pack_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (pack_id, user_id)
+      );
 
       CREATE TABLE IF NOT EXISTS license_keys (
         key_code TEXT PRIMARY KEY,
@@ -447,26 +455,48 @@ async function createUser(username, password) {
   return { id: user.id, username: user.username, displayName: user.displayName, role: user.role, createdAt: user.createdAt };
 }
 
-async function listPacks({ includeAll = false, status = null, authorId = null } = {}) {
+async function listPacks({ includeAll = false, status = null, authorId = null, viewerId = null } = {}) {
   if (usePostgres()) {
     const conds = [];
     const params = [];
     if (!includeAll && !status && !authorId) {
-      conds.push(`COALESCE(status, 'approved') = 'approved'`);
+      conds.push(`COALESCE(p.status, 'approved') = 'approved'`);
     }
     if (status) {
       params.push(status);
-      conds.push(`COALESCE(status, 'approved') = $${params.length}`);
+      conds.push(`COALESCE(p.status, 'approved') = $${params.length}`);
     }
     if (authorId) {
       params.push(authorId);
-      conds.push(`author_id = $${params.length}`);
+      conds.push(`p.author_id = $${params.length}`);
+    }
+    let viewerParam = 'NULL';
+    if (viewerId) {
+      params.push(viewerId);
+      viewerParam = `$${params.length}`;
     }
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-    const res = await pool.query(`SELECT * FROM packs ${where} ORDER BY created_at DESC`, params);
-    return res.rows.map(formatPack);
+    const res = await pool.query(`
+      SELECT p.*,
+        COALESCE(u.verified, FALSE) OR LOWER(p.created_by) = 'mikaz' AS author_verified,
+        (SELECT COUNT(*)::int FROM pack_likes pl WHERE pl.pack_id = p.id) AS likes_count,
+        CASE WHEN ${viewerParam}::text IS NOT NULL
+          THEN EXISTS(SELECT 1 FROM pack_likes pl WHERE pl.pack_id = p.id AND pl.user_id = ${viewerParam})
+          ELSE FALSE END AS liked_by_me
+      FROM packs p
+      LEFT JOIN users u ON u.id = p.author_id OR LOWER(u.username) = LOWER(p.created_by)
+      ${where}
+      ORDER BY p.created_at DESC
+    `, params);
+    return res.rows.map((r) => ({
+      ...formatPack(r),
+      likesCount: Number(r.likes_count || 0),
+      likedByMe: Boolean(r.liked_by_me),
+      authorVerified: Boolean(r.author_verified),
+    }));
   }
   const store = getLocalStore();
+  const likes = Array.isArray(store.likes) ? store.likes : [];
   return [...store.packs]
     .filter((p) => {
       const st = p.status || 'approved';
@@ -476,7 +506,16 @@ async function listPacks({ includeAll = false, status = null, authorId = null } 
       return true;
     })
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .map(formatPack);
+    .map((p) => {
+      const u = store.users.find((x) => x.id === p.authorId || x.username.toLowerCase() === (p.createdBy || '').toLowerCase());
+      const pLikes = likes.filter((l) => l.packId === p.id);
+      return {
+        ...formatPack(p),
+        likesCount: pLikes.length,
+        likedByMe: viewerId ? pLikes.some((l) => l.userId === viewerId) : false,
+        authorVerified: Boolean(u?.verified) || (p.createdBy || '').toLowerCase() === 'mikaz',
+      };
+    });
 }
 
 async function getPackById(id) {
@@ -663,6 +702,117 @@ async function updateUserRole(userId, role) {
   return { id: u.id, username: u.username, displayName: u.displayName, role: u.role, createdAt: u.createdAt };
 }
 
+async function togglePackLike(packId, userId) {
+  if (usePostgres()) {
+    const exists = await pool.query('SELECT 1 FROM pack_likes WHERE pack_id = $1 AND user_id = $2', [packId, userId]);
+    let liked = false;
+    if (exists.rows.length > 0) {
+      await pool.query('DELETE FROM pack_likes WHERE pack_id = $1 AND user_id = $2', [packId, userId]);
+      liked = false;
+    } else {
+      await pool.query('INSERT INTO pack_likes (pack_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [packId, userId]);
+      liked = true;
+    }
+    const cnt = await pool.query('SELECT COUNT(*)::int AS c FROM pack_likes WHERE pack_id = $1', [packId]);
+    return { liked, likesCount: cnt.rows[0].c };
+  }
+  const store = getLocalStore();
+  if (!Array.isArray(store.likes)) store.likes = [];
+  const idx = store.likes.findIndex((l) => l.packId === packId && l.userId === userId);
+  let liked = false;
+  if (idx >= 0) {
+    store.likes.splice(idx, 1);
+  } else {
+    store.likes.push({ packId, userId, createdAt: new Date().toISOString() });
+    liked = true;
+  }
+  saveLocalStore(store);
+  return { liked, likesCount: store.likes.filter((l) => l.packId === packId).length };
+}
+
+async function updateUserVerified(userId, verified) {
+  const val = Boolean(verified);
+  if (usePostgres()) {
+    const res = await pool.query(
+      'UPDATE users SET verified = $2 WHERE id = $1 RETURNING id, username, display_name, role, verified, created_at',
+      [userId, val]
+    );
+    if (!res.rows[0]) return null;
+    const u = res.rows[0];
+    return { id: u.id, username: u.username, displayName: u.display_name, role: u.role, verified: Boolean(u.verified), createdAt: u.created_at };
+  }
+  const store = getLocalStore();
+  const u = store.users.find((x) => x.id === userId);
+  if (!u) return null;
+  u.verified = val;
+  saveLocalStore(store);
+  return { id: u.id, username: u.username, displayName: u.displayName, role: u.role, verified: Boolean(u.verified), createdAt: u.createdAt };
+}
+
+async function getCreatorProfile(username, viewerId = null) {
+  const norm = String(username || '').trim().toLowerCase();
+  const allPacks = await listPacks({ viewerId });
+  const creatorPacks = allPacks.filter((p) => (p.createdBy || '').toLowerCase() === norm);
+  const user = await findUserByUsername(norm);
+  if (!user && creatorPacks.length === 0) return null;
+
+  let verified = norm === 'mikaz';
+  if (usePostgres() && user) {
+    const vRes = await pool.query('SELECT verified FROM users WHERE id = $1', [user.id]);
+    verified = verified || Boolean(vRes.rows[0]?.verified);
+  } else if (user) {
+    verified = verified || Boolean(user.verified);
+  }
+
+  return {
+    username: user ? user.username : norm,
+    displayName: user ? user.displayName : (creatorPacks[0]?.createdBy || username),
+    role: user ? user.role : 'user',
+    verified,
+    packCount: creatorPacks.length,
+    totalDownloads: creatorPacks.reduce((s, p) => s + (p.downloads || 0), 0),
+    totalLikes: creatorPacks.reduce((s, p) => s + (p.likesCount || 0), 0),
+    packs: creatorPacks,
+  };
+}
+
+async function getLeaderboard(viewerId = null) {
+  const packs = await listPacks({ viewerId });
+  const topPacksByLikes = [...packs]
+    .sort((a, b) => (b.likesCount - a.likesCount) || (b.downloads - a.downloads))
+    .slice(0, 20);
+  const topPacksByDownloads = [...packs]
+    .sort((a, b) => (b.downloads - a.downloads) || (b.likesCount - a.likesCount))
+    .slice(0, 20);
+  const trendingPacks = [...packs]
+    .sort((a, b) => ((b.likesCount * 4 + b.downloads) - (a.likesCount * 4 + a.downloads)))
+    .slice(0, 20);
+
+  const creatorsMap = new Map();
+  for (const p of packs) {
+    const key = (p.createdBy || 'Mikaz').toLowerCase();
+    if (!creatorsMap.has(key)) {
+      creatorsMap.set(key, {
+        username: key,
+        displayName: p.createdBy || 'Mikaz',
+        verified: Boolean(p.authorVerified),
+        packCount: 0,
+        totalDownloads: 0,
+        totalLikes: 0,
+        score: 0,
+      });
+    }
+    const c = creatorsMap.get(key);
+    c.packCount += 1;
+    c.totalDownloads += (p.downloads || 0);
+    c.totalLikes += (p.likesCount || 0);
+    c.verified = c.verified || Boolean(p.authorVerified);
+    c.score = c.totalLikes * 5 + c.totalDownloads + c.packCount * 10;
+  }
+  const topCreators = [...creatorsMap.values()].sort((a, b) => b.score - a.score).slice(0, 20);
+  return { topPacksByLikes, topPacksByDownloads, trendingPacks, topCreators };
+}
+
 async function getAdminStats() {
   if (usePostgres()) {
     const [uRes, pRes, pendRes, topRes, listRes] = await Promise.all([
@@ -670,7 +820,7 @@ async function getAdminStats() {
       pool.query("SELECT COUNT(*)::int AS count, COALESCE(SUM(downloads), 0)::int AS total_downloads FROM packs WHERE COALESCE(status, 'approved') = 'approved'"),
       pool.query("SELECT COUNT(*)::int AS count FROM packs WHERE status = 'pending'"),
       pool.query("SELECT id, name, category, version, downloads FROM packs WHERE COALESCE(status, 'approved') = 'approved' ORDER BY downloads DESC LIMIT 5"),
-      pool.query('SELECT id, username, display_name, role, created_at FROM users ORDER BY created_at DESC LIMIT 100'),
+      pool.query('SELECT id, username, display_name, role, COALESCE(verified, FALSE) AS verified, created_at FROM users ORDER BY created_at DESC LIMIT 100'),
     ]);
     return {
       userCount: uRes.rows[0].count,
@@ -683,6 +833,7 @@ async function getAdminStats() {
         username: u.username,
         displayName: u.display_name,
         role: u.role,
+        verified: Boolean(u.verified) || u.username.toLowerCase() === 'mikaz',
         createdAt: u.created_at,
       })),
     };
@@ -703,6 +854,7 @@ async function getAdminStats() {
       username: u.username,
       displayName: u.displayName,
       role: u.role,
+      verified: Boolean(u.verified) || u.username.toLowerCase() === 'mikaz',
       createdAt: u.createdAt,
     })),
   };
@@ -715,6 +867,7 @@ module.exports = {
   findUserById,
   createUser,
   updateUserRole,
+  updateUserVerified,
   updateUserDiscord,
   setUserOptiUnlocked,
   createLicenseKey,
@@ -724,6 +877,9 @@ module.exports = {
   getPackById,
   createPack,
   updatePack,
+  togglePackLike,
+  getCreatorProfile,
+  getLeaderboard,
   incrementPackDownloads,
   deletePack,
   getAdminStats,
