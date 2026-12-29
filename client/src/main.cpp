@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <cwctype>
 #include <deque>
 #include <filesystem>
 #include <fstream>
@@ -59,52 +60,12 @@ static std::wstring Utf8ToWide(const std::string& str) {
     return out;
 }
 
-static bool ExtractJsonBool(const std::string& json, const std::string& key, bool defaultVal = false) {
-    std::string pattern = "\"" + key + "\"";
-    size_t pos = json.find(pattern);
-    if (pos == std::string::npos) return defaultVal;
-    pos = json.find(':', pos + pattern.size());
-    if (pos == std::string::npos) return defaultVal;
-    pos++;
-    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n')) pos++;
-    if (json.compare(pos, 4, "true") == 0) return true;
-    if (json.compare(pos, 5, "false") == 0) return false;
-    return defaultVal;
-}
-
-static std::wstring ToLowerWide(std::wstring s) {
-    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t ch) {
-        return static_cast<wchar_t>(std::towlower(ch));
-    });
-    return s;
-}
-
 static std::string WideToUtf8(const std::wstring& wstr) {
     if (wstr.empty()) return "";
     int needed = WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), nullptr, 0, nullptr, nullptr);
     std::string out(needed, '\0');
     WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()), out.data(), needed, nullptr, nullptr);
     return out;
-}
-
-static bool ExtractJsonBool(const std::string& json, const std::string& key, bool defaultVal = false) {
-    std::string pattern = "\"" + key + "\"";
-    size_t pos = json.find(pattern);
-    if (pos == std::string::npos) return defaultVal;
-    pos = json.find(':', pos + pattern.size());
-    if (pos == std::string::npos) return defaultVal;
-    pos++;
-    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n')) pos++;
-    if (json.compare(pos, 4, "true") == 0) return true;
-    if (json.compare(pos, 5, "false") == 0) return false;
-    return defaultVal;
-}
-
-static std::wstring ToLowerWide(std::wstring s) {
-    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t ch) {
-        return static_cast<wchar_t>(std::towlower(ch));
-    });
-    return s;
 }
 
 static std::string JsonEscape(const std::string& s) {
@@ -130,26 +91,6 @@ static std::string JsonEscape(const std::string& s) {
         }
     }
     return out;
-}
-
-static bool ExtractJsonBool(const std::string& json, const std::string& key, bool defaultVal = false) {
-    std::string pattern = "\"" + key + "\"";
-    size_t pos = json.find(pattern);
-    if (pos == std::string::npos) return defaultVal;
-    pos = json.find(':', pos + pattern.size());
-    if (pos == std::string::npos) return defaultVal;
-    pos++;
-    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\r' || json[pos] == '\n')) pos++;
-    if (json.compare(pos, 4, "true") == 0) return true;
-    if (json.compare(pos, 5, "false") == 0) return false;
-    return defaultVal;
-}
-
-static std::wstring ToLowerWide(std::wstring s) {
-    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t ch) {
-        return static_cast<wchar_t>(std::towlower(ch));
-    });
-    return s;
 }
 
 // Lightweight JSON string field extractor for flat bridge messages from JS
