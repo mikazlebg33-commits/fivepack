@@ -5,10 +5,11 @@ const CATEGORY_LABELS = {
   'pack-neige': 'Pack Neige',
   'pack-gf': 'Pack GF',
   'pack-realiste': 'Pack Réaliste',
+  'pack-communaute': 'Packs communauté',
   'mods': 'Mods',
 };
 
-const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'pack-realiste', 'mods'];
+const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'pack-realiste', 'pack-communaute', 'mods'];
 
 function categoryLabel(cat) {
   return CATEGORY_LABELS[cat] || 'Pack Opti';
@@ -19,9 +20,16 @@ const state = {
   user: null,
   authTab: 'login',
   selectedFile: null,
-  selectedPreviewImage: null,
+  selectedPreviewImages: [],
+  mySelectedFile: null,
+  mySelectedPreviewImages: [],
   publicPacks: [],
+  adminPacks: [],
+  adminUsers: [],
   activeCategory: 'pack-opti',
+  galleryImages: [],
+  galleryIndex: 0,
+  previewPack: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -117,10 +125,59 @@ function scrollToTopDownload() {
   }
 }
 
+function showToast(msg, withDownloadBtn = false) {
+  document.querySelectorAll('.mikaz-toast').forEach((t) => t.remove());
+  const toast = document.createElement('div');
+  toast.className = 'mikaz-toast';
+  toast.innerHTML = `<span>${escapeHtml(msg)}</span>${withDownloadBtn ? '<button type="button" class="btn btn-primary btn-sm">Télécharger Mikaz.exe</button>' : ''}`;
+  if (withDownloadBtn) {
+    toast.querySelector('button').addEventListener('click', () => {
+      toast.remove();
+      scrollToTopDownload();
+    });
+  }
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 5500);
+}
+
+function launchMikazDeepLink(packId) {
+  if (packId) {
+    window.location.href = `mikaz://pack/${encodeURIComponent(packId)}`;
+    showToast('Ouverture de Mikaz.exe sur ce pack...', true);
+  } else {
+    scrollToTopDownload();
+  }
+}
+
+function setGallerySlide(idx) {
+  const imgs = state.galleryImages.length ? state.galleryImages : ['/assets/mikaz-banner.webp'];
+  state.galleryIndex = ((idx % imgs.length) + imgs.length) % imgs.length;
+  el('packPreviewImg').src = imgs[state.galleryIndex];
+  el('galleryCounter').textContent = `${state.galleryIndex + 1} / ${imgs.length}`;
+  el('galleryPrevBtn').classList.toggle('hidden', imgs.length <= 1);
+  el('galleryNextBtn').classList.toggle('hidden', imgs.length <= 1);
+  el('galleryCounter').classList.toggle('hidden', imgs.length <= 1);
+  const thumbs = el('galleryThumbs');
+  thumbs.classList.toggle('hidden', imgs.length <= 1);
+  if (imgs.length > 1) {
+    thumbs.innerHTML = imgs.map((url, i) => `
+      <img src="${escapeHtml(url)}" class="gallery-thumb ${i === state.galleryIndex ? 'active' : ''}" data-slide="${i}" alt="Aperçu ${i + 1}" />
+    `).join('');
+    thumbs.querySelectorAll('[data-slide]').forEach((img) => {
+      img.addEventListener('click', () => setGallerySlide(Number(img.getAttribute('data-slide'))));
+    });
+  }
+}
+
 function openPackPreview(pack) {
-  el('packPreviewImg').src = pack.previewUrl || '/assets/mikaz-banner.webp';
+  state.previewPack = pack;
+  state.galleryImages = (Array.isArray(pack.previewUrls) && pack.previewUrls.length)
+    ? pack.previewUrls
+    : [pack.previewUrl || '/assets/mikaz-banner.webp'];
+  setGallerySlide(0);
   el('packPreviewCat').textContent = `${categoryLabel(pack.category)} • ${pack.version || 'v1.0'}`;
   el('packPreviewSize').textContent = pack.sizeLabel || 'Pack';
+  el('packPreviewDownloads').textContent = `↓ ${Number(pack.downloads || 0)}`;
   el('packPreviewTitle').textContent = pack.name;
   el('packPreviewDesc').textContent = pack.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.';
   el('packPreviewContents').innerHTML = `
@@ -128,6 +185,7 @@ function openPackPreview(pack) {
     <span class="content-chip ${pack.hasData ? 'present' : ''}">${pack.hasData ? '✓ Data inclus' : 'Sans Data'}</span>
     <span class="content-chip ${pack.hasReshade ? 'present' : ''}">${pack.hasReshade ? '✓ ReShade inclus' : 'Sans ReShade'}</span>
   `;
+  el('packPreviewInstallBtn').classList.toggle('hidden', pack.status && pack.status !== 'approved');
   el('packPreviewModal').classList.remove('hidden');
 }
 
@@ -154,11 +212,12 @@ function renderCatalogue() {
 
   grid.innerHTML = filtered.map((p) => {
     const bgUrl = escapeHtml(p.previewUrl || '/assets/mikaz-banner.webp');
+    const dlCount = Number(p.downloads || 0);
     return `
       <article class="cat-card">
         <div class="cat-cover" data-view-id="${escapeHtml(p.id)}" style="background-image:url('${bgUrl}')">
           <span class="cat-pill">${escapeHtml(categoryLabel(p.category))} • ${escapeHtml(p.version)}</span>
-          <span class="cat-pill">${escapeHtml(p.sizeLabel)}</span>
+          <span class="cat-pill">${escapeHtml(p.sizeLabel)} • ↓ ${dlCount}</span>
         </div>
         <h3>${escapeHtml(p.name)}</h3>
         <p class="cat-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.')}</p>
@@ -169,7 +228,7 @@ function renderCatalogue() {
         </div>
         <div class="cat-actions-row">
           <button type="button" class="btn btn-ghost btn-sm" data-view-id="${escapeHtml(p.id)}">Voir le pack</button>
-          <button type="button" class="btn btn-primary btn-sm" data-install-scroll="1">Installer avec Mikaz.exe</button>
+          <button type="button" class="btn btn-primary btn-sm" data-install-id="${escapeHtml(p.id)}">Installer avec Mikaz.exe</button>
         </div>
       </article>
     `;
@@ -182,8 +241,8 @@ function renderCatalogue() {
     });
   });
 
-  grid.querySelectorAll('[data-install-scroll]').forEach((btn) => {
-    btn.addEventListener('click', scrollToTopDownload);
+  grid.querySelectorAll('[data-install-id]').forEach((btn) => {
+    btn.addEventListener('click', () => launchMikazDeepLink(btn.getAttribute('data-install-id')));
   });
 }
 
@@ -224,6 +283,7 @@ function syncAuthUI() {
 
   el('navAuthBtn').classList.toggle('hidden', isLoggedIn);
   el('navUserPill').classList.toggle('hidden', !isLoggedIn);
+  el('navMyPacksBtn').classList.toggle('hidden', !isLoggedIn);
   el('navAdminBtn').classList.toggle('hidden', !isAdmin);
 
   if (isLoggedIn) {
@@ -238,40 +298,148 @@ function syncAuthUI() {
 function showLandingView() {
   el('landingView').classList.remove('hidden');
   el('adminView').classList.add('hidden');
+  el('myPacksView').classList.add('hidden');
+}
+
+async function showMyPacksView() {
+  if (!state.user) return openAuthModal('login');
+  el('landingView').classList.add('hidden');
+  el('adminView').classList.add('hidden');
+  el('myPacksView').classList.remove('hidden');
+  await loadMyPacks();
 }
 
 async function showAdminView() {
   if (state.user?.role !== 'admin') return;
   el('landingView').classList.add('hidden');
+  el('myPacksView').classList.add('hidden');
   el('adminView').classList.remove('hidden');
   await loadAdminData();
 }
 
+function openEditPackModal(pack) {
+  el('editPackId').value = pack.id;
+  el('editPackName').value = pack.name || '';
+  el('editPackVersion').value = pack.version || 'v1.0';
+  el('editPackCategory').value = pack.category || 'pack-opti';
+  el('editPackDesc').value = pack.description || '';
+  el('editOptMods').checked = Boolean(pack.hasMods);
+  el('editOptData').checked = Boolean(pack.hasData);
+  el('editOptReshade').checked = Boolean(pack.hasReshade);
+  el('editPackFile').value = '';
+  el('editPackImages').value = '';
+  el('editPackFeedback').classList.add('hidden');
+  el('editPackModal').classList.remove('hidden');
+}
+
+function renderAdminUsers(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const usersBox = el('adminUsersList');
+  const list = state.adminUsers.filter((u) =>
+    !q || u.username.toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q)
+  );
+  if (list.length === 0) {
+    usersBox.innerHTML = '<div class="user-row">Aucun utilisateur trouvé.</div>';
+    return;
+  }
+  usersBox.innerHTML = list.map((u) => {
+    const isAdmin = u.role === 'admin';
+    const isSelfOrRoot = u.id === state.user?.id || u.username.toLowerCase() === 'mikaz';
+    return `
+      <div class="user-row">
+        <div>
+          <strong>${escapeHtml(u.displayName || u.username)}</strong>
+          <span style="opacity:0.55">@${escapeHtml(u.username)}</span>
+          <span class="role-tag" style="margin-left:8px">${isAdmin ? 'ADMIN' : 'MEMBRE'}</span>
+        </div>
+        <div>
+          ${isSelfOrRoot
+            ? '<span style="font-size:11.5px;color:var(--muted)">Protégé</span>'
+            : `<button type="button" class="${isAdmin ? 'btn-danger-soft' : 'btn-success-soft'}" data-role-id="${escapeHtml(u.id)}" data-next-role="${isAdmin ? 'user' : 'admin'}">${isAdmin ? 'Retirer Admin' : 'Mettre Admin'}</button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  usersBox.querySelectorAll('[data-role-id]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const uid = btn.getAttribute('data-role-id');
+      const role = btn.getAttribute('data-next-role');
+      btn.disabled = true;
+      try {
+        await apiFetch(`/api/admin/users/${encodeURIComponent(uid)}/role`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role }),
+        });
+        await loadAdminData();
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
 async function loadAdminData() {
   try {
-    const [stats, packsRes] = await Promise.all([
+    const [stats, packsRes, subsRes] = await Promise.all([
       apiFetch('/api/admin/stats'),
       apiFetch('/api/packs'),
+      apiFetch('/api/admin/submissions'),
     ]);
+
+    state.adminPacks = packsRes.packs || [];
+    state.adminUsers = stats.users || [];
 
     el('statUsers').textContent = stats.userCount;
     el('statPacks').textContent = stats.packCount;
     el('statDownloads').textContent = stats.totalDownloads;
+    el('statPending').textContent = stats.pendingCount || 0;
+
+    const badge = el('pendingBadge');
+    badge.textContent = stats.pendingCount || 0;
+    badge.classList.toggle('hidden', !stats.pendingCount);
+
+    const topBox = el('adminTopPacksBox');
+    const topList = el('adminTopPacksList');
+    if (Array.isArray(stats.topPacks) && stats.topPacks.length > 0) {
+      topBox.classList.remove('hidden');
+      topList.innerHTML = stats.topPacks.map((tp, i) => `
+        <div class="top-pack-chip">
+          <span>#${i + 1} <strong>${escapeHtml(tp.name)}</strong> (${escapeHtml(tp.version || 'v1.0')})</span>
+          <span class="top-pack-dl">↓ ${tp.downloads}</span>
+        </div>
+      `).join('');
+    } else {
+      topBox.classList.add('hidden');
+    }
 
     const container = el('adminPacksList');
-    if (packsRes.packs.length === 0) {
+    if (state.adminPacks.length === 0) {
       container.innerHTML = '<div class="admin-pack-item">Aucun pack publié.</div>';
     } else {
-      container.innerHTML = packsRes.packs.map((p) => `
+      container.innerHTML = state.adminPacks.map((p) => `
         <div class="admin-pack-item">
           <div>
             <div class="admin-pack-title">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(p.version)} • ${escapeHtml(categoryLabel(p.category))}</span></div>
-            <div class="admin-pack-meta">${escapeHtml(p.sizeLabel)} • ${p.downloads} téléchargements ${p.hasArchive ? '• Archive .zip réelle' : '• Pack aperçu'}</div>
+            <div class="admin-pack-meta">${escapeHtml(p.sizeLabel)} • ↓ ${p.downloads} téléchargements ${p.hasArchive ? '• Archive réelle' : '• Pack aperçu'} • ${escapeHtml((p.previewUrls || []).length)} photo(s)</div>
             <div class="admin-pack-opts">${escapeHtml(contentSummary(p))}</div>
           </div>
-          <button type="button" class="btn-danger-soft" data-delete-id="${escapeHtml(p.id)}">Supprimer</button>
+          <div class="admin-actions-row">
+            <button type="button" class="btn-edit-soft" data-edit-id="${escapeHtml(p.id)}">Modifier</button>
+            <button type="button" class="btn-danger-soft" data-delete-id="${escapeHtml(p.id)}">Supprimer</button>
+          </div>
         </div>
       `).join('');
+
+      container.querySelectorAll('[data-edit-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pack = state.adminPacks.find((x) => x.id === btn.getAttribute('data-edit-id'));
+          if (pack) openEditPackModal(pack);
+        });
+      });
 
       container.querySelectorAll('[data-delete-id]').forEach((btn) => {
         btn.addEventListener('click', async () => {
@@ -290,13 +458,136 @@ async function loadAdminData() {
       });
     }
 
-    const usersBox = el('adminUsersList');
-    usersBox.innerHTML = (stats.users || []).map((u) => `
-      <div class="user-row">
-        <div><strong>${escapeHtml(u.displayName || u.username)}</strong> <span style="opacity:0.55">@${escapeHtml(u.username)}</span></div>
-        <span class="role-tag">${u.role === 'admin' ? 'ADMIN' : 'MEMBRE'}</span>
-      </div>
-    `).join('');
+    // Submissions queue
+    const subs = subsRes.submissions || [];
+    const subsBox = el('adminSubmissionsList');
+    if (subs.length === 0) {
+      subsBox.innerHTML = '<div class="admin-pack-item">Aucune demande en attente.</div>';
+    } else {
+      subsBox.innerHTML = subs.map((s) => `
+        <div class="admin-pack-item">
+          <div>
+            <div class="admin-pack-title">${escapeHtml(s.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(s.version)} • par @${escapeHtml(s.createdBy)}</span></div>
+            <div class="admin-pack-meta">${escapeHtml(s.sizeLabel)} • ${escapeHtml((s.previewUrls || []).length)} photo(s) • ${escapeHtml(s.fileName || 'Archive')}</div>
+            <div class="admin-pack-opts">${escapeHtml(contentSummary(s))}</div>
+          </div>
+          <div class="admin-actions-row">
+            <button type="button" class="btn-edit-soft" data-sub-preview="${escapeHtml(s.id)}">Voir images</button>
+            <a class="btn-edit-soft" style="text-decoration:none" href="/api/packs/${encodeURIComponent(s.id)}/download" target="_blank">Tester</a>
+            <button type="button" class="btn-success-soft" data-sub-approve="${escapeHtml(s.id)}">Admettre</button>
+            <button type="button" class="btn-danger-soft" data-sub-reject="${escapeHtml(s.id)}">Refuser</button>
+          </div>
+        </div>
+      `).join('');
+
+      subsBox.querySelectorAll('[data-sub-preview]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sub = subs.find((x) => x.id === btn.getAttribute('data-sub-preview'));
+          if (sub) openPackPreview(sub);
+        });
+      });
+      subsBox.querySelectorAll('[data-sub-approve]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-sub-approve');
+          btn.disabled = true;
+          try {
+            await apiFetch(`/api/admin/submissions/${encodeURIComponent(id)}/approve`, { method: 'POST' });
+            await Promise.all([loadAdminData(), loadPublicPacks()]);
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+          }
+        });
+      });
+      subsBox.querySelectorAll('[data-sub-reject]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-sub-reject');
+          btn.disabled = true;
+          try {
+            await apiFetch(`/api/admin/submissions/${encodeURIComponent(id)}/reject`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ adminNote: 'Ne respecte pas les critères communauté.' }),
+            });
+            await loadAdminData();
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    renderAdminUsers(el('adminUsersSearch')?.value || '');
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function loadMyPacks() {
+  try {
+    const { packs } = await apiFetch('/api/my-packs');
+    const list = el('myPacksList');
+    if (!packs || packs.length === 0) {
+      list.innerHTML = '<div class="admin-pack-item">Tu n’as encore importé aucun pack.</div>';
+      return;
+    }
+    const statusMap = {
+      draft: ['Brouillon privé', 'draft'],
+      pending: ['En attente admin', 'pending'],
+      approved: ['Publié (Packs communauté)', 'approved'],
+      rejected: ['Refusé', 'rejected'],
+    };
+    list.innerHTML = packs.map((p) => {
+      const [label, cls] = statusMap[p.status] || statusMap.draft;
+      return `
+        <div class="admin-pack-item">
+          <div>
+            <div class="admin-pack-title">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(p.version)}</span> <span class="status-badge ${cls}">${label}</span></div>
+            <div class="admin-pack-meta">${escapeHtml(p.sizeLabel)} • ${escapeHtml((p.previewUrls || []).length)} screenshot(s)</div>
+            <div class="admin-pack-opts">${escapeHtml(contentSummary(p))}</div>
+          </div>
+          <div class="admin-actions-row">
+            ${(p.status === 'draft' || p.status === 'rejected') ? `<button type="button" class="btn-success-soft" data-my-submit="${escapeHtml(p.id)}">Publier</button>` : ''}
+            <button type="button" class="btn-edit-soft" data-my-view="${escapeHtml(p.id)}">Aperçu</button>
+            <button type="button" class="btn-danger-soft" data-my-del="${escapeHtml(p.id)}">Supprimer</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('[data-my-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = packs.find((x) => x.id === btn.getAttribute('data-my-view'));
+        if (p) openPackPreview(p);
+      });
+    });
+    list.querySelectorAll('[data-my-submit]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-my-submit');
+        btn.disabled = true;
+        try {
+          await apiFetch(`/api/my-packs/${encodeURIComponent(id)}/submit`, { method: 'POST' });
+          await loadMyPacks();
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+        }
+      });
+    });
+    list.querySelectorAll('[data-my-del]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-my-del');
+        btn.disabled = true;
+        try {
+          await apiFetch(`/api/my-packs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          await Promise.all([loadMyPacks(), loadPublicPacks()]);
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+        }
+      });
+    });
   } catch (err) {
     console.error(err);
   }
@@ -407,17 +698,64 @@ function setupEventListeners() {
       tab.classList.add('active');
       const target = tab.getAttribute('data-admin-tab');
       el('adminTabUpload').classList.toggle('hidden', target !== 'upload');
+      el('adminTabSubmissions').classList.toggle('hidden', target !== 'submissions');
       el('adminTabUsers').classList.toggle('hidden', target !== 'users');
     });
   });
+
+  el('adminUsersSearch').addEventListener('input', (e) => renderAdminUsers(e.target.value));
+  el('refreshSubmissionsBtn').addEventListener('click', loadAdminData);
 
   el('closePackPreviewModal').addEventListener('click', () => el('packPreviewModal').classList.add('hidden'));
   el('packPreviewModal').addEventListener('click', (e) => {
     if (e.target === el('packPreviewModal')) el('packPreviewModal').classList.add('hidden');
   });
+  el('galleryPrevBtn').addEventListener('click', () => setGallerySlide(state.galleryIndex - 1));
+  el('galleryNextBtn').addEventListener('click', () => setGallerySlide(state.galleryIndex + 1));
   el('packPreviewInstallBtn').addEventListener('click', () => {
+    const id = state.previewPack?.id;
     el('packPreviewModal').classList.add('hidden');
-    scrollToTopDownload();
+    launchMikazDeepLink(id);
+  });
+
+  el('closeEditPackModal').addEventListener('click', () => el('editPackModal').classList.add('hidden'));
+  el('editPackModal').addEventListener('click', (e) => {
+    if (e.target === el('editPackModal')) el('editPackModal').classList.add('hidden');
+  });
+  el('editPackForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = el('editPackId').value;
+    const fb = el('editPackFeedback');
+    fb.classList.add('hidden');
+    el('editPackSubmitBtn').disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append('name', el('editPackName').value.trim());
+      fd.append('version', el('editPackVersion').value.trim() || 'v1.0');
+      fd.append('category', el('editPackCategory').value);
+      fd.append('description', el('editPackDesc').value.trim());
+      fd.append('hasMods', el('editOptMods').checked ? 'true' : 'false');
+      fd.append('hasData', el('editOptData').checked ? 'true' : 'false');
+      fd.append('hasReshade', el('editOptReshade').checked ? 'true' : 'false');
+      const f = el('editPackFile').files[0];
+      if (f) fd.append('packFile', f);
+      Array.from(el('editPackImages').files || []).slice(0, 3).forEach((img) => fd.append('previewImages', img));
+
+      const res = await fetch(`/api/admin/packs/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: state.token ? { Authorization: `Bearer ${state.token}` } : {},
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur modification');
+      el('editPackModal').classList.add('hidden');
+      await Promise.all([loadAdminData(), loadPublicPacks()]);
+    } catch (err) {
+      setFeedback(fb, err.message, 'error');
+    } finally {
+      el('editPackSubmitBtn').disabled = false;
+    }
   });
 
   el('navLogoutBtn').addEventListener('click', async () => {
@@ -428,6 +766,9 @@ function setupEventListeners() {
     syncAuthUI();
   });
 
+  el('navMyPacksBtn').addEventListener('click', showMyPacksView);
+  el('backFromMyPacksBtn').addEventListener('click', showLandingView);
+  el('refreshMyPacksBtn').addEventListener('click', loadMyPacks);
   el('navAdminBtn').addEventListener('click', showAdminView);
   el('backToSiteBtn').addEventListener('click', showLandingView);
   el('navHome').addEventListener('click', showLandingView);
@@ -504,17 +845,26 @@ function setupEventListeners() {
 
   const pdz = el('previewDropzone');
   const previewInput = el('previewImageFile');
-  const handlePreviewFile = (file) => {
-    if (!file) return;
-    state.selectedPreviewImage = file;
-    el('previewDropLabel').textContent = `Image : ${file.name}`;
-    const reader = new FileReader();
-    reader.onload = () => {
-      el('previewThumbImg').src = reader.result;
-      el('previewThumbImg').classList.remove('hidden');
-      el('previewDropIcon').classList.add('hidden');
-    };
-    reader.readAsDataURL(file);
+  const renderThumbStrip = (files, stripEl, iconEl, labelEl) => {
+    const list = Array.from(files || []).slice(0, 3);
+    if (list.length === 0) return [];
+    labelEl.textContent = `${list.length} photo(s) sélectionnée(s)`;
+    stripEl.innerHTML = '';
+    stripEl.classList.remove('hidden');
+    iconEl.classList.add('hidden');
+    list.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.createElement('img');
+        img.src = reader.result;
+        stripEl.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    });
+    return list;
+  };
+  const handlePreviewFiles = (files) => {
+    state.selectedPreviewImages = renderThumbStrip(files, el('previewThumbsStrip'), el('previewDropIcon'), el('previewDropLabel'));
   };
   pdz.addEventListener('click', () => previewInput.click());
   pdz.addEventListener('dragover', (e) => { e.preventDefault(); pdz.classList.add('dragover'); });
@@ -522,9 +872,9 @@ function setupEventListeners() {
   pdz.addEventListener('drop', (e) => {
     e.preventDefault();
     pdz.classList.remove('dragover');
-    handlePreviewFile(e.dataTransfer.files[0]);
+    handlePreviewFiles(e.dataTransfer.files);
   });
-  previewInput.addEventListener('change', () => handlePreviewFile(previewInput.files[0]));
+  previewInput.addEventListener('change', () => handlePreviewFiles(previewInput.files));
 
   el('uploadPackForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -542,9 +892,7 @@ function setupEventListeners() {
     if (state.selectedFile) {
       fd.append('packFile', state.selectedFile);
     }
-    if (state.selectedPreviewImage) {
-      fd.append('previewImage', state.selectedPreviewImage);
-    }
+    state.selectedPreviewImages.forEach((img) => fd.append('previewImages', img));
 
     const progWrap = el('uploadProgressWrap');
     const progBar = el('uploadProgressBar');
@@ -574,11 +922,11 @@ function setupEventListeners() {
           el('packVersion').value = 'v1.0';
           el('optHasMods').checked = true;
           state.selectedFile = null;
-          state.selectedPreviewImage = null;
-          el('dropzoneLabel').textContent = 'Archive .zip du pack';
-          el('dropzoneSub').textContent = 'Dézippée auto dans Mikaz.exe';
-          el('previewDropLabel').textContent = 'Photo d\'aperçu (optionnel)';
-          el('previewThumbImg').classList.add('hidden');
+          state.selectedPreviewImages = [];
+          el('dropzoneLabel').textContent = 'Archive .zip ou fichier .rpf';
+          el('dropzoneSub').textContent = 'Dézippé auto (ou .rpf direct dans Mods)';
+          el('previewDropLabel').textContent = 'Photos d\'aperçu (max 3)';
+          el('previewThumbsStrip').classList.add('hidden');
           el('previewDropIcon').classList.remove('hidden');
           await Promise.all([loadAdminData(), loadPublicPacks()]);
         } else {
@@ -594,6 +942,92 @@ function setupEventListeners() {
       setFeedback(fb, 'Erreur réseau pendant l’upload.', 'error');
     };
 
+    xhr.send(fd);
+  });
+
+  // --- USER "MES PACKS" HANDLERS ---
+  const myDz = el('myPackDropzone');
+  const myFileIn = el('myPackFile');
+  const handleMyFile = (file) => {
+    if (!file) return;
+    state.mySelectedFile = file;
+    el('myDropzoneLabel').textContent = `Fichier : ${file.name}`;
+    el('myDropzoneSub').textContent = `${(file.size / 1048576).toFixed(2)} Mo`;
+  };
+  myDz.addEventListener('click', () => myFileIn.click());
+  myDz.addEventListener('dragover', (e) => { e.preventDefault(); myDz.classList.add('dragover'); });
+  myDz.addEventListener('dragleave', () => myDz.classList.remove('dragover'));
+  myDz.addEventListener('drop', (e) => { e.preventDefault(); myDz.classList.remove('dragover'); handleMyFile(e.dataTransfer.files[0]); });
+  myFileIn.addEventListener('change', () => handleMyFile(myFileIn.files[0]));
+
+  const myPdz = el('myPreviewDropzone');
+  const myPrevIn = el('myPreviewImages');
+  const handleMyPreviews = (files) => {
+    state.mySelectedPreviewImages = renderThumbStrip(files, el('myPreviewThumbsStrip'), el('myPreviewDropIcon'), el('myPreviewDropLabel'));
+  };
+  myPdz.addEventListener('click', () => myPrevIn.click());
+  myPdz.addEventListener('dragover', (e) => { e.preventDefault(); myPdz.classList.add('dragover'); });
+  myPdz.addEventListener('dragleave', () => myPdz.classList.remove('dragover'));
+  myPdz.addEventListener('drop', (e) => { e.preventDefault(); myPdz.classList.remove('dragover'); handleMyPreviews(e.dataTransfer.files); });
+  myPrevIn.addEventListener('change', () => handleMyPreviews(myPrevIn.files));
+
+  el('myPackUploadForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const submitMode = e.submitter?.getAttribute('data-submit-mode') || 'pending';
+    const fb = el('myUploadFeedback');
+    fb.classList.add('hidden');
+    if (!state.mySelectedFile) {
+      return setFeedback(fb, 'Importe d’abord ton archive (.rar / .zip / .rpf).', 'error');
+    }
+
+    const fd = new FormData();
+    fd.append('name', el('myPackName').value.trim());
+    fd.append('version', el('myPackVersion').value.trim() || 'v1.0');
+    fd.append('description', el('myPackDesc').value.trim());
+    fd.append('hasMods', el('myOptHasMods').checked ? 'true' : 'false');
+    fd.append('hasData', el('myOptHasData').checked ? 'true' : 'false');
+    fd.append('hasReshade', el('myOptHasReshade').checked ? 'true' : 'false');
+    fd.append('submitNow', submitMode === 'pending' ? 'true' : 'false');
+    fd.append('packFile', state.mySelectedFile);
+    state.mySelectedPreviewImages.forEach((img) => fd.append('previewImages', img));
+
+    const progWrap = el('myUploadProgressWrap');
+    const progBar = el('myUploadProgressBar');
+    progWrap.classList.remove('hidden');
+    progBar.style.width = '0%';
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/my-packs');
+    xhr.withCredentials = true;
+    if (state.token) xhr.setRequestHeader('Authorization', `Bearer ${state.token}`);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) progBar.style.width = `${Math.round((ev.loaded / ev.total) * 100)}%`;
+    };
+    xhr.onload = async () => {
+      try {
+        const res = JSON.parse(xhr.responseText || '{}');
+        if (xhr.status >= 200 && xhr.status < 300) {
+          setFeedback(fb, submitMode === 'pending'
+            ? `Demande envoyée aux admins pour "${res.pack.name}" !`
+            : `Pack "${res.pack.name}" enregistré dans Mes Packs.`, 'success');
+          el('myPackUploadForm').reset();
+          el('myPackVersion').value = 'v1.0';
+          el('myOptHasMods').checked = true;
+          state.mySelectedFile = null;
+          state.mySelectedPreviewImages = [];
+          el('myDropzoneLabel').textContent = 'Archive .rar / .zip ou .rpf';
+          el('myDropzoneSub').textContent = 'Clique ou glisse ton pack ici';
+          el('myPreviewDropLabel').textContent = 'Screenshots en jeu (max 3)';
+          el('myPreviewThumbsStrip').classList.add('hidden');
+          el('myPreviewDropIcon').classList.remove('hidden');
+          await loadMyPacks();
+        } else {
+          setFeedback(fb, res.error || 'Erreur lors de l’import.', 'error');
+        }
+      } catch {
+        setFeedback(fb, 'Réponse serveur invalide.', 'error');
+      }
+    };
     xhr.send(fd);
   });
 }

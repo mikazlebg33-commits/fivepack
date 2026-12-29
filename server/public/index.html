@@ -30,6 +30,7 @@
       <nav class="nav-links">
         <a href="#fonctions" class="nav-link">Fonctions</a>
         <a href="#catalogue" class="nav-link">Catalogue</a>
+        <button type="button" class="nav-link nav-btn hidden" id="navMyPacksBtn">Mes Packs</button>
         <button type="button" class="nav-link nav-btn hidden" id="navAdminBtn">Panel Admin</button>
 
         <div class="user-pill hidden" id="navUserPill">
@@ -243,6 +244,7 @@
             <button type="button" class="filter-pill" data-cat="pack-neige">Pack Neige</button>
             <button type="button" class="filter-pill" data-cat="pack-gf">Pack GF</button>
             <button type="button" class="filter-pill" data-cat="pack-realiste">Pack Réaliste</button>
+            <button type="button" class="filter-pill" data-cat="pack-communaute">Packs communauté</button>
             <button type="button" class="filter-pill" data-cat="mods">Mods</button>
           </div>
         </div>
@@ -264,7 +266,7 @@
         <button type="button" class="btn btn-ghost" id="backToSiteBtn">← Retour au site</button>
       </div>
 
-      <div class="admin-stats-row">
+      <div class="admin-stats-row admin-stats-4">
         <div class="stat-box">
           <span class="stat-label">Utilisateurs inscrits</span>
           <strong class="stat-value" id="statUsers">0</strong>
@@ -277,10 +279,20 @@
           <span class="stat-label">Téléchargements totaux</span>
           <strong class="stat-value" id="statDownloads">0</strong>
         </div>
+        <div class="stat-box">
+          <span class="stat-label">Demandes en attente</span>
+          <strong class="stat-value" id="statPending" style="color:var(--gold)">0</strong>
+        </div>
+      </div>
+
+      <div class="admin-top-packs hidden" id="adminTopPacksBox">
+        <div class="admin-top-title">Top Packs les plus téléchargés</div>
+        <div class="admin-top-list" id="adminTopPacksList"></div>
       </div>
 
       <div class="admin-tabs">
         <button type="button" class="admin-tab active" data-admin-tab="upload">Uploader un pack</button>
+        <button type="button" class="admin-tab" data-admin-tab="submissions">Demandes Communauté <span class="tab-badge hidden" id="pendingBadge">0</span></button>
         <button type="button" class="admin-tab" data-admin-tab="users">Comptes utilisateurs</button>
       </div>
 
@@ -309,6 +321,7 @@
                 <option value="pack-neige">Pack Neige</option>
                 <option value="pack-gf">Pack GF</option>
                 <option value="pack-realiste">Pack Réaliste</option>
+                <option value="pack-communaute">Packs communauté</option>
                 <option value="mods">Mods (.rpf direct ou .zip)</option>
               </select>
             </label>
@@ -330,13 +343,13 @@
             </div>
 
             <div class="dropzone" id="previewDropzone">
-              <input type="file" id="previewImageFile" accept="image/*" hidden />
-              <img id="previewThumbImg" class="preview-thumb hidden" alt="Aperçu" />
+              <input type="file" id="previewImageFile" accept="image/*" multiple hidden />
+              <div class="preview-thumbs-strip hidden" id="previewThumbsStrip"></div>
               <div class="dropzone-icon" id="previewDropIcon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               </div>
-              <div class="dropzone-title" id="previewDropLabel">Photo d'aperçu (optionnel)</div>
-              <div class="dropzone-sub" id="previewDropSub">Affichée dans « Voir le pack »</div>
+              <div class="dropzone-title" id="previewDropLabel">Photos d'aperçu (max 3)</div>
+              <div class="dropzone-sub" id="previewDropSub">Affichées dans « Voir le pack »</div>
             </div>
           </div>
 
@@ -395,31 +408,263 @@
         </div>
       </div>
 
+      <div class="admin-card hidden" id="adminTabSubmissions">
+        <div class="admin-card-head">
+          <h2>Demandes de publication (Packs communauté)</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="refreshSubmissionsBtn">Actualiser</button>
+        </div>
+        <div class="admin-packs-list" id="adminSubmissionsList">
+          <div class="preview-skeleton">Aucune demande en attente.</div>
+        </div>
+      </div>
+
       <div class="admin-card hidden" id="adminTabUsers">
         <div class="admin-card-head">
-          <h2>Derniers comptes créés</h2>
-          <span class="mode-badge">Accès Mikaz.exe</span>
+          <h2>Comptes utilisateurs &amp; Rôles Admin</h2>
+          <input type="text" id="adminUsersSearch" class="admin-search-input" placeholder="Rechercher un utilisateur..." />
         </div>
         <div class="users-table" id="adminUsersList"></div>
       </div>
     </section>
+
+    <!-- USER "MES PACKS" VIEW (NON-ADMIN & ADMIN) -->
+    <section id="myPacksView" class="container admin-section hidden">
+      <div class="admin-hero">
+        <div class="admin-hero-left">
+          <img src="/assets/mikaz-logo.webp" alt="Mikaz" class="admin-logo-img" />
+          <div>
+            <span class="section-kicker">ESPACE CRÉATEUR MIKAZ</span>
+            <h1>Mes Packs &amp; Publication Communauté</h1>
+            <p class="admin-sub">Importe ton propre pack FiveM, teste-le et publie-le dans la catégorie <strong>Packs communauté</strong> après validation admin.</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="backFromMyPacksBtn">← Retour au site</button>
+      </div>
+
+      <!-- TUTORIAL CARD -->
+      <div class="tuto-card">
+        <div class="tuto-head">
+          <span class="feat-tag gold">TUTO RAPIDE</span>
+          <h2>Comment préparer ton pack avant de l'importer ?</h2>
+        </div>
+        <div class="tuto-grid">
+          <div class="tuto-steps">
+            <div class="tuto-step">
+              <span class="tuto-num">1</span>
+              <div>
+                <strong>Crée un dossier</strong>
+                <p>Crée un dossier sur ton bureau avec le nom de ton pack (ex: <code>MonPackFiveM</code>).</p>
+              </div>
+            </div>
+            <div class="tuto-step">
+              <span class="tuto-num">2</span>
+              <div>
+                <strong>Mets tes fichiers dedans</strong>
+                <p>Glisse ton dossier <code>data</code> (pour <code>citizen\common\data</code>), ton dossier <code>mods</code> (pour <code>FiveM.app\mods</code>) et ton fichier <code>.ini</code> ReShade (détecté auto pour <code>plugins</code>).</p>
+              </div>
+            </div>
+            <div class="tuto-step">
+              <span class="tuto-num">3</span>
+              <div>
+                <strong>Compresse en .rar ou .zip</strong>
+                <p>Clic droit sur ton dossier → <em>Ajouter à l'archive (.rar ou .zip)</em> avec WinRAR / 7-Zip. (Le <code>.zip</code> permet aussi l'extraction auto en 1 clic dans Mikaz.exe !)</p>
+              </div>
+            </div>
+            <div class="tuto-step">
+              <span class="tuto-num">4</span>
+              <div>
+                <strong>Importe &amp; Publie</strong>
+                <p>Ajoute 1 à 3 screenshots en jeu, clique sur <strong>Publier</strong> et un admin validera ton pack pour la section <strong>Packs communauté</strong>.</p>
+              </div>
+            </div>
+          </div>
+          <div class="tuto-tree">
+            <div class="tuto-tree-title">Structure attendue dans ton .rar / .zip</div>
+            <pre class="tuto-pre">📦 MonPackFiveM.rar (ou .zip)
+├── 📁 data/
+│   └── ... (fichiers visualsettings, timecycle...)
+├── 📁 mods/
+│   └── ... (fichiers .rpf)
+└── 📄 mon_reshade.ini</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <form id="myPackUploadForm" class="admin-card">
+          <div class="admin-card-head">
+            <h2>Importer mon pack</h2>
+            <span class="mode-badge">.rar / .zip / .rpf</span>
+          </div>
+
+          <div class="form-row-2">
+            <label class="field">
+              <span>Nom du pack *</span>
+              <input type="text" id="myPackName" required placeholder="Ex: Mon Pack PvP Clean" />
+            </label>
+            <label class="field">
+              <span>Version</span>
+              <input type="text" id="myPackVersion" value="v1.0" placeholder="v1.0" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Description</span>
+            <textarea id="myPackDesc" rows="2" placeholder="Explique ce que contient ton pack (FPS, visuel, mods...)"></textarea>
+          </label>
+
+          <div class="upload-dual">
+            <div class="dropzone" id="myPackDropzone">
+              <input type="file" id="myPackFile" accept=".zip,.rar,.7z,.rpf" hidden />
+              <div class="dropzone-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="dropzone-title" id="myDropzoneLabel">Archive .rar / .zip ou .rpf</div>
+              <div class="dropzone-sub" id="myDropzoneSub">Clique ou glisse ton pack ici</div>
+            </div>
+
+            <div class="dropzone" id="myPreviewDropzone">
+              <input type="file" id="myPreviewImages" accept="image/*" multiple hidden />
+              <div class="preview-thumbs-strip hidden" id="myPreviewThumbsStrip"></div>
+              <div class="dropzone-icon" id="myPreviewDropIcon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </div>
+              <div class="dropzone-title" id="myPreviewDropLabel">Screenshots en jeu (max 3)</div>
+              <div class="dropzone-sub" id="myPreviewDropSub">Visibles par les admins &amp; joueurs</div>
+            </div>
+          </div>
+
+          <div class="content-toggles-grid">
+            <label class="checkbox-card">
+              <input type="checkbox" id="myOptHasMods" checked />
+              <span class="chk-visual"></span>
+              <span class="chk-text"><strong>Contient Mods</strong><small>Dossier mods</small></span>
+            </label>
+            <label class="checkbox-card">
+              <input type="checkbox" id="myOptHasData" />
+              <span class="chk-visual"></span>
+              <span class="chk-text"><strong>Contient Data</strong><small>Dossier data</small></span>
+            </label>
+            <label class="checkbox-card">
+              <input type="checkbox" id="myOptHasReshade" />
+              <span class="chk-visual"></span>
+              <span class="chk-text"><strong>Contient .ini</strong><small>ReShade preset</small></span>
+            </label>
+          </div>
+
+          <div class="upload-progress hidden" id="myUploadProgressWrap">
+            <div class="upload-progress-bar" id="myUploadProgressBar"></div>
+          </div>
+          <div class="form-feedback hidden" id="myUploadFeedback"></div>
+
+          <div class="dual-actions">
+            <button type="submit" class="btn btn-ghost" data-submit-mode="draft">Enregistrer privé</button>
+            <button type="submit" class="btn btn-primary" data-submit-mode="pending">Importer &amp; Publier</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2>Mes Packs importés</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="refreshMyPacksBtn">Actualiser</button>
+          </div>
+          <div class="admin-packs-list" id="myPacksList">
+            <div class="preview-skeleton">Aucun pack importé pour le moment.</div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- PACK PREVIEW MODAL ("Voir le pack") -->
+  <!-- PACK PREVIEW MODAL ("Voir le pack" multi-screenshots) -->
   <div class="modal-backdrop hidden" id="packPreviewModal">
     <div class="modal-card modal-preview-card">
       <button type="button" class="modal-close" id="closePackPreviewModal" aria-label="Fermer">✕</button>
-      <img src="/assets/mikaz-banner.webp" alt="Aperçu du pack" class="pack-preview-hero" id="packPreviewImg" />
+      <div class="gallery-stage">
+        <img src="/assets/mikaz-banner.webp" alt="Aperçu du pack" class="pack-preview-hero" id="packPreviewImg" />
+        <button type="button" class="gallery-nav prev hidden" id="galleryPrevBtn" aria-label="Précédent">‹</button>
+        <button type="button" class="gallery-nav next hidden" id="galleryNextBtn" aria-label="Suivant">›</button>
+        <span class="gallery-counter hidden" id="galleryCounter">1 / 1</span>
+      </div>
+      <div class="gallery-thumbs hidden" id="galleryThumbs"></div>
       <div class="pack-preview-body">
         <div class="pack-preview-meta">
           <span class="cat-pill" id="packPreviewCat">Pack Opti</span>
           <span class="cat-pill" id="packPreviewSize">1.24 Go</span>
+          <span class="cat-pill" id="packPreviewDownloads">↓ 0</span>
         </div>
         <h2 id="packPreviewTitle">Nom du pack</h2>
         <p class="auth-subtitle" id="packPreviewDesc">Description...</p>
         <div class="cat-contents" id="packPreviewContents"></div>
         <button type="button" class="btn btn-primary btn-full" id="packPreviewInstallBtn">Installer avec Mikaz.exe</button>
       </div>
+    </div>
+  </div>
+
+  <!-- EDIT PACK MODAL (ADMIN) -->
+  <div class="modal-backdrop hidden" id="editPackModal">
+    <div class="modal-card modal-edit-card">
+      <button type="button" class="modal-close" id="closeEditPackModal" aria-label="Fermer">✕</button>
+      <h2 style="margin-bottom:14px">Modifier le pack</h2>
+      <form id="editPackForm" class="auth-form">
+        <input type="hidden" id="editPackId" />
+        <div class="form-row-3">
+          <label class="field">
+            <span>Nom *</span>
+            <input type="text" id="editPackName" required />
+          </label>
+          <label class="field">
+            <span>Version</span>
+            <input type="text" id="editPackVersion" required />
+          </label>
+          <label class="field">
+            <span>Catégorie</span>
+            <select id="editPackCategory">
+              <option value="pack-opti">Pack Opti</option>
+              <option value="pack-alltime">Pack Alltime</option>
+              <option value="pack-onetime">Pack Onetime</option>
+              <option value="pack-neige">Pack Neige</option>
+              <option value="pack-gf">Pack GF</option>
+              <option value="pack-realiste">Pack Réaliste</option>
+              <option value="pack-communaute">Packs communauté</option>
+              <option value="mods">Mods</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Description</span>
+          <textarea id="editPackDesc" rows="2"></textarea>
+        </label>
+        <div class="content-toggles-grid">
+          <label class="checkbox-card">
+            <input type="checkbox" id="editOptMods" />
+            <span class="chk-visual"></span>
+            <span class="chk-text"><strong>Mods</strong></span>
+          </label>
+          <label class="checkbox-card">
+            <input type="checkbox" id="editOptData" />
+            <span class="chk-visual"></span>
+            <span class="chk-text"><strong>Data</strong></span>
+          </label>
+          <label class="checkbox-card">
+            <input type="checkbox" id="editOptReshade" />
+            <span class="chk-visual"></span>
+            <span class="chk-text"><strong>ReShade .ini</strong></span>
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Nouvelle archive (optionnel)</span>
+            <input type="file" id="editPackFile" accept=".zip,.rar,.7z,.rpf" />
+          </label>
+          <label class="field">
+            <span>Nouveaux screenshots (max 3, optionnel)</span>
+            <input type="file" id="editPackImages" accept="image/*" multiple />
+          </label>
+        </div>
+        <div class="form-feedback hidden" id="editPackFeedback"></div>
+        <button type="submit" class="btn btn-primary btn-full" id="editPackSubmitBtn">Enregistrer les modifications</button>
+      </form>
     </div>
   </div>
 

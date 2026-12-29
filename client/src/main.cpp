@@ -11,6 +11,7 @@
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <tlhelp32.h>
 #include <winhttp.h>
 #include <wrl.h>
 #include <WebView2.h>
@@ -37,7 +38,8 @@
 #define FIVEPACK_API_URL "http://localhost:3000"
 #endif
 
-#define MIKAZ_APP_VERSION "4.1.1"
+#define MIKAZ_APP_VERSION "4.2.0"
+#define MIKAZ_COPYDATA_DEEPLINK 0x4D4B5A31
 
 #ifndef DWMWA_WINDOW_CORNER_PREFERENCE
 #define DWMWA_WINDOW_CORNER_PREFERENCE 33
@@ -54,6 +56,7 @@ constexpr UINT WM_WEBVIEW_DISPATCH = WM_APP + 1;
 static HWND g_hwnd = nullptr;
 static ComPtr<ICoreWebView2Controller> g_controller;
 static ComPtr<ICoreWebView2> g_webview;
+static std::string g_pendingDeepLink;
 
 static std::wstring Utf8ToWide(const std::string& str) {
     if (str.empty()) return L"";
@@ -210,6 +213,65 @@ static std::filesystem::path GetAppDataDir() {
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     return dir;
+}
+
+static bool IsFiveMRunning() {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return false;
+    PROCESSENTRY32W pe = {};
+    pe.dwSize = sizeof(pe);
+    bool running = false;
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            std::wstring exe = ToLowerWide(pe.szExeFile);
+            if (exe == L"fivem.exe" || exe == L"fivem_gtaprocess.exe" || exe.rfind(L"fivem_b", 0) == 0) {
+                running = true;
+                break;
+            }
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return running;
+}
+
+static void RegisterMikazProtocol() {
+    wchar_t exePath[MAX_PATH] = {};
+    if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0) return;
+
+    HKEY hKey = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Classes\\mikaz", 0, nullptr, 0, KEY_WRITE, nullptr, &hKey, nullptr) == ERROR_SUCCESS) {
+        const wchar_t* desc = L"URL:Mikaz Pack Protocol";
+        RegSetValueExW(hKey, nullptr, 0, REG_SZ, reinterpret_cast<const BYTE*>(desc), static_cast<DWORD>((wcslen(desc) + 1) * sizeof(wchar_t)));
+        RegSetValueExW(hKey, L"URL Protocol", 0, REG_SZ, reinterpret_cast<const BYTE*>(L""), sizeof(wchar_t));
+        RegCloseKey(hKey);
+    }
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Classes\\mikaz\\shell\\open\\command", 0, nullptr, 0, KEY_WRITE, nullptr, &hKey, nullptr) == ERROR_SUCCESS) {
+        std::wstring cmd = L"\"" + std::wstring(exePath) + L"\" \"%1\"";
+        RegSetValueExW(hKey, nullptr, 0, REG_SZ, reinterpret_cast<const BYTE*>(cmd.c_str()), static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t)));
+        RegCloseKey(hKey);
+    }
+}
+
+static std::string ExtractDeepLinkFromCmdLine(const std::wstring& cmdLine) {
+    std::string utf8 = WideToUtf8(cmdLine);
+    size_t pos = utf8.find("mikaz://");
+    if (pos == std::string::npos) return "";
+    size_t end = utf8.find_first_of(" \"\t\r\n", pos);
+    return end == std::string::npos ? utf8.substr(pos) : utf8.substr(pos, end - pos);
+}
+
+static bool HasSavedBackup() {
+    std::error_code ec;
+    std::filesystem::path b = GetAppDataDir() / L"backup";
+    return std::filesystem::exists(b / L"data", ec) || std::filesystem::exists(b / L"mods", ec);
+}
+
+static void BackupFolderBeforeReplace(const std::filesystem::path& src, const std::wstring& slotName) {
+    std::error_code ec;
+    if (!std::filesystem::exists(src, ec)) return;
+    std::filesystem::path dst = GetAppDataDir() / L"backup" / slotName;
+    std::filesystem::remove_all(dst, ec);
+    CopyDirectoryContents(src, dst, ec);
 }
 
 static std::filesystem::path GetDefaultFiveMAppDir() {
@@ -656,6 +718,7 @@ static void HandleApplyPack(const std::string& id, const std::string& extractedP
             if (!srcData.empty()) {
                 std::filesystem::path targetData = fiveMApp / L"citizen" / L"common" / L"data";
                 if (std::filesystem::exists(targetData, ec)) {
+                    BackupFolderBeforeReplace(targetData, L"data");
                     std::filesystem::remove_all(targetData, ec);
                     if (ec) {
                         DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de supprimer l'ancien data (ferme FiveM avant d'installer).\"}");
@@ -677,6 +740,7 @@ static void HandleApplyPack(const std::string& id, const std::string& extractedP
 
             if (!srcMods.empty()) {
                 if (deleteOldMods && std::filesystem::exists(targetMods, ec)) {
+                    BackupFolderBeforeReplace(targetMods, L"mods");
                     std::filesystem::remove_all(targetMods, ec);
                     if (ec) {
                         DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de supprimer l'ancien dossier mods (ferme FiveM avant d'installer).\"}");
@@ -879,7 +943,85 @@ static void HandleWebMessage(const std::string& json) {
         std::filesystem::path p = GetConfiguredFiveMAppDir();
         std::error_code ec;
         bool exists = std::filesystem::exists(p, ec);
-        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"path\":\"" + JsonEscape(WideToUtf8(p.wstring())) + "\",\"exists\":" + (exists ? "true" : "false") + "}");
+        bool hasBackup = HasSavedBackup();
+        bool fivemRunning = IsFiveMRunning();
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"path\":\"" + JsonEscape(WideToUtf8(p.wstring())) + "\",\"exists\":" + (exists ? "true" : "false") + ",\"hasBackup\":" + (hasBackup ? "true" : "false") + ",\"fiveMRunning\":" + (fivemRunning ? "true" : "false") + "}");
+        return;
+    }
+    if (action == "restore_backup") {
+        std::thread([id]() {
+            std::filesystem::path fiveMApp = GetConfiguredFiveMAppDir();
+            std::filesystem::path b = GetAppDataDir() / L"backup";
+            std::error_code ec;
+            if (!std::filesystem::exists(fiveMApp, ec)) {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"FiveM.app introuvable.\"}");
+                return;
+            }
+            int restored = 0;
+            if (std::filesystem::exists(b / L"data", ec)) {
+                std::filesystem::path targetData = fiveMApp / L"citizen" / L"common" / L"data";
+                std::filesystem::remove_all(targetData, ec);
+                if (CopyDirectoryContents(b / L"data", targetData, ec)) restored++;
+            }
+            if (std::filesystem::exists(b / L"mods", ec)) {
+                std::filesystem::path targetMods = fiveMApp / L"mods";
+                std::filesystem::remove_all(targetMods, ec);
+                if (CopyDirectoryContents(b / L"mods", targetMods, ec)) restored++;
+            }
+            if (restored == 0) {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Aucun backup disponible.\"}");
+            } else {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"summary\":\"Ancien pack restauré depuis le backup.\"}");
+            }
+        }).detach();
+        return;
+    }
+    if (action == "clear_fivem_cache") {
+        std::thread([id]() {
+            std::filesystem::path fiveMApp = GetConfiguredFiveMAppDir();
+            std::error_code ec;
+            int cleared = 0;
+            for (const wchar_t* sub : { L"cache", L"server-cache-priv" }) {
+                std::filesystem::path c = fiveMApp / L"data" / sub;
+                if (std::filesystem::exists(c, ec)) {
+                    std::filesystem::remove_all(c, ec);
+                    if (!ec) cleared++;
+                }
+            }
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"cleared\":" + std::to_string(cleared) + "}");
+        }).detach();
+        return;
+    }
+    if (action == "launch_fivem") {
+        std::filesystem::path fiveMApp = GetConfiguredFiveMAppDir();
+        std::filesystem::path fiveMExe = fiveMApp.parent_path() / L"FiveM.exe";
+        std::error_code ec;
+        if (std::filesystem::exists(fiveMExe, ec)) {
+            ShellExecuteW(nullptr, L"open", fiveMExe.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        } else {
+            ShellExecuteW(nullptr, L"open", L"fivem://", nullptr, nullptr, SW_SHOWNORMAL);
+        }
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
+        return;
+    }
+    if (action == "save_prefs") {
+        std::string prefs = ExtractJsonString(json, "prefs");
+        std::filesystem::path pPath = GetAppDataDir() / L"prefs.json";
+        std::ofstream out(pPath, std::ios::binary | std::ios::trunc);
+        out.write(prefs.data(), static_cast<std::streamsize>(prefs.size()));
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
+        return;
+    }
+    if (action == "load_prefs") {
+        std::filesystem::path pPath = GetAppDataDir() / L"prefs.json";
+        std::string prefs = "{}";
+        if (std::filesystem::exists(pPath)) {
+            std::ifstream in(pPath, std::ios::binary);
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            if (!ss.str().empty()) prefs = ss.str();
+        }
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"prefs\":\"" + JsonEscape(prefs) + "\"}");
         return;
     }
     if (action == "choose_fivem_dir") {
@@ -911,7 +1053,9 @@ static void HandleWebMessage(const std::string& json) {
         return;
     }
     if (action == "get_app_info") {
-        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"version\":\"" MIKAZ_APP_VERSION "\"}");
+        std::string dl = g_pendingDeepLink;
+        g_pendingDeepLink.clear();
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"version\":\"" MIKAZ_APP_VERSION "\",\"deepLink\":\"" + JsonEscape(dl) + "\"}");
         return;
     }
     if (action == "self_update") {
@@ -966,6 +1110,21 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             return 0;
         }
 
+        case WM_COPYDATA: {
+            auto* cds = reinterpret_cast<COPYDATASTRUCT*>(lParam);
+            if (cds && cds->dwData == MIKAZ_COPYDATA_DEEPLINK && cds->lpData && cds->cbData > 0) {
+                std::string url(static_cast<const char*>(cds->lpData), cds->cbData);
+                if (!url.empty() && url.back() == '\0') url.pop_back();
+                if (g_webview) {
+                    DispatchJsonToWebView("{\"event\":\"deep_link\",\"url\":\"" + JsonEscape(url) + "\"}");
+                } else {
+                    g_pendingDeepLink = url;
+                }
+                SetForegroundWindow(hwnd);
+            }
+            return TRUE;
+        }
+
         case WM_DESTROY:
             PostQuitMessage(0);
             return 0;
@@ -973,15 +1132,33 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
+int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR lpCmdLine, int nCmdShow) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
     wchar_t selfPath[MAX_PATH] = {};
     if (GetModuleFileNameW(nullptr, selfPath, MAX_PATH) > 0) {
         DeleteFileW((std::wstring(selfPath) + L".old").c_str());
     }
+    RegisterMikazProtocol();
+
+    if (lpCmdLine) {
+        g_pendingDeepLink = ExtractDeepLinkFromCmdLine(lpCmdLine);
+    }
 
     const wchar_t* CLASS_NAME = L"FivePackWindowClass";
+    if (!g_pendingDeepLink.empty()) {
+        HWND existing = FindWindowW(CLASS_NAME, nullptr);
+        if (existing) {
+            COPYDATASTRUCT cds = {};
+            cds.dwData = MIKAZ_COPYDATA_DEEPLINK;
+            cds.cbData = static_cast<DWORD>(g_pendingDeepLink.size() + 1);
+            cds.lpData = const_cast<char*>(g_pendingDeepLink.c_str());
+            SendMessageW(existing, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&cds));
+            ShowWindow(existing, SW_RESTORE);
+            SetForegroundWindow(existing);
+            return 0;
+        }
+    }
     WNDCLASSEXW wc = {};
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = WndProc;

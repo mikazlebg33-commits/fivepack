@@ -10,7 +10,7 @@ const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
-const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.1.1';
+const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.2.0';
 const CLIENT_DOWNLOAD_URL = process.env.CLIENT_DOWNLOAD_URL ||
   'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/Mikaz.exe';
 
@@ -54,12 +54,14 @@ const VALID_CATEGORIES = new Set([
   'pack-neige',
   'pack-gf',
   'pack-realiste',
+  'pack-communaute',
   'mods',
 ]);
 
 function normalizeCategory(cat) {
   const c = String(cat || '').trim().toLowerCase();
   if (VALID_CATEGORIES.has(c)) return c;
+  if (c.includes('communaut')) return 'pack-communaute';
   if (c.includes('realiste')) return 'pack-realiste';
   if (c.includes('mod') || c === 'blood-fx' || c === 'hud') return 'mods';
   return 'pack-opti';
@@ -182,8 +184,50 @@ function setSessionCookie(res, token) {
   });
 }
 
+function previewUrlsFor(pack) {
+  const imgs = Array.isArray(pack.previewImages) ? pack.previewImages : [];
+  if (imgs.length > 0) {
+    return imgs.map((_, idx) => `/api/packs/${pack.id}/preview/${idx}`);
+  }
+  return pack.hasPreviewImage ? [`/api/packs/${pack.id}/preview/0`] : ['/assets/mikaz-banner.webp'];
+}
+
 function previewUrlFor(pack) {
-  return pack.hasPreviewImage ? `/api/packs/${pack.id}/preview` : '/assets/mikaz-banner.webp';
+  return previewUrlsFor(pack)[0];
+}
+
+function serializePack(p) {
+  const { filePath, previewImagePath, previewImages, ...rest } = p;
+  const previewUrls = previewUrlsFor(p);
+  return {
+    ...rest,
+    previewUrl: previewUrls[0],
+    previewUrls,
+    hasArchive: Boolean(filePath),
+  };
+}
+
+function collectPreviewFiles(filesObj) {
+  const out = [];
+  if (filesObj?.previewImages) out.push(...filesObj.previewImages);
+  if (filesObj?.previewImage) out.push(...filesObj.previewImage);
+  return out.slice(0, 3);
+}
+
+function cleanupFiles(files) {
+  for (const f of files) {
+    if (f && f.path && fs.existsSync(f.path)) {
+      try { fs.unlinkSync(f.path); } catch {}
+    }
+  }
+}
+
+function unlinkPaths(paths) {
+  for (const p of paths || []) {
+    if (p && fs.existsSync(p)) {
+      try { fs.unlinkSync(p); } catch {}
+    }
+  }
 }
 
 app.set('trust proxy', 1);
@@ -277,20 +321,25 @@ app.get('/api/packs/public', async (_req, res) => {
   try {
     const packs = await db.listPacks();
     res.json({
-      packs: packs.map((p) => ({
-        id: p.id,
-        name: p.name,
-        version: p.version,
-        category: p.category,
-        description: p.description,
-        sizeLabel: p.sizeLabel,
-        accentColor: p.accentColor,
-        previewUrl: previewUrlFor(p),
-        hasMods: p.hasMods,
-        hasData: p.hasData,
-        hasReshade: p.hasReshade,
-        downloads: p.downloads,
-      })),
+      packs: packs.map((p) => {
+        const previewUrls = previewUrlsFor(p);
+        return {
+          id: p.id,
+          name: p.name,
+          version: p.version,
+          category: p.category,
+          description: p.description,
+          sizeLabel: p.sizeLabel,
+          accentColor: p.accentColor,
+          previewUrl: previewUrls[0],
+          previewUrls,
+          hasMods: p.hasMods,
+          hasData: p.hasData,
+          hasReshade: p.hasReshade,
+          downloads: p.downloads,
+          createdBy: p.createdBy,
+        };
+      }),
     });
   } catch (err) {
     console.error('Public packs error:', err);
@@ -301,24 +350,21 @@ app.get('/api/packs/public', async (_req, res) => {
 app.get('/api/packs', requireAuth, async (_req, res) => {
   try {
     const packs = await db.listPacks();
-    res.json({
-      packs: packs.map(({ filePath, previewImagePath, ...rest }) => ({
-        ...rest,
-        previewUrl: previewUrlFor(rest),
-        hasArchive: Boolean(filePath),
-      })),
-    });
+    res.json({ packs: packs.map(serializePack) });
   } catch (err) {
     console.error('Packs list error:', err);
     res.status(500).json({ error: 'Erreur lors de la récupération des packs.' });
   }
 });
 
-app.get('/api/packs/:id/preview', async (req, res) => {
+app.get('/api/packs/:id/preview/:idx?', async (req, res) => {
   try {
     const pack = await db.getPackById(req.params.id);
-    if (pack && pack.previewImagePath && fs.existsSync(pack.previewImagePath)) {
-      return res.sendFile(path.resolve(pack.previewImagePath));
+    const idx = Math.max(0, parseInt(req.params.idx || '0', 10) || 0);
+    const imgs = pack?.previewImages || [];
+    const target = imgs[idx] || pack?.previewImagePath;
+    if (target && fs.existsSync(target)) {
+      return res.sendFile(path.resolve(target));
     }
     return res.sendFile(path.join(__dirname, '..', 'public', 'assets', 'mikaz-banner.webp'));
   } catch {
@@ -332,7 +378,12 @@ app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
     if (!pack) {
       return res.status(404).json({ error: 'Pack introuvable.' });
     }
-    await db.incrementPackDownloads(pack.id);
+    if (pack.status !== 'approved' && req.user.role !== 'admin' && pack.authorId !== req.user.id) {
+      return res.status(403).json({ error: 'Pack en attente de validation.' });
+    }
+    if (pack.status === 'approved') {
+      await db.incrementPackDownloads(pack.id);
+    }
 
     const safeSlug = pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip';
     if (pack.filePath && fs.existsSync(pack.filePath)) {
@@ -373,19 +424,126 @@ app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
+// --- USER "MES PACKS" & COMMUNITY SUBMISSION ENDPOINTS ---
+app.get('/api/my-packs', requireAuth, async (req, res) => {
+  try {
+    const packs = await db.listPacks({ includeAll: true, authorId: req.user.id });
+    res.json({ packs: packs.map(serializePack) });
+  } catch (err) {
+    console.error('My packs error:', err);
+    res.status(500).json({ error: 'Erreur lors du chargement de tes packs.' });
+  }
+});
+
+app.post('/api/my-packs', requireAuth, upload.fields([
   { name: 'packFile', maxCount: 1 },
+  { name: 'previewImages', maxCount: 3 },
   { name: 'previewImage', maxCount: 1 },
 ]), async (req, res) => {
+  const packFile = req.files?.packFile?.[0] || null;
+  const previewFiles = collectPreviewFiles(req.files);
   try {
     const body = req.body || {};
-    const packFile = req.files?.packFile?.[0] || null;
-    const previewFile = req.files?.previewImage?.[0] || null;
-
     const name = (body.name || '').trim();
     if (!name) {
-      if (packFile && fs.existsSync(packFile.path)) fs.unlinkSync(packFile.path);
-      if (previewFile && fs.existsSync(previewFile.path)) fs.unlinkSync(previewFile.path);
+      cleanupFiles([packFile, ...previewFiles]);
+      return res.status(400).json({ error: 'Le nom du pack est obligatoire.' });
+    }
+    if (!packFile) {
+      cleanupFiles(previewFiles);
+      return res.status(400).json({ error: 'Tu dois importer ton archive (.zip ou .rar).' });
+    }
+
+    const fileSize = packFile.size;
+    const sizeLabel = formatBytes(fileSize);
+    let hasMods = parseBool(body.hasMods);
+    let hasData = parseBool(body.hasData);
+    let hasReshade = parseBool(body.hasReshade);
+
+    const lowerOrig = (packFile.originalname || '').toLowerCase();
+    if (lowerOrig.endsWith('.rpf')) {
+      hasMods = true;
+    } else if (lowerOrig.endsWith('.zip')) {
+      const detected = inspectZipCentralDirectory(packFile.path);
+      if (detected) {
+        hasMods = hasMods || detected.hasMods;
+        hasData = hasData || detected.hasData;
+        hasReshade = hasReshade || detected.hasReshade;
+      }
+    }
+
+    const submitNow = parseBool(body.submitNow);
+    const pack = await db.createPack({
+      name,
+      version: (body.version || 'v1.0').trim(),
+      category: 'pack-communaute',
+      description: (body.description || '').trim(),
+      sizeLabel,
+      fileName: packFile.originalname,
+      filePath: packFile.path,
+      fileSize,
+      previewImages: previewFiles.map((f) => f.path),
+      accentColor: '#e53935',
+      hasMods,
+      hasData,
+      hasReshade,
+      status: submitNow ? 'pending' : 'draft',
+      authorId: req.user.id,
+      createdBy: req.user.displayName || req.user.username,
+    });
+
+    res.status(201).json({ pack: serializePack(pack) });
+  } catch (err) {
+    cleanupFiles([packFile, ...previewFiles]);
+    console.error('My pack upload error:', err);
+    res.status(500).json({ error: 'Impossible d’importer ton pack.' });
+  }
+});
+
+app.post('/api/my-packs/:id/submit', requireAuth, async (req, res) => {
+  try {
+    const pack = await db.getPackById(req.params.id);
+    if (!pack || pack.authorId !== req.user.id) {
+      return res.status(404).json({ error: 'Pack introuvable.' });
+    }
+    const updated = await db.updatePack(pack.id, { status: 'pending', adminNote: '' });
+    res.json({ pack: serializePack(updated) });
+  } catch (err) {
+    console.error('Submit pack error:', err);
+    res.status(500).json({ error: 'Erreur lors de la demande de publication.' });
+  }
+});
+
+app.delete('/api/my-packs/:id', requireAuth, async (req, res) => {
+  try {
+    const pack = await db.getPackById(req.params.id);
+    if (!pack || (pack.authorId !== req.user.id && req.user.role !== 'admin')) {
+      return res.status(404).json({ error: 'Pack introuvable.' });
+    }
+    const removed = await db.deletePack(pack.id);
+    if (removed) {
+      unlinkPaths([removed.filePath, ...(removed.previewImages || [])]);
+    }
+    res.json({ ok: true, id: pack.id });
+  } catch (err) {
+    console.error('Delete my pack error:', err);
+    res.status(500).json({ error: 'Erreur lors de la suppression.' });
+  }
+});
+
+// --- ADMIN PACKS, SUBMISSIONS & USERS ---
+app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
+  { name: 'packFile', maxCount: 1 },
+  { name: 'previewImages', maxCount: 3 },
+  { name: 'previewImage', maxCount: 1 },
+]), async (req, res) => {
+  const packFile = req.files?.packFile?.[0] || null;
+  const previewFiles = collectPreviewFiles(req.files);
+  try {
+    const body = req.body || {};
+    const name = (body.name || '').trim();
+    if (!name) {
+      cleanupFiles([packFile, ...previewFiles]);
       return res.status(400).json({ error: 'Le nom du pack est obligatoire.' });
     }
 
@@ -423,23 +581,121 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.fields([
       fileName: packFile ? packFile.originalname : null,
       filePath: packFile ? packFile.path : null,
       fileSize,
-      previewImagePath: previewFile ? previewFile.path : null,
+      previewImages: previewFiles.map((f) => f.path),
       accentColor: (body.accentColor || '#e53935').trim(),
       hasMods,
       hasData,
       hasReshade,
+      status: 'approved',
+      authorId: req.user.id,
       createdBy: req.user.displayName || req.user.username,
     });
 
-    res.status(201).json({
-      pack: {
-        ...pack,
-        previewUrl: previewUrlFor(pack),
-      },
-    });
+    res.status(201).json({ pack: serializePack(pack) });
   } catch (err) {
+    cleanupFiles([packFile, ...previewFiles]);
     console.error('Admin upload error:', err);
     res.status(500).json({ error: 'Impossible d’uploader le pack.' });
+  }
+});
+
+app.patch('/api/admin/packs/:id', requireAuth, requireAdmin, upload.fields([
+  { name: 'packFile', maxCount: 1 },
+  { name: 'previewImages', maxCount: 3 },
+  { name: 'previewImage', maxCount: 1 },
+]), async (req, res) => {
+  const packFile = req.files?.packFile?.[0] || null;
+  const previewFiles = collectPreviewFiles(req.files);
+  try {
+    const existing = await db.getPackById(req.params.id);
+    if (!existing) {
+      cleanupFiles([packFile, ...previewFiles]);
+      return res.status(404).json({ error: 'Pack introuvable.' });
+    }
+    const body = req.body || {};
+    const updates = {};
+
+    if (body.name !== undefined && body.name.trim()) updates.name = body.name.trim();
+    if (body.version !== undefined && body.version.trim()) updates.version = body.version.trim();
+    if (body.category !== undefined) updates.category = normalizeCategory(body.category);
+    if (body.description !== undefined) updates.description = body.description.trim();
+
+    if (body.hasMods !== undefined) updates.hasMods = parseBool(body.hasMods);
+    if (body.hasData !== undefined) updates.hasData = parseBool(body.hasData);
+    if (body.hasReshade !== undefined) updates.hasReshade = parseBool(body.hasReshade);
+
+    if (packFile) {
+      updates.fileName = packFile.originalname;
+      updates.filePath = packFile.path;
+      updates.fileSize = packFile.size;
+      updates.sizeLabel = formatBytes(packFile.size);
+      const lowerOrig = (packFile.originalname || '').toLowerCase();
+      if (lowerOrig.endsWith('.rpf')) {
+        updates.hasMods = true;
+      } else {
+        const detected = inspectZipCentralDirectory(packFile.path);
+        if (detected) {
+          updates.hasMods = Boolean(updates.hasMods ?? existing.hasMods) || detected.hasMods;
+          updates.hasData = Boolean(updates.hasData ?? existing.hasData) || detected.hasData;
+          updates.hasReshade = Boolean(updates.hasReshade ?? existing.hasReshade) || detected.hasReshade;
+        }
+      }
+      if (existing.filePath && existing.filePath !== packFile.path) {
+        unlinkPaths([existing.filePath]);
+      }
+    }
+
+    if (previewFiles.length > 0) {
+      updates.previewImages = previewFiles.map((f) => f.path);
+      unlinkPaths(existing.previewImages || []);
+    }
+
+    const updated = await db.updatePack(existing.id, updates);
+    res.json({ pack: serializePack(updated) });
+  } catch (err) {
+    cleanupFiles([packFile, ...previewFiles]);
+    console.error('Admin edit pack error:', err);
+    res.status(500).json({ error: 'Erreur lors de la modification du pack.' });
+  }
+});
+
+app.get('/api/admin/submissions', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const pending = await db.listPacks({ includeAll: true, status: 'pending' });
+    res.json({ submissions: pending.map(serializePack) });
+  } catch (err) {
+    console.error('Admin submissions error:', err);
+    res.status(500).json({ error: 'Erreur chargement des demandes.' });
+  }
+});
+
+app.post('/api/admin/submissions/:id/approve', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const updated = await db.updatePack(req.params.id, {
+      status: 'approved',
+      category: 'pack-communaute',
+      adminNote: '',
+    });
+    if (!updated) return res.status(404).json({ error: 'Demande introuvable.' });
+    res.json({ pack: serializePack(updated) });
+  } catch (err) {
+    console.error('Approve submission error:', err);
+    res.status(500).json({ error: 'Erreur lors de la validation.' });
+  }
+});
+
+app.post('/api/admin/submissions/:id/reject', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const note = (req.body?.adminNote || 'Refusé par un administrateur.').trim();
+    const updated = await db.updatePack(req.params.id, {
+      status: 'rejected',
+      adminNote: note,
+    });
+    if (!updated) return res.status(404).json({ error: 'Demande introuvable.' });
+    res.json({ pack: serializePack(updated) });
+  } catch (err) {
+    console.error('Reject submission error:', err);
+    res.status(500).json({ error: 'Erreur lors du refus.' });
   }
 });
 
@@ -449,16 +705,33 @@ app.delete('/api/admin/packs/:id', requireAuth, requireAdmin, async (req, res) =
     if (!removed) {
       return res.status(404).json({ error: 'Pack introuvable.' });
     }
-    if (removed.filePath && fs.existsSync(removed.filePath)) {
-      fs.unlinkSync(removed.filePath);
-    }
-    if (removed.previewImagePath && fs.existsSync(removed.previewImagePath)) {
-      fs.unlinkSync(removed.previewImagePath);
-    }
+    unlinkPaths([removed.filePath, ...(removed.previewImages || [])]);
     res.json({ ok: true, id: removed.id });
   } catch (err) {
     console.error('Admin delete pack error:', err);
     res.status(500).json({ error: 'Erreur lors de la suppression du pack.' });
+  }
+});
+
+app.patch('/api/admin/users/:id/role', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    const role = req.body?.role === 'admin' ? 'admin' : 'user';
+    if (targetId === req.user.id && role !== 'admin') {
+      return res.status(400).json({ error: 'Tu ne peux pas te retirer ton propre rôle admin.' });
+    }
+    const target = await db.findUserById(targetId);
+    if (!target) {
+      return res.status(404).json({ error: 'Utilisateur introuvable.' });
+    }
+    if (target.username.toLowerCase() === 'mikaz' && role !== 'admin') {
+      return res.status(400).json({ error: 'Le compte principal Mikaz doit rester administrateur.' });
+    }
+    const updated = await db.updateUserRole(targetId, role);
+    res.json({ user: updated });
+  } catch (err) {
+    console.error('Admin role update error:', err);
+    res.status(500).json({ error: 'Erreur lors de la mise à jour du rôle.' });
   }
 });
 

@@ -246,6 +246,18 @@
     .p-badge.on { color: var(--green); background: var(--green-soft); }
     .pack-card-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
     .btn-view { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .fivem-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn-mini-warn { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .btn-mini-green { background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.35); border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .pack-card.installed { border-color: var(--green); }
+    .installed-pill { background: var(--green); color: #052e16; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+    .fav-btn { background: rgba(0,0,0,0.52); border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 26px; height: 26px; border-radius: 8px; font-size: 13px; cursor: pointer; display: grid; place-items: center; }
+    .fav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .gallery-wrap { position: relative; margin-bottom: 12px; }
+    .gallery-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.65); color: #fff; border: 1px solid rgba(255,255,255,0.2); width: 32px; height: 32px; border-radius: 999px; font-size: 18px; cursor: pointer; }
+    .gallery-btn.prev { left: 8px; }
+    .gallery-btn.next { right: 8px; }
+    .gallery-count { position: absolute; bottom: 8px; right: 10px; background: rgba(0,0,0,0.72); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 
     /* ================= MODALS ================= */
     .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 60; }
@@ -399,7 +411,12 @@
           <span class="fivem-badge ok" id="fiveMBadge">FiveM détecté ✓</span>
           <span class="fivem-path-txt" id="fiveMPathTxt">Détection de FiveM.app...</span>
         </div>
-        <button type="button" class="btn-mini-path" id="changeFiveMBtn">Changer dossier FiveM</button>
+        <div class="fivem-actions">
+          <button type="button" class="btn-mini-warn hidden" id="restoreBackupBtn">Restaurer backup</button>
+          <button type="button" class="btn-mini-path" id="clearCacheBtn">Vider cache</button>
+          <button type="button" class="btn-mini-green" id="launchFiveMBtn">Lancer FiveM</button>
+          <button type="button" class="btn-mini-path" id="changeFiveMBtn">Changer dossier</button>
+        </div>
       </div>
 
       <div class="hero-row">
@@ -442,7 +459,9 @@
         <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
         <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
         <button type="button" class="cat-tab" data-cat="pack-realiste">Pack Réaliste</button>
+        <button type="button" class="cat-tab" data-cat="pack-communaute">Packs communauté</button>
         <button type="button" class="cat-tab" data-cat="mods">Mods</button>
+        <button type="button" class="cat-tab" data-cat="favoris">★ Favoris</button>
       </div>
 
       <div class="packs-grid" id="packsGrid"></div>
@@ -466,7 +485,12 @@
   <!-- VIEW PACK MODAL -->
   <div class="modal-bg hidden" id="viewPackModal">
     <div class="install-modal" style="width:520px;">
-      <img src="mikaz-banner.webp" alt="Aperçu" class="preview-hero-img" id="viewPackImg" />
+      <div class="gallery-wrap">
+        <img src="mikaz-banner.webp" alt="Aperçu" class="preview-hero-img" id="viewPackImg" style="margin-bottom:0;" />
+        <button type="button" class="gallery-btn prev hidden" id="viewGalleryPrev">‹</button>
+        <button type="button" class="gallery-btn next hidden" id="viewGalleryNext">›</button>
+        <span class="gallery-count hidden" id="viewGalleryCount">1 / 1</span>
+      </div>
       <h3 id="viewPackTitle">Nom du pack</h3>
       <p class="install-sub" id="viewPackDesc">Description...</p>
       <div class="pack-badges" id="viewPackBadges" style="margin-bottom:16px;"></div>
@@ -547,19 +571,26 @@
       'pack-neige': 'Pack Neige',
       'pack-gf': 'Pack GF',
       'pack-realiste': 'Pack Réaliste',
+      'pack-communaute': 'Packs communauté',
       'mods': 'Mods',
+      'favoris': '★ Favoris',
     };
-    const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'pack-realiste', 'mods'];
+    const PACK_CATEGORIES = ['pack-opti', 'pack-alltime', 'pack-onetime', 'pack-neige', 'pack-gf', 'pack-realiste', 'pack-communaute', 'mods', 'favoris'];
     const catLabel = (c) => CATEGORY_LABELS[c] || 'Pack Opti';
 
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
       user: null,
-      appVersion: '4.1.0',
+      appVersion: '4.2.0',
       packs: [],
       selectedId: null,
       activePack: null,
       activeCategory: 'pack-opti',
+      favorites: [],
+      installedPackId: null,
+      pendingDeepLinkPackId: null,
+      viewGalleryImgs: [],
+      viewGalleryIdx: 0,
       pendingRequests: new Map(),
       reqSeq: 1,
       activeDownloadId: null,
@@ -583,6 +614,10 @@
     if (window.chrome && window.chrome.webview) {
       window.chrome.webview.addEventListener('message', (ev) => {
         const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+        if (msg.event === 'deep_link' && msg.url) {
+          handleDeepLinkUrl(msg.url);
+          return;
+        }
         if (msg.type === 'download_progress' && msg.id === state.activeDownloadId) {
           el('installBar').style.width = msg.phase === 'unzip' ? '68%' : `${Math.min(55, Math.round((msg.percent || 0) * 0.55))}%`;
           el('installLog').textContent = msg.phase === 'unzip' ? 'Décompression automatique du .zip...' : `Téléchargement... ${msg.percent || 0}%`;
@@ -652,17 +687,76 @@
       return (p && p.hasPreviewImage && p.previewUrl) ? `${API_BASE}${p.previewUrl}` : 'mikaz-banner.webp';
     }
 
+    function packGallerySrcs(p) {
+      if (p && Array.isArray(p.previewUrls) && p.previewUrls.length && p.hasPreviewImage) {
+        return p.previewUrls.map((u) => `${API_BASE}${u}`);
+      }
+      return [packBannerSrc(p)];
+    }
+
+    function setViewGallerySlide(idx) {
+      const imgs = state.viewGalleryImgs.length ? state.viewGalleryImgs : ['mikaz-banner.webp'];
+      state.viewGalleryIdx = ((idx % imgs.length) + imgs.length) % imgs.length;
+      el('viewPackImg').src = imgs[state.viewGalleryIdx];
+      el('viewGalleryPrev').classList.toggle('hidden', imgs.length <= 1);
+      el('viewGalleryNext').classList.toggle('hidden', imgs.length <= 1);
+      el('viewGalleryCount').classList.toggle('hidden', imgs.length <= 1);
+      el('viewGalleryCount').textContent = `${state.viewGalleryIdx + 1} / ${imgs.length}`;
+    }
+
     function openViewPackModal(pack) {
       state.activePack = pack;
-      el('viewPackImg').src = packBannerSrc(pack);
+      state.viewGalleryImgs = packGallerySrcs(pack);
+      setViewGallerySlide(0);
       el('viewPackTitle').textContent = `${pack.name} (${catLabel(pack.category)})`;
       el('viewPackDesc').textContent = pack.description || 'Pack FiveM prêt à être dézippé et appliqué.';
       const hasM = pack.hasMods ?? pack.deleteCurrentMods, hasD = pack.hasData ?? pack.replaceData, hasR = pack.hasReshade ?? pack.installReshade;
       el('viewPackBadges').innerHTML = `<span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span><span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span><span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ .ini' : 'Sans .ini'}</span>`;
       el('viewPackModal').classList.remove('hidden');
     }
+    el('viewGalleryPrev').addEventListener('click', () => setViewGallerySlide(state.viewGalleryIdx - 1));
+    el('viewGalleryNext').addEventListener('click', () => setViewGallerySlide(state.viewGalleryIdx + 1));
     el('closeViewPackBtn').addEventListener('click', () => el('viewPackModal').classList.add('hidden'));
     el('viewPackInstallBtn').addEventListener('click', () => { el('viewPackModal').classList.add('hidden'); if (state.activePack) openUserOptionsModal(state.activePack); });
+
+    async function loadPrefs() {
+      try {
+        const res = await nativeCall('load_prefs');
+        const p = JSON.parse(res.prefs || '{}');
+        state.favorites = Array.isArray(p.favorites) ? p.favorites : [];
+        state.installedPackId = p.installedPackId || null;
+      } catch (_) {}
+    }
+
+    async function savePrefs() {
+      try {
+        await nativeCall('save_prefs', {
+          prefs: JSON.stringify({ favorites: state.favorites, installedPackId: state.installedPackId }),
+        });
+      } catch (_) {}
+    }
+
+    function toggleFavorite(packId) {
+      const i = state.favorites.indexOf(packId);
+      if (i >= 0) state.favorites.splice(i, 1);
+      else state.favorites.push(packId);
+      savePrefs();
+      renderPacks();
+    }
+
+    function handleDeepLinkUrl(url) {
+      const m = String(url || '').match(/mikaz:\/\/pack\/([a-zA-Z0-9_-]+)/i);
+      if (!m) return;
+      const packId = m[1];
+      const found = state.packs.find((p) => p.id === packId);
+      if (found) {
+        state.activeCategory = found.category || 'pack-opti';
+        renderPacks();
+        openUserOptionsModal(found);
+      } else {
+        state.pendingDeepLinkPackId = packId;
+      }
+    }
 
     document.querySelectorAll('#catBar .cat-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
@@ -674,7 +768,9 @@
     function updateCategoryTabs() {
       document.querySelectorAll('#catBar .cat-tab').forEach((tab) => {
         const cat = tab.getAttribute('data-cat');
-        const cnt = state.packs.filter((p) => (p.category || 'pack-opti') === cat).length;
+        const cnt = cat === 'favoris'
+          ? state.packs.filter((p) => state.favorites.includes(p.id)).length
+          : state.packs.filter((p) => (p.category || 'pack-opti') === cat).length;
         tab.textContent = cnt > 0 ? `${catLabel(cat)} (${cnt})` : catLabel(cat);
         tab.classList.toggle('active', cat === state.activeCategory);
       });
@@ -683,7 +779,13 @@
     function renderPacks() {
       updateCategoryTabs();
       const q = el('searchInput').value.trim().toLowerCase();
-      const filtered = state.packs.filter((p) => (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase() && (p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)));
+      const filtered = state.packs.filter((p) => {
+        const matchCat = state.activeCategory === 'favoris'
+          ? state.favorites.includes(p.id)
+          : (p.category || 'pack-opti').toLowerCase() === state.activeCategory.toLowerCase();
+        const matchQ = !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
       el('statPackCount').textContent = state.packs.length;
       const grid = el('packsGrid');
       if (filtered.length === 0) {
@@ -692,11 +794,16 @@
       }
       grid.innerHTML = filtered.map((p) => {
         const hasM = p.hasMods ?? p.deleteCurrentMods, hasD = p.hasData ?? p.replaceData, hasR = p.hasReshade ?? p.installReshade;
+        const isFav = state.favorites.includes(p.id);
+        const isInstalled = state.installedPackId === p.id;
         return `
-          <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}">
+          <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''} ${isInstalled ? 'installed' : ''}" data-id="${escapeHtml(p.id)}">
             <div class="pack-cover" style="background-image:url('${escapeHtml(packBannerSrc(p))}')">
               <span class="cover-pill">${escapeHtml(catLabel(p.category))} • ${escapeHtml(p.version || 'v1.0')}</span>
-              <span class="cover-pill">${escapeHtml(p.sizeLabel || 'Pack')}</span>
+              <div style="display:flex;gap:5px;align-items:center;">
+                ${isInstalled ? '<span class="installed-pill">INSTALLÉ ✓</span>' : `<span class="cover-pill">${escapeHtml(p.sizeLabel || 'Pack')}</span>`}
+                <button type="button" class="fav-btn ${isFav ? 'active' : ''}" data-fav="${escapeHtml(p.id)}" title="Favori">${isFav ? '♥' : '♡'}</button>
+              </div>
             </div>
             <div class="pack-name">${escapeHtml(p.name)}</div>
             <div class="pack-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement.')}</div>
@@ -707,12 +814,13 @@
             </div>
             <div class="pack-card-actions">
               <button type="button" class="btn-view" data-view="${escapeHtml(p.id)}">Voir le pack</button>
-              <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">Télécharger</button>
+              <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">${isInstalled ? 'Réinstaller' : 'Télécharger'}</button>
             </div>
           </div>
         `;
       }).join('');
       grid.querySelectorAll('.pack-card').forEach((card) => card.addEventListener('click', (e) => { if (!e.target.closest('button')) updateSelectedPanel(state.packs.find((x) => x.id === card.getAttribute('data-id'))); }));
+      grid.querySelectorAll('[data-fav]').forEach((btn) => btn.addEventListener('click', (e) => { e.stopPropagation(); toggleFavorite(btn.getAttribute('data-fav')); }));
       grid.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', () => openViewPackModal(state.packs.find((x) => x.id === btn.getAttribute('data-view')))));
       grid.querySelectorAll('.pack-dl-btn').forEach((btn) => btn.addEventListener('click', () => openUserOptionsModal(state.packs.find((x) => x.id === btn.getAttribute('data-dl')))));
       if (!state.selectedId && filtered[0]) updateSelectedPanel(filtered[0]);
@@ -775,6 +883,10 @@
           if (useData) mark('data', dlRes.foundData, 'Remplacé ✓', 'Absent');
           if (useMods || isModCat) mark('mods', dlRes.foundMods, 'Installé ✓', 'Absent');
           if (useReshade) mark('reshade', dlRes.foundIniCount > 0, dlRes.foundIniNames || 'Copié ✓', 'Aucun .ini');
+          state.installedPackId = pack.id;
+          await savePrefs();
+          renderPacks();
+          refreshFiveMInfo();
         }
         el('installBar').style.width = '100%'; el('installLog').textContent = applyRes.summary || 'Installation terminée !';
       } catch (err) {
@@ -787,8 +899,9 @@
     async function checkAppUpdates() {
       try {
         const info = await nativeCall('get_app_info');
-        state.appVersion = info.version || '4.1.0';
+        state.appVersion = info.version || '4.2.0';
         el('appVerLabel').textContent = `v${state.appVersion}`;
+        if (info.deepLink) handleDeepLinkUrl(info.deepLink);
         const res = await nativeCall('http_request', { method: 'GET', path: '/api/client/version' });
         const remote = JSON.parse(res.body || '{}');
         if (remote.version && remote.version !== state.appVersion) {
@@ -818,10 +931,37 @@
       try {
         const info = await nativeCall('get_fivem_info');
         el('fiveMPathTxt').textContent = info.path || '%LOCALAPPDATA%\\FiveM\\FiveM.app';
-        el('fiveMBadge').textContent = info.exists ? 'FiveM détecté ✓' : 'FiveM introuvable';
-        el('fiveMBadge').className = `fivem-badge ${info.exists ? 'ok' : 'missing'}`;
+        el('fiveMBadge').textContent = info.fiveMRunning
+          ? 'FiveM ouvert (ferme-le avant d’installer)'
+          : (info.exists ? 'FiveM détecté ✓' : 'FiveM introuvable');
+        el('fiveMBadge').className = `fivem-badge ${info.exists && !info.fiveMRunning ? 'ok' : 'missing'}`;
+        el('restoreBackupBtn').classList.toggle('hidden', !info.hasBackup);
       } catch (_) {}
     }
+    el('restoreBackupBtn').addEventListener('click', async () => {
+      el('restoreBackupBtn').disabled = true;
+      try {
+        const r = await nativeCall('restore_backup');
+        alert(r.summary || 'Backup restauré !');
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        el('restoreBackupBtn').disabled = false;
+      }
+    });
+    el('clearCacheBtn').addEventListener('click', async () => {
+      el('clearCacheBtn').disabled = true;
+      try {
+        await nativeCall('clear_fivem_cache');
+        el('clearCacheBtn').textContent = 'Cache vidé ✓';
+        setTimeout(() => { el('clearCacheBtn').textContent = 'Vider cache'; }, 2000);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        el('clearCacheBtn').disabled = false;
+      }
+    });
+    el('launchFiveMBtn').addEventListener('click', () => nativeCall('launch_fivem').catch(() => {}));
     el('changeFiveMBtn').addEventListener('click', async () => {
       const info = await nativeCall('choose_fivem_dir').catch(() => null);
       if (info && info.path) {
@@ -832,6 +972,7 @@
     });
 
     async function loadPacks() {
+      await loadPrefs();
       const res = await nativeCall('http_request', { method: 'GET', path: '/api/packs', token: state.token });
       const data = JSON.parse(res.body);
       if (res.status >= 400) throw new Error(data.error || 'Session expirée');
@@ -841,6 +982,11 @@
         if (firstPopulated) state.activeCategory = firstPopulated;
       }
       renderPacks();
+      if (state.pendingDeepLinkPackId) {
+        const pid = state.pendingDeepLinkPackId;
+        state.pendingDeepLinkPackId = null;
+        handleDeepLinkUrl(`mikaz://pack/${pid}`);
+      }
     }
 
     function enterApp(user) {

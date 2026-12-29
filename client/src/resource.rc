@@ -1,8 +1,8 @@
 1 ICON "mikaz.ico"
 
 1 VERSIONINFO
-FILEVERSION     4,1,1,0
-PRODUCTVERSION  4,1,1,0
+FILEVERSION     4,2,0,0
+PRODUCTVERSION  4,2,0,0
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          0x40004L
@@ -15,12 +15,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Mikaz\0"
             VALUE "FileDescription",  "Mikaz - Gestionnaire de Packs FiveM\0"
-            VALUE "FileVersion",      "4.1.1.0\0"
+            VALUE "FileVersion",      "4.2.0.0\0"
             VALUE "InternalName",     "Mikaz\0"
             VALUE "LegalCopyright",   "Copyright (C) 2026 Mikaz\0"
             VALUE "OriginalFilename", "Mikaz.exe\0"
             VALUE "ProductName",      "Mikaz\0"
-            VALUE "ProductVersion",   "4.1.1.0\0"
+            VALUE "ProductVersion",   "4.2.0.0\0"
         END
     END
     BLOCK "VarFileInfo"

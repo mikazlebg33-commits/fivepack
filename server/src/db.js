@@ -28,10 +28,27 @@ function saveLocalStore(store) {
   fs.writeFileSync(DB_JSON_PATH, JSON.stringify(store, null, 2));
 }
 
+function parsePreviewImages(row) {
+  const raw = row.preview_images ?? row.previewImages;
+  let arr = [];
+  if (Array.isArray(raw)) {
+    arr = raw.filter(Boolean);
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) arr = parsed.filter(Boolean);
+    } catch {}
+  }
+  const single = row.preview_image_path || row.previewImagePath;
+  if (arr.length === 0 && single) arr = [single];
+  return arr;
+}
+
 function formatPack(row) {
   const hasMods = Boolean(row.has_mods ?? row.hasMods ?? row.delete_current_mods ?? row.deleteCurrentMods);
   const hasData = Boolean(row.has_data ?? row.hasData ?? row.replace_data ?? row.replaceData);
   const hasReshade = Boolean(row.has_reshade ?? row.hasReshade ?? row.install_reshade ?? row.installReshade);
+  const previewImages = parsePreviewImages(row);
 
   return {
     id: row.id,
@@ -43,8 +60,9 @@ function formatPack(row) {
     fileName: row.file_name || row.fileName || null,
     filePath: row.file_path || row.filePath || null,
     fileSize: Number(row.file_size || row.fileSize || 0),
-    previewImagePath: row.preview_image_path || row.previewImagePath || null,
-    hasPreviewImage: Boolean(row.preview_image_path || row.previewImagePath),
+    previewImagePath: previewImages[0] || null,
+    previewImages,
+    hasPreviewImage: previewImages.length > 0,
     accentColor: row.accent_color || row.accentColor || '#e53935',
     hasMods,
     hasData,
@@ -54,6 +72,9 @@ function formatPack(row) {
     replaceData: hasData,
     installReshade: hasReshade,
     downloads: Number(row.downloads || 0),
+    status: row.status || 'approved',
+    authorId: row.author_id || row.authorId || null,
+    adminNote: row.admin_note || row.adminNote || '',
     createdBy: row.created_by || row.createdBy || 'Mikaz',
     createdAt: row.created_at || row.createdAt,
   };
@@ -167,9 +188,13 @@ async function initDb() {
       );
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'pack-opti';
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS preview_image_path TEXT;
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS preview_images TEXT;
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_mods BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_data BOOLEAN NOT NULL DEFAULT FALSE;
       ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_reshade BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'approved';
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS author_id TEXT;
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS admin_note TEXT;
     `);
 
     // Migrate deprecated categories (PvP, Roleplay, FPS, blood-fx, hud, mods-realiste) to the 6 clean categories
@@ -422,13 +447,36 @@ async function createUser(username, password) {
   return { id: user.id, username: user.username, displayName: user.displayName, role: user.role, createdAt: user.createdAt };
 }
 
-async function listPacks() {
+async function listPacks({ includeAll = false, status = null, authorId = null } = {}) {
   if (usePostgres()) {
-    const res = await pool.query('SELECT * FROM packs ORDER BY created_at DESC');
+    const conds = [];
+    const params = [];
+    if (!includeAll && !status && !authorId) {
+      conds.push(`COALESCE(status, 'approved') = 'approved'`);
+    }
+    if (status) {
+      params.push(status);
+      conds.push(`COALESCE(status, 'approved') = $${params.length}`);
+    }
+    if (authorId) {
+      params.push(authorId);
+      conds.push(`author_id = $${params.length}`);
+    }
+    const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+    const res = await pool.query(`SELECT * FROM packs ${where} ORDER BY created_at DESC`, params);
     return res.rows.map(formatPack);
   }
   const store = getLocalStore();
-  return [...store.packs].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(formatPack);
+  return [...store.packs]
+    .filter((p) => {
+      const st = p.status || 'approved';
+      if (!includeAll && !status && !authorId && st !== 'approved') return false;
+      if (status && st !== status) return false;
+      if (authorId && p.authorId !== authorId) return false;
+      return true;
+    })
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .map(formatPack);
 }
 
 async function getPackById(id) {
@@ -446,11 +494,15 @@ async function createPack(packInput) {
   const hasMods = Boolean(packInput.hasMods);
   const hasData = Boolean(packInput.hasData);
   const hasReshade = Boolean(packInput.hasReshade);
+  const previewImages = Array.isArray(packInput.previewImages)
+    ? packInput.previewImages.filter(Boolean)
+    : (packInput.previewImagePath ? [packInput.previewImagePath] : []);
+  const status = packInput.status || 'approved';
 
   if (usePostgres()) {
     const res = await pool.query(
-      `INSERT INTO packs (id, name, version, category, description, size_label, file_name, file_path, file_size, preview_image_path, accent_color, has_mods, has_data, has_reshade, delete_current_mods, replace_data, install_reshade, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$12,$13,$14,$15) RETURNING *`,
+      `INSERT INTO packs (id, name, version, category, description, size_label, file_name, file_path, file_size, preview_image_path, preview_images, accent_color, has_mods, has_data, has_reshade, delete_current_mods, replace_data, install_reshade, status, author_id, admin_note, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$13,$14,$15,$16,$17,$18,$19) RETURNING *`,
       [
         id,
         packInput.name,
@@ -461,11 +513,15 @@ async function createPack(packInput) {
         packInput.fileName || null,
         packInput.filePath || null,
         packInput.fileSize || 0,
-        packInput.previewImagePath || null,
+        previewImages[0] || null,
+        JSON.stringify(previewImages),
         packInput.accentColor || '#e53935',
         hasMods,
         hasData,
         hasReshade,
+        status,
+        packInput.authorId || null,
+        packInput.adminNote || '',
         packInput.createdBy || 'Mikaz',
       ]
     );
@@ -482,18 +538,84 @@ async function createPack(packInput) {
     fileName: packInput.fileName || null,
     filePath: packInput.filePath || null,
     fileSize: packInput.fileSize || 0,
-    previewImagePath: packInput.previewImagePath || null,
+    previewImagePath: previewImages[0] || null,
+    previewImages,
     accentColor: packInput.accentColor || '#e53935',
     hasMods,
     hasData,
     hasReshade,
     downloads: 0,
+    status,
+    authorId: packInput.authorId || null,
+    adminNote: packInput.adminNote || '',
     createdBy: packInput.createdBy || 'Mikaz',
     createdAt: new Date().toISOString(),
   };
   store.packs.push(pack);
   saveLocalStore(store);
   return formatPack(pack);
+}
+
+async function updatePack(id, updates) {
+  if (usePostgres()) {
+    const cur = await getPackById(id);
+    if (!cur) return null;
+    const nextImages = updates.previewImages !== undefined ? updates.previewImages : cur.previewImages;
+    const nextMods = updates.hasMods !== undefined ? Boolean(updates.hasMods) : cur.hasMods;
+    const nextData = updates.hasData !== undefined ? Boolean(updates.hasData) : cur.hasData;
+    const nextReshade = updates.hasReshade !== undefined ? Boolean(updates.hasReshade) : cur.hasReshade;
+
+    const res = await pool.query(
+      `UPDATE packs SET
+         name = $2,
+         version = $3,
+         category = $4,
+         description = $5,
+         size_label = $6,
+         file_name = $7,
+         file_path = $8,
+         file_size = $9,
+         preview_image_path = $10,
+         preview_images = $11,
+         has_mods = $12,
+         has_data = $13,
+         has_reshade = $14,
+         delete_current_mods = $12,
+         replace_data = $13,
+         install_reshade = $14,
+         status = $15,
+         admin_note = $16
+       WHERE id = $1 RETURNING *`,
+      [
+        id,
+        updates.name !== undefined ? updates.name : cur.name,
+        updates.version !== undefined ? updates.version : cur.version,
+        updates.category !== undefined ? updates.category : cur.category,
+        updates.description !== undefined ? updates.description : cur.description,
+        updates.sizeLabel !== undefined ? updates.sizeLabel : cur.sizeLabel,
+        updates.fileName !== undefined ? updates.fileName : cur.fileName,
+        updates.filePath !== undefined ? updates.filePath : cur.filePath,
+        updates.fileSize !== undefined ? updates.fileSize : cur.fileSize,
+        nextImages[0] || null,
+        JSON.stringify(nextImages),
+        nextMods,
+        nextData,
+        nextReshade,
+        updates.status !== undefined ? updates.status : cur.status,
+        updates.adminNote !== undefined ? updates.adminNote : cur.adminNote,
+      ]
+    );
+    return res.rows[0] ? formatPack(res.rows[0]) : null;
+  }
+  const store = getLocalStore();
+  const p = store.packs.find((x) => x.id === id);
+  if (!p) return null;
+  Object.assign(p, updates);
+  if (Array.isArray(updates.previewImages)) {
+    p.previewImagePath = updates.previewImages[0] || null;
+  }
+  saveLocalStore(store);
+  return formatPack(p);
 }
 
 async function incrementPackDownloads(id) {
@@ -522,17 +644,40 @@ async function deletePack(id) {
   return formatPack(removed);
 }
 
+async function updateUserRole(userId, role) {
+  const safeRole = role === 'admin' ? 'admin' : 'user';
+  if (usePostgres()) {
+    const res = await pool.query(
+      'UPDATE users SET role = $2 WHERE id = $1 RETURNING id, username, display_name, role, created_at',
+      [userId, safeRole]
+    );
+    if (!res.rows[0]) return null;
+    const u = res.rows[0];
+    return { id: u.id, username: u.username, displayName: u.display_name, role: u.role, createdAt: u.created_at };
+  }
+  const store = getLocalStore();
+  const u = store.users.find((x) => x.id === userId);
+  if (!u) return null;
+  u.role = safeRole;
+  saveLocalStore(store);
+  return { id: u.id, username: u.username, displayName: u.displayName, role: u.role, createdAt: u.createdAt };
+}
+
 async function getAdminStats() {
   if (usePostgres()) {
-    const [uRes, pRes, listRes] = await Promise.all([
+    const [uRes, pRes, pendRes, topRes, listRes] = await Promise.all([
       pool.query('SELECT COUNT(*)::int AS count FROM users'),
-      pool.query('SELECT COUNT(*)::int AS count, COALESCE(SUM(downloads), 0)::int AS total_downloads FROM packs'),
-      pool.query('SELECT id, username, display_name, role, created_at FROM users ORDER BY created_at DESC LIMIT 30'),
+      pool.query("SELECT COUNT(*)::int AS count, COALESCE(SUM(downloads), 0)::int AS total_downloads FROM packs WHERE COALESCE(status, 'approved') = 'approved'"),
+      pool.query("SELECT COUNT(*)::int AS count FROM packs WHERE status = 'pending'"),
+      pool.query("SELECT id, name, category, version, downloads FROM packs WHERE COALESCE(status, 'approved') = 'approved' ORDER BY downloads DESC LIMIT 5"),
+      pool.query('SELECT id, username, display_name, role, created_at FROM users ORDER BY created_at DESC LIMIT 100'),
     ]);
     return {
       userCount: uRes.rows[0].count,
       packCount: pRes.rows[0].count,
+      pendingCount: pendRes.rows[0].count,
       totalDownloads: pRes.rows[0].total_downloads,
+      topPacks: topRes.rows,
       users: listRes.rows.map((u) => ({
         id: u.id,
         username: u.username,
@@ -543,11 +688,17 @@ async function getAdminStats() {
     };
   }
   const store = getLocalStore();
+  const approved = store.packs.filter((p) => (p.status || 'approved') === 'approved');
+  const pendingCount = store.packs.filter((p) => p.status === 'pending').length;
   return {
     userCount: store.users.length,
-    packCount: store.packs.length,
-    totalDownloads: store.packs.reduce((sum, p) => sum + (p.downloads || 0), 0),
-    users: store.users.slice(-30).reverse().map((u) => ({
+    packCount: approved.length,
+    pendingCount,
+    totalDownloads: approved.reduce((sum, p) => sum + (p.downloads || 0), 0),
+    topPacks: [...approved].sort((a, b) => (b.downloads || 0) - (a.downloads || 0)).slice(0, 5).map((p) => ({
+      id: p.id, name: p.name, category: p.category, version: p.version, downloads: p.downloads || 0,
+    })),
+    users: store.users.slice(-100).reverse().map((u) => ({
       id: u.id,
       username: u.username,
       displayName: u.displayName,
@@ -563,6 +714,7 @@ module.exports = {
   findUserByUsername,
   findUserById,
   createUser,
+  updateUserRole,
   updateUserDiscord,
   setUserOptiUnlocked,
   createLicenseKey,
@@ -571,6 +723,7 @@ module.exports = {
   listPacks,
   getPackById,
   createPack,
+  updatePack,
   incrementPackDownloads,
   deletePack,
   getAdminStats,
