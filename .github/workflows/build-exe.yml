@@ -1,0 +1,56 @@
+name: Build FivePack.exe
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Base URL of the FivePack Railway server'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Microsoft.Web.WebView2 SDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path webview2 | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2792.45" -OutFile "webview2.zip"
+          Expand-Archive -Path "webview2.zip" -DestinationPath "webview2" -Force
+
+      - name: Configure and Build FivePack.exe
+        shell: pwsh
+        run: |
+          $apiUrl = "${{ github.event.inputs.api_url }}"
+          if ([string]::IsNullOrWhiteSpace($apiUrl)) {
+            $apiUrl = "${{ vars.FIVEPACK_API_URL }}"
+          }
+          if ([string]::IsNullOrWhiteSpace($apiUrl)) {
+            $apiUrl = "https://fivepack-web-production.up.railway.app"
+          }
+          cmake -S client -B build -A x64 `
+            -DWEBVIEW2_DIR="$PWD/webview2" `
+            -DFIVEPACK_API_URL="$apiUrl"
+          cmake --build build --config Release --parallel
+
+      - name: Upload FivePack.exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FivePack-Windows-x64
+          path: build/Release/FivePack.exe
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: FivePack v1.0.0 (Windows x64)
+          files: build/Release/FivePack.exe
+          make_latest: true

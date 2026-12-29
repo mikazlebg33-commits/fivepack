@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIVEPACK — Gestionnaire de Packs FiveM en 1 clic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="top-garland" aria-hidden="true"></div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#accueil" class="brand" id="navHome">
+        <span class="brand-mark">FP</span>
+        <span class="brand-name">FIVEPACK</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#packs" class="nav-link">Packs</a>
+        <a href="#fonctions" class="nav-link">Fonctionnalités</a>
+        <button type="button" class="nav-link nav-btn hidden" id="navAdminBtn">Panel Admin</button>
+        <button type="button" class="nav-link nav-btn" id="navAuthBtn">Connexion</button>
+        <div class="user-pill hidden" id="navUserPill">
+          <span class="user-avatar" id="navUserAvatar">M</span>
+          <span id="navUsername">Mikaz</span>
+          <span class="role-tag hidden" id="navAdminTag">ADMIN</span>
+          <button type="button" class="logout-mini" id="navLogoutBtn" title="Se déconnecter">✕</button>
+        </div>
+        <a href="/api/client/download" class="btn btn-primary btn-sm" id="navDownloadBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Télécharger .exe
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- PUBLIC LANDING SECTION -->
+    <section id="landingView">
+      <section class="hero container" id="accueil">
+        <div class="hero-copy reveal">
+          <div class="edition-pill">
+            <span class="edition-badge">ÉDITION FIVEM</span>
+            <span class="edition-text">v1.0 • tes packs installés en 1 clic</span>
+          </div>
+
+          <h1 class="hero-title">
+            Plus de style.<br />
+            Packs FiveM en 1 clic.<br />
+            <span class="text-gold">Zéro prise de tête.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Télécharge l'application Windows <strong>FivePack.exe</strong>, crée ton compte utilisateur ici et profite de packs complets (mods, data, ReShade) avec une interface fluide et animée.
+          </p>
+
+          <div class="hero-actions">
+            <a href="/api/client/download" class="btn btn-primary btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Télécharger FivePack.exe
+            </a>
+            <button type="button" class="btn btn-ghost btn-lg" id="heroRegisterBtn">
+              Créer un compte
+            </button>
+          </div>
+
+          <div class="hero-meta">
+            <span>FivePack.exe • Client C++ Windows 10 &amp; 11 • Compte requis pour l'accès</span>
+          </div>
+
+          <div class="trust-row">
+            <span class="trust-item"><span class="check">✓</span> Windows 10 et 11</span>
+            <span class="trust-item"><span class="check">✓</span> Connexion sécurisée</span>
+            <span class="trust-item"><span class="check">✓</span> Mises à jour temps réel</span>
+          </div>
+        </div>
+
+        <div class="hero-preview reveal" id="packs">
+          <div class="preview-card">
+            <div class="preview-topbar">
+              <div class="preview-title-wrap">
+                <span class="preview-dot"></span>
+                <span class="preview-kicker">CHANGEMENT DE PACK • APERÇU EN DIRECT</span>
+              </div>
+              <span class="status-pill-online">En ligne</span>
+            </div>
+
+            <div class="preview-banner">
+              <div>
+                <div class="preview-banner-label">Client Windows FivePack</div>
+                <div class="preview-banner-value" id="previewPackCount">3 packs disponibles</div>
+              </div>
+              <div class="preview-ring">
+                <span>100%</span>
+                <small>prêt</small>
+              </div>
+            </div>
+
+            <div class="preview-list" id="publicPacksList">
+              <div class="preview-skeleton">Chargement des packs...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="features container" id="fonctions">
+        <div class="section-heading">
+          <span class="section-kicker">FONCTIONS</span>
+          <h2>Tout pour gérer tes packs, simplement</h2>
+          <p>Une interface épurée dédiée uniquement au changement de pack, reliée en temps réel à ton panel d'administration.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon red">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>Upload Admin Réservé</h3>
+            <p>Seul l'administrateur peut uploader, configurer et supprimer des packs depuis le panel web sécurisé.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon green">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
+            <h3>3 Options Configurables</h3>
+            <p>Coche pour chaque pack : supprimer les mods actuels, remplacer le data et installer le ReShade.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon gold">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            <h3>App C++ Ultra Fluide</h3>
+            <p>Authentification obligatoire par compte, menu unique « Changement de pack » et animations soignées.</p>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <!-- ADMIN PANEL VIEW (HIDDEN UNLESS ADMIN LOGGED IN) -->
+    <section id="adminView" class="container admin-section hidden">
+      <div class="admin-header">
+        <div>
+          <span class="section-kicker">PANEL ADMINISTRATEUR</span>
+          <h1>Uploader &amp; Configurer un Pack FiveM</h1>
+          <p class="admin-sub">Les packs ajoutés ici apparaissent immédiatement dans l'application <strong>FivePack.exe</strong>.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="backToSiteBtn">← Retour au site</button>
+      </div>
+
+      <div class="admin-stats-row">
+        <div class="stat-box">
+          <span class="stat-label">Utilisateurs inscrits</span>
+          <strong class="stat-value" id="statUsers">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Packs publiés</span>
+          <strong class="stat-value" id="statPacks">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Téléchargements totaux</span>
+          <strong class="stat-value" id="statDownloads">0</strong>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <form id="uploadPackForm" class="admin-card">
+          <div class="admin-card-head">
+            <h2>Nouveau Pack FiveM</h2>
+            <span class="mode-badge">Options simulées (aperçu)</span>
+          </div>
+
+          <div class="form-row-2">
+            <label class="field">
+              <span>Nom du pack *</span>
+              <input type="text" id="packName" required placeholder="Ex: Quantum PvP v2.5" />
+            </label>
+            <label class="field">
+              <span>Version</span>
+              <input type="text" id="packVersion" value="v1.0" placeholder="Ex: v2.5" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Description</span>
+            <textarea id="packDesc" rows="2" placeholder="Ex: Pack complet optimisé PvP avec ciel personnalisé..."></textarea>
+          </label>
+
+          <div class="dropzone" id="packDropzone">
+            <input type="file" id="packFile" accept=".zip,.rar,.7z" hidden />
+            <div class="dropzone-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div class="dropzone-title" id="dropzoneLabel">Glisser-déposer le fichier .zip du pack ici</div>
+            <div class="dropzone-sub">Ou cliquer pour parcourir (optionnel pour test — jusqu'à 2 Go)</div>
+          </div>
+
+          <div class="options-group">
+            <div class="options-title">Options incluses dans le pack (cases à cocher)</div>
+
+            <label class="checkbox-card">
+              <input type="checkbox" id="optDeleteMods" checked />
+              <span class="chk-visual"></span>
+              <span class="chk-label">Supprimer les mods actuels pour les remplacer par le pack</span>
+            </label>
+
+            <label class="checkbox-card">
+              <input type="checkbox" id="optReplaceData" checked />
+              <span class="chk-visual"></span>
+              <span class="chk-label">Remplacer le data</span>
+            </label>
+
+            <label class="checkbox-card">
+              <input type="checkbox" id="optInstallReshade" />
+              <span class="chk-visual"></span>
+              <span class="chk-label">Installer le ReShade dans le pack</span>
+            </label>
+          </div>
+
+          <div class="upload-progress hidden" id="uploadProgressWrap">
+            <div class="upload-progress-bar" id="uploadProgressBar"></div>
+          </div>
+
+          <div class="form-feedback hidden" id="uploadFeedback"></div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="uploadSubmitBtn">
+            Uploader le pack sur l'application
+          </button>
+        </form>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2>Packs publiés dans l'application</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="refreshAdminBtn">Actualiser</button>
+          </div>
+          <div class="admin-packs-list" id="adminPacksList">
+            <div class="preview-skeleton">Chargement...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- AUTH MODAL (LOGIN / REGISTER) -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeAuthModal" aria-label="Fermer">✕</button>
+
+      <div class="modal-tabs">
+        <button type="button" class="modal-tab active" data-tab="login">Connexion</button>
+        <button type="button" class="modal-tab" data-tab="register">Créer un compte</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <h2 id="authTitle">Connexion à FivePack</h2>
+        <p class="auth-subtitle" id="authSubtitle">Connecte-toi pour accéder à ton espace ou au panel admin.</p>
+
+        <label class="field">
+          <span>Nom d'utilisateur</span>
+          <input type="text" id="authUsername" required minlength="3" maxlength="24" placeholder="Ex: Mikaz" autocomplete="username" />
+        </label>
+
+        <label class="field">
+          <span>Mot de passe</span>
+          <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+        </label>
+
+        <div class="form-feedback hidden" id="authFeedback"></div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="authSubmitBtn">Se connecter</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer container">
+    <span>© 2026 FIVEPACK — Gestionnaire de Packs FiveM</span>
+    <span class="footer-note">Compte requis sur le site pour utiliser FivePack.exe</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

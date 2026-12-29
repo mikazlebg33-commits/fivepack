@@ -1,0 +1,334 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const cors = require('cors');
+const multer = require('multer');
+
+const { verifyPassword, signToken, requireAuth, requireAdmin } = require('./auth');
+const db = require('./db');
+
+const PORT = process.env.PORT || 3000;
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
+const CLIENT_DOWNLOAD_URL = process.env.CLIENT_DOWNLOAD_URL ||
+  'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/FivePack.exe';
+
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '.zip').slice(0, 12);
+    cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 2 * 1024 * 1024 * 1024 }, // 2 Go max
+});
+
+function formatBytes(bytes) {
+  if (!bytes || bytes <= 0) return '1.2 Mo';
+  const units = ['o', 'Ko', 'Mo', 'Go'];
+  let idx = 0;
+  let val = bytes;
+  while (val >= 1024 && idx < units.length - 1) {
+    val /= 1024;
+    idx++;
+  }
+  return `${val.toFixed(idx >= 2 ? 2 : 0)} ${units[idx]}`;
+}
+
+function parseBool(v) {
+  return v === true || v === 'true' || v === '1' || v === 'on' || v === 'oui';
+}
+
+// Build a valid minimal uncompressed ZIP buffer in-memory for starter/preview packs
+function buildZipBuffer(files) {
+  const crcTable = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTable[i] = c >>> 0;
+  }
+  const crc32 = (buf) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const f of files) {
+    const nameBuf = Buffer.from(f.name, 'utf8');
+    const dataBuf = Buffer.from(f.content, 'utf8');
+    const crc = crc32(dataBuf);
+
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0, 6);
+    localHeader.writeUInt16LE(0, 8);
+    localHeader.writeUInt16LE(0, 10);
+    localHeader.writeUInt16LE(0, 12);
+    localHeader.writeUInt32LE(crc, 14);
+    localHeader.writeUInt32LE(dataBuf.length, 18);
+    localHeader.writeUInt32LE(dataBuf.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+
+    localParts.push(localHeader, nameBuf, dataBuf);
+
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0, 8);
+    centralHeader.writeUInt16LE(0, 10);
+    centralHeader.writeUInt16LE(0, 12);
+    centralHeader.writeUInt16LE(0, 14);
+    centralHeader.writeUInt32LE(crc, 16);
+    centralHeader.writeUInt32LE(dataBuf.length, 20);
+    centralHeader.writeUInt32LE(dataBuf.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt16LE(0, 34);
+    centralHeader.writeUInt16LE(0, 36);
+    centralHeader.writeUInt32LE(0, 38);
+    centralHeader.writeUInt32LE(offset, 42);
+
+    centralParts.push(centralHeader, nameBuf);
+    offset += localHeader.length + nameBuf.length + dataBuf.length;
+  }
+
+  const centralBuf = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localParts, centralBuf, eocd]);
+}
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, database: db.usePostgres() ? 'postgres' : 'local', version: '1.0.0' });
+});
+
+app.get('/api/client/download', (_req, res) => {
+  res.redirect(302, CLIENT_DOWNLOAD_URL);
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { username, password } = req.body || {};
+    if (!username || typeof username !== 'string' || !/^[a-zA-Z0-9_-]{3,24}$/.test(username.trim())) {
+      return res.status(400).json({ error: 'Le nom d’utilisateur doit contenir 3 à 24 caractères (lettres, chiffres, _ ou -).' });
+    }
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 6 caractères.' });
+    }
+    const existing = await db.findUserByUsername(username);
+    if (existing) {
+      return res.status(409).json({ error: 'Ce nom d’utilisateur est déjà pris.' });
+    }
+    const user = await db.createUser(username, password);
+    const token = signToken({ id: user.id, username: user.username, displayName: user.displayName, role: user.role });
+    res.status(201).json({ token, user });
+  } catch (err) {
+    console.error('Register error:', err);
+    res.status(500).json({ error: 'Erreur lors de la création du compte.' });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { username, password } = req.body || {};
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Nom d’utilisateur et mot de passe requis.' });
+    }
+    const user = await db.findUserByUsername(username);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({ error: 'Identifiants invalides.' });
+    }
+    const safeUser = { id: user.id, username: user.username, displayName: user.displayName, role: user.role };
+    const token = signToken(safeUser);
+    res.json({ token, user: safeUser });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Erreur lors de la connexion.' });
+  }
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.json({ user: req.user });
+});
+
+app.get('/api/packs/public', async (_req, res) => {
+  try {
+    const packs = await db.listPacks();
+    res.json({
+      packs: packs.map((p) => ({
+        id: p.id,
+        name: p.name,
+        version: p.version,
+        description: p.description,
+        sizeLabel: p.sizeLabel,
+        accentColor: p.accentColor,
+        deleteCurrentMods: p.deleteCurrentMods,
+        replaceData: p.replaceData,
+        installReshade: p.installReshade,
+        downloads: p.downloads,
+      })),
+    });
+  } catch (err) {
+    console.error('Public packs error:', err);
+    res.status(500).json({ error: 'Impossible de charger les packs.' });
+  }
+});
+
+app.get('/api/packs', requireAuth, async (_req, res) => {
+  try {
+    const packs = await db.listPacks();
+    res.json({
+      packs: packs.map(({ filePath, ...rest }) => ({
+        ...rest,
+        hasArchive: Boolean(filePath),
+      })),
+    });
+  } catch (err) {
+    console.error('Packs list error:', err);
+    res.status(500).json({ error: 'Erreur lors de la récupération des packs.' });
+  }
+});
+
+app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
+  try {
+    const pack = await db.getPackById(req.params.id);
+    if (!pack) {
+      return res.status(404).json({ error: 'Pack introuvable.' });
+    }
+    await db.incrementPackDownloads(pack.id);
+
+    const safeSlug = pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip';
+    if (pack.filePath && fs.existsSync(pack.filePath)) {
+      return res.download(pack.filePath, pack.fileName || safeSlug);
+    }
+
+    const manifest = JSON.stringify({
+      packId: pack.id,
+      name: pack.name,
+      version: pack.version,
+      options: {
+        deleteCurrentMods: pack.deleteCurrentMods,
+        replaceData: pack.replaceData,
+        installReshade: pack.installReshade,
+      },
+      simulationMode: true,
+      note: 'Archive générée en mode aperçu (options fictives activables sans altérer FiveM).',
+    }, null, 2);
+
+    const zipBuf = buildZipBuffer([
+      { name: 'fivepack-manifest.json', content: manifest },
+      { name: 'README.txt', content: `Pack: ${pack.name} (${pack.version})\nSupprimer mods actuels: ${pack.deleteCurrentMods ? 'Oui' : 'Non'}\nRemplacer data: ${pack.replaceData ? 'Oui' : 'Non'}\nInstaller ReShade: ${pack.installReshade ? 'Oui' : 'Non'}\n` },
+    ]);
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}"`);
+    res.setHeader('Content-Length', zipBuf.length);
+    res.send(zipBuf);
+  } catch (err) {
+    console.error('Download pack error:', err);
+    res.status(500).json({ error: 'Erreur lors du téléchargement du pack.' });
+  }
+});
+
+app.post('/api/admin/packs', requireAuth, requireAdmin, upload.single('packFile'), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const name = (body.name || '').trim();
+    if (!name) {
+      if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      return res.status(400).json({ error: 'Le nom du pack est obligatoire.' });
+    }
+
+    const fileSize = req.file ? req.file.size : 0;
+    const sizeLabel = (body.sizeLabel || '').trim() || (req.file ? formatBytes(fileSize) : 'Aperçu');
+
+    const pack = await db.createPack({
+      name,
+      version: (body.version || 'v1.0').trim(),
+      description: (body.description || '').trim(),
+      sizeLabel,
+      fileName: req.file ? req.file.originalname : null,
+      filePath: req.file ? req.file.path : null,
+      fileSize,
+      accentColor: (body.accentColor || '#e53935').trim(),
+      deleteCurrentMods: parseBool(body.deleteCurrentMods),
+      replaceData: parseBool(body.replaceData),
+      installReshade: parseBool(body.installReshade),
+      createdBy: req.user.displayName || req.user.username,
+    });
+
+    res.status(201).json({ pack });
+  } catch (err) {
+    console.error('Admin upload error:', err);
+    res.status(500).json({ error: 'Impossible d’uploader le pack.' });
+  }
+});
+
+app.delete('/api/admin/packs/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const removed = await db.deletePack(req.params.id);
+    if (!removed) {
+      return res.status(404).json({ error: 'Pack introuvable.' });
+    }
+    if (removed.filePath && fs.existsSync(removed.filePath)) {
+      fs.unlinkSync(removed.filePath);
+    }
+    res.json({ ok: true, id: removed.id });
+  } catch (err) {
+    console.error('Admin delete pack error:', err);
+    res.status(500).json({ error: 'Erreur lors de la suppression du pack.' });
+  }
+});
+
+app.get('/api/admin/stats', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const stats = await db.getAdminStats();
+    res.json(stats);
+  } catch (err) {
+    console.error('Admin stats error:', err);
+    res.status(500).json({ error: 'Erreur lors du chargement des statistiques.' });
+  }
+});
+
+// SPA fallback for frontend routes
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
+db.initDb()
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`FivePack server running on http://0.0.0.0:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Failed to initialize database:', err);
+    process.exit(1);
+  });
