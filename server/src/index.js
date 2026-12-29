@@ -11,7 +11,7 @@ const db = require('./db');
 const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
 const CLIENT_DOWNLOAD_URL = process.env.CLIENT_DOWNLOAD_URL ||
-  'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/FivePack.exe';
+  'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/Mikaz.exe';
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -25,7 +25,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 2 * 1024 * 1024 * 1024 }, // 2 Go max
+  limits: { fileSize: 2 * 1024 * 1024 * 1024 },
 });
 
 function formatBytes(bytes) {
@@ -44,7 +44,6 @@ function parseBool(v) {
   return v === true || v === 'true' || v === '1' || v === 'on' || v === 'oui';
 }
 
-// Build a valid minimal uncompressed ZIP buffer in-memory for starter/preview packs
 function buildZipBuffer(files) {
   const crcTable = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -125,7 +124,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, database: db.usePostgres() ? 'postgres' : 'local', version: '1.0.0' });
+  res.json({ ok: true, brand: 'Mikaz', database: db.usePostgres() ? 'postgres' : 'local', version: '2.0.0' });
 });
 
 app.get('/api/client/download', (_req, res) => {
@@ -185,12 +184,13 @@ app.get('/api/packs/public', async (_req, res) => {
         id: p.id,
         name: p.name,
         version: p.version,
+        category: p.category,
         description: p.description,
         sizeLabel: p.sizeLabel,
         accentColor: p.accentColor,
-        deleteCurrentMods: p.deleteCurrentMods,
-        replaceData: p.replaceData,
-        installReshade: p.installReshade,
+        hasMods: p.hasMods,
+        hasData: p.hasData,
+        hasReshade: p.hasReshade,
         downloads: p.downloads,
       })),
     });
@@ -228,24 +228,38 @@ app.get('/api/packs/:id/download', requireAuth, async (req, res) => {
       return res.download(pack.filePath, pack.fileName || safeSlug);
     }
 
-    const manifest = JSON.stringify({
-      packId: pack.id,
-      name: pack.name,
-      version: pack.version,
-      options: {
-        deleteCurrentMods: pack.deleteCurrentMods,
-        replaceData: pack.replaceData,
-        installReshade: pack.installReshade,
+    const zipFiles = [
+      {
+        name: 'mikaz-manifest.json',
+        content: JSON.stringify({
+          packId: pack.id,
+          name: pack.name,
+          version: pack.version,
+          category: pack.category,
+          contents: {
+            hasMods: pack.hasMods,
+            hasData: pack.hasData,
+            hasReshade: pack.hasReshade,
+          },
+          extractedBy: 'Mikaz.exe',
+        }, null, 2),
       },
-      simulationMode: true,
-      note: 'Archive générée en mode aperçu (options fictives activables sans altérer FiveM).',
-    }, null, 2);
+      {
+        name: 'README.txt',
+        content: `Mikaz Pack: ${pack.name} (${pack.version})\nContient Mods: ${pack.hasMods ? 'Oui' : 'Non'}\nContient Data: ${pack.hasData ? 'Oui' : 'Non'}\nContient ReShade: ${pack.hasReshade ? 'Oui' : 'Non'}\n`,
+      },
+    ];
+    if (pack.hasMods) {
+      zipFiles.push({ name: 'mods/mikaz_mods_preview.txt', content: 'Contenu Mods du pack (mode apercu Mikaz)\n' });
+    }
+    if (pack.hasData) {
+      zipFiles.push({ name: 'citizen/common/data/visualsettings_preview.txt', content: 'Contenu Data du pack (mode apercu Mikaz)\n' });
+    }
+    if (pack.hasReshade) {
+      zipFiles.push({ name: 'reshade-shaders/MikazPreset.ini', content: '[MikazPreset]\nMode=Apercu\n' });
+    }
 
-    const zipBuf = buildZipBuffer([
-      { name: 'fivepack-manifest.json', content: manifest },
-      { name: 'README.txt', content: `Pack: ${pack.name} (${pack.version})\nSupprimer mods actuels: ${pack.deleteCurrentMods ? 'Oui' : 'Non'}\nRemplacer data: ${pack.replaceData ? 'Oui' : 'Non'}\nInstaller ReShade: ${pack.installReshade ? 'Oui' : 'Non'}\n` },
-    ]);
-
+    const zipBuf = buildZipBuffer(zipFiles);
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${safeSlug}"`);
     res.setHeader('Content-Length', zipBuf.length);
@@ -268,18 +282,23 @@ app.post('/api/admin/packs', requireAuth, requireAdmin, upload.single('packFile'
     const fileSize = req.file ? req.file.size : 0;
     const sizeLabel = (body.sizeLabel || '').trim() || (req.file ? formatBytes(fileSize) : 'Aperçu');
 
+    const hasMods = parseBool(body.hasMods ?? body.deleteCurrentMods);
+    const hasData = parseBool(body.hasData ?? body.replaceData);
+    const hasReshade = parseBool(body.hasReshade ?? body.installReshade);
+
     const pack = await db.createPack({
       name,
       version: (body.version || 'v1.0').trim(),
+      category: (body.category || 'PvP').trim(),
       description: (body.description || '').trim(),
       sizeLabel,
       fileName: req.file ? req.file.originalname : null,
       filePath: req.file ? req.file.path : null,
       fileSize,
       accentColor: (body.accentColor || '#e53935').trim(),
-      deleteCurrentMods: parseBool(body.deleteCurrentMods),
-      replaceData: parseBool(body.replaceData),
-      installReshade: parseBool(body.installReshade),
+      hasMods,
+      hasData,
+      hasReshade,
       createdBy: req.user.displayName || req.user.username,
     });
 
@@ -316,7 +335,6 @@ app.get('/api/admin/stats', requireAuth, requireAdmin, async (_req, res) => {
   }
 });
 
-// SPA fallback for frontend routes
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
@@ -325,7 +343,7 @@ app.get('*', (req, res, next) => {
 db.initDb()
   .then(() => {
     app.listen(PORT, '0.0.0.0', () => {
-      console.log(`FivePack server running on http://0.0.0.0:${PORT}`);
+      console.log(`Mikaz server running on http://0.0.0.0:${PORT}`);
     });
   })
   .catch((err) => {

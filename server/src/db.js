@@ -27,19 +27,28 @@ function saveLocalStore(store) {
 }
 
 function formatPack(row) {
+  const hasMods = Boolean(row.has_mods ?? row.hasMods ?? row.delete_current_mods ?? row.deleteCurrentMods);
+  const hasData = Boolean(row.has_data ?? row.hasData ?? row.replace_data ?? row.replaceData);
+  const hasReshade = Boolean(row.has_reshade ?? row.hasReshade ?? row.install_reshade ?? row.installReshade);
+
   return {
     id: row.id,
     name: row.name,
     version: row.version || 'v1.0',
+    category: row.category || 'PvP',
     description: row.description || '',
     sizeLabel: row.size_label || row.sizeLabel || '—',
     fileName: row.file_name || row.fileName || null,
     filePath: row.file_path || row.filePath || null,
     fileSize: Number(row.file_size || row.fileSize || 0),
     accentColor: row.accent_color || row.accentColor || '#e53935',
-    deleteCurrentMods: Boolean(row.delete_current_mods ?? row.deleteCurrentMods),
-    replaceData: Boolean(row.replace_data ?? row.replaceData),
-    installReshade: Boolean(row.install_reshade ?? row.installReshade),
+    hasMods,
+    hasData,
+    hasReshade,
+    // Compatibility aliases
+    deleteCurrentMods: hasMods,
+    replaceData: hasData,
+    installReshade: hasReshade,
     downloads: Number(row.downloads || 0),
     createdBy: row.created_by || row.createdBy || 'Mikaz',
     createdAt: row.created_at || row.createdAt,
@@ -51,43 +60,46 @@ const STARTER_PACKS = [
     id: 'pack-quantum-pvp',
     name: 'Quantum PvP v2.4',
     version: 'v2.4',
+    category: 'PvP',
     description: 'Pack PvP fluide ultra optimisé avec ciel personnalisé, routes propres et preset ReShade lumineux.',
     sizeLabel: '1.24 Go',
     accentColor: '#e53935',
-    deleteCurrentMods: true,
-    replaceData: true,
-    installReshade: true,
+    hasMods: true,
+    hasData: true,
+    hasReshade: true,
     downloads: 142,
   },
   {
     id: 'pack-nocturne-rp',
     name: 'Nocturne RP Redux',
     version: 'v1.8',
+    category: 'Roleplay',
     description: 'Ambiance cinématique nuit/pluie idéale pour serveurs Roleplay avec shaders doux sans perte de FPS.',
     sizeLabel: '2.10 Go',
     accentColor: '#c62828',
-    deleteCurrentMods: true,
-    replaceData: false,
-    installReshade: true,
+    hasMods: true,
+    hasData: false,
+    hasReshade: true,
     downloads: 89,
   },
   {
     id: 'pack-fps-boost',
     name: 'FPS Boost Clean',
     version: 'v3.0',
+    category: 'FPS',
     description: 'Pack léger orienté performance maximale : suppression des effets inutiles et visibilité PvP accrue.',
     sizeLabel: '480 Mo',
     accentColor: '#f59e0b',
-    deleteCurrentMods: false,
-    replaceData: true,
-    installReshade: false,
+    hasMods: false,
+    hasData: true,
+    hasReshade: false,
     downloads: 314,
   },
 ];
 
 async function initDb() {
   const adminUsername = (process.env.ADMIN_USERNAME || 'Mikaz').trim();
-  const adminPassword = process.env.ADMIN_PASSWORD || 'MikazAdmin2026!';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'MikazFivePack#2026';
 
   if (usePostgres()) {
     const dbUrl = process.env.DATABASE_URL;
@@ -110,12 +122,16 @@ async function initDb() {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         version TEXT NOT NULL DEFAULT 'v1.0',
+        category TEXT NOT NULL DEFAULT 'PvP',
         description TEXT NOT NULL DEFAULT '',
         size_label TEXT NOT NULL DEFAULT '—',
         file_name TEXT,
         file_path TEXT,
         file_size BIGINT NOT NULL DEFAULT 0,
         accent_color TEXT NOT NULL DEFAULT '#e53935',
+        has_mods BOOLEAN NOT NULL DEFAULT FALSE,
+        has_data BOOLEAN NOT NULL DEFAULT FALSE,
+        has_reshade BOOLEAN NOT NULL DEFAULT FALSE,
         delete_current_mods BOOLEAN NOT NULL DEFAULT FALSE,
         replace_data BOOLEAN NOT NULL DEFAULT FALSE,
         install_reshade BOOLEAN NOT NULL DEFAULT FALSE,
@@ -123,6 +139,20 @@ async function initDb() {
         created_by TEXT NOT NULL DEFAULT 'Admin',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'PvP';
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_mods BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_data BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE packs ADD COLUMN IF NOT EXISTS has_reshade BOOLEAN NOT NULL DEFAULT FALSE;
+    `);
+
+    // Backfill new content columns from legacy flags if needed
+    await pool.query(`
+      UPDATE packs
+      SET has_mods = COALESCE(has_mods, delete_current_mods),
+          has_data = COALESCE(has_data, replace_data),
+          has_reshade = COALESCE(has_reshade, install_reshade)
+      WHERE has_mods = FALSE AND has_data = FALSE AND has_reshade = FALSE
+        AND (delete_current_mods = TRUE OR replace_data = TRUE OR install_reshade = TRUE);
     `);
 
     const existingAdmin = await pool.query(
@@ -140,9 +170,9 @@ async function initDb() {
     if (packCount.rows[0].cnt === 0) {
       for (const p of STARTER_PACKS) {
         await pool.query(
-          `INSERT INTO packs (id, name, version, description, size_label, accent_color, delete_current_mods, replace_data, install_reshade, downloads, created_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-          [p.id, p.name, p.version, p.description, p.sizeLabel, p.accentColor, p.deleteCurrentMods, p.replaceData, p.installReshade, p.downloads, adminUsername]
+          `INSERT INTO packs (id, name, version, category, description, size_label, accent_color, has_mods, has_data, has_reshade, delete_current_mods, replace_data, install_reshade, downloads, created_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$8,$9,$10,$11,$12)`,
+          [p.id, p.name, p.version, p.category, p.description, p.sizeLabel, p.accentColor, p.hasMods, p.hasData, p.hasReshade, p.downloads, adminUsername]
         );
       }
     }
@@ -236,24 +266,29 @@ async function getPackById(id) {
 
 async function createPack(packInput) {
   const id = 'pack-' + crypto.randomBytes(6).toString('hex');
+  const hasMods = Boolean(packInput.hasMods);
+  const hasData = Boolean(packInput.hasData);
+  const hasReshade = Boolean(packInput.hasReshade);
+
   if (usePostgres()) {
     const res = await pool.query(
-      `INSERT INTO packs (id, name, version, description, size_label, file_name, file_path, file_size, accent_color, delete_current_mods, replace_data, install_reshade, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+      `INSERT INTO packs (id, name, version, category, description, size_label, file_name, file_path, file_size, accent_color, has_mods, has_data, has_reshade, delete_current_mods, replace_data, install_reshade, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$11,$12,$13,$14) RETURNING *`,
       [
         id,
         packInput.name,
         packInput.version || 'v1.0',
+        packInput.category || 'PvP',
         packInput.description || '',
         packInput.sizeLabel || '—',
         packInput.fileName || null,
         packInput.filePath || null,
         packInput.fileSize || 0,
         packInput.accentColor || '#e53935',
-        Boolean(packInput.deleteCurrentMods),
-        Boolean(packInput.replaceData),
-        Boolean(packInput.installReshade),
-        packInput.createdBy || 'Admin',
+        hasMods,
+        hasData,
+        hasReshade,
+        packInput.createdBy || 'Mikaz',
       ]
     );
     return formatPack(res.rows[0]);
@@ -263,17 +298,18 @@ async function createPack(packInput) {
     id,
     name: packInput.name,
     version: packInput.version || 'v1.0',
+    category: packInput.category || 'PvP',
     description: packInput.description || '',
     sizeLabel: packInput.sizeLabel || '—',
     fileName: packInput.fileName || null,
     filePath: packInput.filePath || null,
     fileSize: packInput.fileSize || 0,
     accentColor: packInput.accentColor || '#e53935',
-    deleteCurrentMods: Boolean(packInput.deleteCurrentMods),
-    replaceData: Boolean(packInput.replaceData),
-    installReshade: Boolean(packInput.installReshade),
+    hasMods,
+    hasData,
+    hasReshade,
     downloads: 0,
-    createdBy: packInput.createdBy || 'Admin',
+    createdBy: packInput.createdBy || 'Mikaz',
     createdAt: new Date().toISOString(),
   };
   store.packs.push(pack);
@@ -312,7 +348,7 @@ async function getAdminStats() {
     const [uRes, pRes, listRes] = await Promise.all([
       pool.query('SELECT COUNT(*)::int AS count FROM users'),
       pool.query('SELECT COUNT(*)::int AS count, COALESCE(SUM(downloads), 0)::int AS total_downloads FROM packs'),
-      pool.query('SELECT id, username, display_name, role, created_at FROM users ORDER BY created_at DESC LIMIT 25'),
+      pool.query('SELECT id, username, display_name, role, created_at FROM users ORDER BY created_at DESC LIMIT 30'),
     ]);
     return {
       userCount: uRes.rows[0].count,
@@ -332,7 +368,7 @@ async function getAdminStats() {
     userCount: store.users.length,
     packCount: store.packs.length,
     totalDownloads: store.packs.reduce((sum, p) => sum + (p.downloads || 0), 0),
-    users: store.users.slice(-25).reverse().map((u) => ({
+    users: store.users.slice(-30).reverse().map((u) => ({
       id: u.id,
       username: u.username,
       displayName: u.displayName,

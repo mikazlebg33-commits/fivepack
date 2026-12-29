@@ -1,17 +1,29 @@
 const state = {
-  token: localStorage.getItem('fivepack_token') || null,
+  token: localStorage.getItem('mikaz_token') || null,
   user: null,
   authTab: 'login',
   selectedFile: null,
+  publicPacks: [],
+  activeCategory: 'ALL',
 };
 
 const el = (id) => document.getElementById(id);
 
-// Subtle snow / star particles matching Screenshot 1
+function initGarland() {
+  const strip = el('garlandStrip');
+  const colors = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#ec4899'];
+  const count = Math.max(24, Math.floor(window.innerWidth / 46));
+  strip.innerHTML = Array.from({ length: count }, (_, i) => {
+    const col = colors[i % colors.length];
+    const delay = (i * 0.17).toFixed(2);
+    return `<span class="garland-bulb" style="background:${col};box-shadow:0 0 8px ${col};animation-delay:${delay}s"></span>`;
+  }).join('');
+}
+
 function initParticles() {
   const canvas = el('particleCanvas');
   const ctx = canvas.getContext('2d');
-  let particles = [];
+  const particles = [];
 
   function resize() {
     canvas.width = window.innerWidth;
@@ -26,8 +38,8 @@ function initParticles() {
       y: Math.random() * window.innerHeight,
       r: Math.random() * 1.8 + 0.5,
       vy: Math.random() * 0.45 + 0.15,
-      vx: (Math.random() - 0.5) * 0.25,
-      a: Math.random() * 0.5 + 0.15,
+      vx: (Math.random() - 0.5) * 0.22,
+      a: Math.random() * 0.5 + 0.12,
     });
   }
 
@@ -36,10 +48,7 @@ function initParticles() {
     for (const p of particles) {
       p.y += p.vy;
       p.x += p.vx;
-      if (p.y > canvas.height) {
-        p.y = -4;
-        p.x = Math.random() * canvas.width;
-      }
+      if (p.y > canvas.height) { p.y = -4; p.x = Math.random() * canvas.width; }
       if (p.x < 0) p.x = canvas.width;
       if (p.x > canvas.width) p.x = 0;
       ctx.beginPath();
@@ -73,24 +82,64 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function contentSummary(p) {
+  const items = [];
+  if (p.hasMods) items.push('Mods');
+  if (p.hasData) items.push('Data');
+  if (p.hasReshade) items.push('ReShade');
+  return items.length ? `Contient : ${items.join(' • ')}` : 'Pack standard';
+}
+
+function renderCatalogue() {
+  const grid = el('catalogueGrid');
+  const filtered = state.activeCategory === 'ALL'
+    ? state.publicPacks
+    : state.publicPacks.filter((p) => (p.category || 'PvP').toLowerCase() === state.activeCategory.toLowerCase());
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="cat-card">Aucun pack dans cette catégorie.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p) => `
+    <article class="cat-card">
+      <div class="cat-cover">
+        <span class="cat-pill">${escapeHtml(p.category || 'PvP')} • ${escapeHtml(p.version)}</span>
+        <span class="cat-pill">${escapeHtml(p.sizeLabel)}</span>
+        <img src="/assets/mikaz-logo.webp" alt="Mikaz" class="cat-cover-img" />
+      </div>
+      <h3>${escapeHtml(p.name)}</h3>
+      <p class="cat-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.')}</p>
+      <div class="cat-contents">
+        <span class="content-chip ${p.hasMods ? 'present' : ''}">${p.hasMods ? '✓ Mods inclus' : 'Sans Mods'}</span>
+        <span class="content-chip ${p.hasData ? 'present' : ''}">${p.hasData ? '✓ Data inclus' : 'Sans Data'}</span>
+        <span class="content-chip ${p.hasReshade ? 'present' : ''}">${p.hasReshade ? '✓ ReShade inclus' : 'Sans ReShade'}</span>
+      </div>
+      <a href="/api/client/download" class="btn btn-primary btn-sm">Installer avec Mikaz.exe</a>
+    </article>
+  `).join('');
+}
+
 async function loadPublicPacks() {
   try {
     const { packs } = await apiFetch('/api/packs/public');
-    el('previewPackCount').textContent = `${packs.length} pack${packs.length > 1 ? 's' : ''} disponible${packs.length > 1 ? 's' : ''}`;
+    state.publicPacks = packs;
+    el('previewPackCount').textContent = `${packs.length} pack${packs.length > 1 ? 's' : ''}`;
     const list = el('publicPacksList');
     if (packs.length === 0) {
-      list.innerHTML = '<div class="preview-pack-row"><div>Aucun pack publié pour le moment.</div></div>';
-      return;
-    }
-    list.innerHTML = packs.slice(0, 3).map((p) => `
-      <div class="preview-pack-row">
-        <div>
-          <div class="preview-pack-name">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(p.version)}</span></div>
-          <div class="preview-pack-opts">Mods: ${p.deleteCurrentMods ? 'Oui' : 'Non'} • Data: ${p.replaceData ? 'Oui' : 'Non'} • ReShade: ${p.installReshade ? 'Oui' : 'Non'}</div>
+      list.innerHTML = '<div class="preview-pack-row"><div>Aucun pack publié.</div></div>';
+    } else {
+      list.innerHTML = packs.slice(0, 3).map((p) => `
+        <div class="preview-pack-row">
+          <div>
+            <div class="preview-pack-name">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:11px;">${escapeHtml(p.version)}</span></div>
+            <div class="preview-pack-opts">${escapeHtml(contentSummary(p))}</div>
+          </div>
+          <span class="preview-install-tag">Dézipper &amp; Appliquer</span>
         </div>
-        <span class="preview-install-tag">${escapeHtml(p.sizeLabel)}</span>
-      </div>
-    `).join('');
+      `).join('');
+    }
+    renderCatalogue();
   } catch (err) {
     console.error(err);
   }
@@ -107,7 +156,6 @@ function syncAuthUI() {
   if (isLoggedIn) {
     const name = state.user.displayName || state.user.username;
     el('navUsername').textContent = name;
-    el('navUserAvatar').textContent = name.charAt(0).toUpperCase();
     el('navAdminTag').classList.toggle('hidden', !isAdmin);
   } else {
     showLandingView();
@@ -140,41 +188,78 @@ async function loadAdminData() {
     const container = el('adminPacksList');
     if (packsRes.packs.length === 0) {
       container.innerHTML = '<div class="admin-pack-item">Aucun pack publié.</div>';
-      return;
+    } else {
+      container.innerHTML = packsRes.packs.map((p) => `
+        <div class="admin-pack-item">
+          <div>
+            <div class="admin-pack-title">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(p.version)} • ${escapeHtml(p.category || 'PvP')}</span></div>
+            <div class="admin-pack-meta">${escapeHtml(p.sizeLabel)} • ${p.downloads} téléchargements ${p.hasArchive ? '• Archive .zip réelle' : '• Pack aperçu'}</div>
+            <div class="admin-pack-opts">${escapeHtml(contentSummary(p))}</div>
+          </div>
+          <button type="button" class="btn-danger-soft" data-delete-id="${escapeHtml(p.id)}">Supprimer</button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-delete-id');
+          btn.disabled = true;
+          btn.textContent = '...';
+          try {
+            await apiFetch(`/api/admin/packs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            await Promise.all([loadAdminData(), loadPublicPacks()]);
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+            btn.textContent = 'Supprimer';
+          }
+        });
+      });
     }
 
-    container.innerHTML = packsRes.packs.map((p) => `
-      <div class="admin-pack-item">
-        <div>
-          <div class="admin-pack-title">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(p.version)}</span></div>
-          <div class="admin-pack-meta">${escapeHtml(p.sizeLabel)} • ${p.downloads} téléchargements ${p.hasArchive ? '• Archive .zip liée' : '• Mode aperçu'}</div>
-          <div class="admin-pack-opts">
-            Supprimer mods: ${p.deleteCurrentMods ? 'Oui' : 'Non'} |
-            Remplacer data: ${p.replaceData ? 'Oui' : 'Non'} |
-            ReShade: ${p.installReshade ? 'Oui' : 'Non'}
-          </div>
-        </div>
-        <button type="button" class="btn-danger-soft" data-delete-id="${escapeHtml(p.id)}">Supprimer</button>
+    const usersBox = el('adminUsersList');
+    usersBox.innerHTML = (stats.users || []).map((u) => `
+      <div class="user-row">
+        <div><strong>${escapeHtml(u.displayName || u.username)}</strong> <span style="opacity:0.55">@${escapeHtml(u.username)}</span></div>
+        <span class="role-tag">${u.role === 'admin' ? 'ADMIN' : 'MEMBRE'}</span>
       </div>
     `).join('');
-
-    container.querySelectorAll('[data-delete-id]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const id = btn.getAttribute('data-delete-id');
-        btn.disabled = true;
-        btn.textContent = '...';
-        try {
-          await apiFetch(`/api/admin/packs/${encodeURIComponent(id)}`, { method: 'DELETE' });
-          await Promise.all([loadAdminData(), loadPublicPacks()]);
-        } catch (err) {
-          alert(err.message);
-          btn.disabled = false;
-          btn.textContent = 'Supprimer';
-        }
-      });
-    });
   } catch (err) {
     console.error(err);
+  }
+}
+
+// Inspect ZIP Central Directory in-browser to auto-detect Mods / Data / ReShade!
+async function inspectZipFile(file) {
+  if (!file || !file.name.toLowerCase().endsWith('.zip')) return;
+  try {
+    const sliceStart = Math.max(0, file.size - 131072);
+    const buf = await file.slice(sliceStart, file.size).arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const decoder = new TextDecoder('utf-8', { fatal: false });
+    const names = [];
+    for (let i = 0; i < bytes.length - 46; i++) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x01 && bytes[i + 3] === 0x02) {
+        const nameLen = bytes[i + 28] | (bytes[i + 29] << 8);
+        const extraLen = bytes[i + 30] | (bytes[i + 31] << 8);
+        const cmtLen = bytes[i + 32] | (bytes[i + 33] << 8);
+        if (i + 46 + nameLen <= bytes.length) {
+          names.push(decoder.decode(bytes.subarray(i + 46, i + 46 + nameLen)).toLowerCase());
+        }
+        i += 45 + nameLen + extraLen + cmtLen;
+      }
+    }
+    if (names.length > 0) {
+      const hasMods = names.some((n) => n.includes('mods') || n.endsWith('.rpf'));
+      const hasData = names.some((n) => n.includes('data/') || n.includes('citizen/common') || n.endsWith('.meta') || n.endsWith('.dat'));
+      const hasReshade = names.some((n) => n.includes('reshade') || n.endsWith('.ini') || n.endsWith('.fx'));
+      el('optHasMods').checked = hasMods || (!hasData && !hasReshade);
+      el('optHasData').checked = hasData;
+      el('optHasReshade').checked = hasReshade;
+      el('dropzoneSub').textContent = `${names.length} entrées détectées dans l'archive • Dézippage auto activé`;
+    }
+  } catch {
+    // Non-fatal
   }
 }
 
@@ -186,11 +271,11 @@ function openAuthModal(tab = 'login') {
     t.classList.toggle('active', t.getAttribute('data-tab') === tab);
   });
   if (tab === 'register') {
-    el('authTitle').textContent = 'Créer un compte FivePack';
-    el('authSubtitle').textContent = 'Ce compte te permettra de te connecter dans l’application FivePack.exe.';
+    el('authTitle').textContent = 'Créer un compte Mikaz';
+    el('authSubtitle').textContent = 'Ce compte te permet de te connecter dans Mikaz.exe.';
     el('authSubmitBtn').textContent = 'Créer mon compte';
   } else {
-    el('authTitle').textContent = 'Connexion à FivePack';
+    el('authTitle').textContent = 'Connexion à Mikaz';
     el('authSubtitle').textContent = 'Connecte-toi avec ton nom d’utilisateur et ton mot de passe.';
     el('authSubmitBtn').textContent = 'Se connecter';
   }
@@ -216,7 +301,7 @@ async function restoreSession() {
     state.user = user;
   } catch {
     state.token = null;
-    localStorage.removeItem('fivepack_token');
+    localStorage.removeItem('mikaz_token');
     state.user = null;
   }
   syncAuthUI();
@@ -234,10 +319,29 @@ function setupEventListeners() {
     tabBtn.addEventListener('click', () => openAuthModal(tabBtn.getAttribute('data-tab')));
   });
 
+  document.querySelectorAll('#categoryFilters .filter-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('#categoryFilters .filter-pill').forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      state.activeCategory = pill.getAttribute('data-cat');
+      renderCatalogue();
+    });
+  });
+
+  document.querySelectorAll('.admin-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.getAttribute('data-admin-tab');
+      el('adminTabUpload').classList.toggle('hidden', target !== 'upload');
+      el('adminTabUsers').classList.toggle('hidden', target !== 'users');
+    });
+  });
+
   el('navLogoutBtn').addEventListener('click', () => {
     state.token = null;
     state.user = null;
-    localStorage.removeItem('fivepack_token');
+    localStorage.removeItem('mikaz_token');
     syncAuthUI();
   });
 
@@ -263,11 +367,11 @@ function setupEventListeners() {
       });
       state.token = data.token;
       state.user = data.user;
-      localStorage.setItem('fivepack_token', data.token);
+      localStorage.setItem('mikaz_token', data.token);
       syncAuthUI();
 
       if (state.authTab === 'register') {
-        setFeedback(fb, `Compte "${data.user.displayName}" créé ! Tu peux maintenant te connecter dans FivePack.exe.`, 'success');
+        setFeedback(fb, `Compte "${data.user.displayName}" créé ! Connecte-toi maintenant dans Mikaz.exe.`, 'success');
         setTimeout(() => closeAuthModal(), 1300);
       } else {
         closeAuthModal();
@@ -282,31 +386,25 @@ function setupEventListeners() {
     }
   });
 
-  // Dropzone
   const dz = el('packDropzone');
   const fileInput = el('packFile');
+  const handleChosenFile = (file) => {
+    if (!file) return;
+    state.selectedFile = file;
+    el('dropzoneLabel').textContent = `Archive prête : ${file.name}`;
+    inspectZipFile(file);
+  };
+
   dz.addEventListener('click', () => fileInput.click());
-  dz.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dz.classList.add('dragover');
-  });
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
   dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
   dz.addEventListener('drop', (e) => {
     e.preventDefault();
     dz.classList.remove('dragover');
-    if (e.dataTransfer.files[0]) {
-      state.selectedFile = e.dataTransfer.files[0];
-      el('dropzoneLabel').textContent = `Fichier prêt : ${state.selectedFile.name}`;
-    }
+    handleChosenFile(e.dataTransfer.files[0]);
   });
-  fileInput.addEventListener('change', () => {
-    if (fileInput.files[0]) {
-      state.selectedFile = fileInput.files[0];
-      el('dropzoneLabel').textContent = `Fichier prêt : ${state.selectedFile.name}`;
-    }
-  });
+  fileInput.addEventListener('change', () => handleChosenFile(fileInput.files[0]));
 
-  // Upload pack form with XHR progress
   el('uploadPackForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const fb = el('uploadFeedback');
@@ -315,10 +413,11 @@ function setupEventListeners() {
     const fd = new FormData();
     fd.append('name', el('packName').value.trim());
     fd.append('version', el('packVersion').value.trim() || 'v1.0');
+    fd.append('category', el('packCategory').value || 'PvP');
     fd.append('description', el('packDesc').value.trim());
-    fd.append('deleteCurrentMods', el('optDeleteMods').checked ? 'true' : 'false');
-    fd.append('replaceData', el('optReplaceData').checked ? 'true' : 'false');
-    fd.append('installReshade', el('optInstallReshade').checked ? 'true' : 'false');
+    fd.append('hasMods', el('optHasMods').checked ? 'true' : 'false');
+    fd.append('hasData', el('optHasData').checked ? 'true' : 'false');
+    fd.append('hasReshade', el('optHasReshade').checked ? 'true' : 'false');
     if (state.selectedFile) {
       fd.append('packFile', state.selectedFile);
     }
@@ -345,13 +444,13 @@ function setupEventListeners() {
         const res = JSON.parse(xhr.responseText || '{}');
         if (xhr.status >= 200 && xhr.status < 300) {
           progBar.style.width = '100%';
-          setFeedback(fb, `Pack "${res.pack.name}" uploadé et publié dans FivePack.exe !`, 'success');
+          setFeedback(fb, `Pack "${res.pack.name}" publié dans Mikaz.exe !`, 'success');
           el('uploadPackForm').reset();
           el('packVersion').value = 'v1.0';
-          el('optDeleteMods').checked = true;
-          el('optReplaceData').checked = true;
+          el('optHasMods').checked = true;
           state.selectedFile = null;
           el('dropzoneLabel').textContent = 'Glisser-déposer le fichier .zip du pack ici';
+          el('dropzoneSub').textContent = 'Analyse automatique du .zip • Dézippé automatiquement dans Mikaz.exe';
           await Promise.all([loadAdminData(), loadPublicPacks()]);
         } else {
           setFeedback(fb, res.error || 'Erreur lors de l’upload.', 'error');
@@ -371,6 +470,7 @@ function setupEventListeners() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initGarland();
   initParticles();
   setupEventListeners();
   await Promise.all([restoreSession(), loadPublicPacks()]);

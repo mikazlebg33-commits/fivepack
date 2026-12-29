@@ -1,4 +1,4 @@
-name: Build FivePack.exe
+name: Build Mikaz.exe
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: 'Base URL of the FivePack Railway server'
+        description: 'Base URL of the Mikaz Railway server'
         required: false
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
           Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2792.45" -OutFile "webview2.zip"
           Expand-Archive -Path "webview2.zip" -DestinationPath "webview2" -Force
 
-      - name: Configure and Build FivePack.exe
+      - name: Configure and Build Mikaz.exe
         shell: pwsh
         run: |
           $apiUrl = "${{ github.event.inputs.api_url }}"
@@ -41,16 +41,16 @@ jobs:
             -DFIVEPACK_API_URL="$apiUrl"
           cmake --build build --config Release --parallel
 
-      - name: Upload FivePack.exe Artifact
+      - name: Upload Mikaz.exe Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FivePack-Windows-x64
-          path: build/Release/FivePack.exe
+          name: Mikaz-Windows-x64
+          path: build/Release/Mikaz.exe
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: FivePack v1.0.0 (Windows x64)
-          files: build/Release/FivePack.exe
+          tag_name: v2.0.0
+          name: Mikaz v2.0.0 (Windows x64)
+          files: build/Release/Mikaz.exe
           make_latest: true

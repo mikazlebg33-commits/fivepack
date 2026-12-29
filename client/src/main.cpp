@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "ui_bundle.h"
+#include "logo_bundle.h"
 #include "app_config.h"
 
 #ifndef FIVEPACK_API_URL
@@ -175,10 +176,43 @@ static std::filesystem::path GetAppDataDir() {
     } else {
         base = std::filesystem::temp_directory_path();
     }
-    std::filesystem::path dir = base / L"FivePack";
+    std::filesystem::path dir = base / L"Mikaz";
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     return dir;
+}
+
+static bool ExtractZipArchive(const std::filesystem::path& zipPath, const std::filesystem::path& destDir, int& outFileCount) {
+    std::error_code ec;
+    std::filesystem::remove_all(destDir, ec);
+    std::filesystem::create_directories(destDir, ec);
+
+    std::wstring cmd = L"tar.exe -xf \"" + zipPath.wstring() + L"\" -C \"" + destDir.wstring() + L"\"";
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION pi = {};
+
+    std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
+    cmdBuf.push_back(L'\0');
+
+    BOOL ok = CreateProcessW(nullptr, cmdBuf.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
+    if (!ok) return false;
+
+    WaitForSingleObject(pi.hProcess, 120000);
+    DWORD exitCode = 1;
+    GetExitCodeProcess(pi.hProcess, &exitCode);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+
+    if (exitCode != 0) return false;
+
+    outFileCount = 0;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(destDir, ec)) {
+        if (entry.is_regular_file()) outFileCount++;
+    }
+    return true;
 }
 
 static void HandleHttpRequest(const std::string& id, const std::string& method, const std::string& path,
@@ -347,9 +381,22 @@ static void HandleDownloadPack(const std::string& id, const std::string& path,
         WinHttpCloseHandle(hConnect);
         WinHttpCloseHandle(hSession);
 
+        // Automatically extract .zip archive so the user never deals with raw .zip files
+        std::filesystem::path stem = destPath.stem();
+        std::filesystem::path extractedDir = GetAppDataDir() / L"extracted" / stem;
+        int extractedFiles = 0;
+        bool unzipped = false;
+        if (destPath.extension() == L".zip" || destPath.extension() == L".ZIP") {
+            DispatchJsonToWebView("{\"type\":\"download_progress\",\"id\":\"" + JsonEscape(id) + "\",\"percent\":100,\"phase\":\"unzip\"}");
+            unzipped = ExtractZipArchive(destPath, extractedDir, extractedFiles);
+        }
+
         std::ostringstream done;
         done << "{\"id\":\"" << JsonEscape(id) << "\",\"ok\":true,\"savedPath\":\""
-             << JsonEscape(WideToUtf8(destPath.wstring())) << "\",\"bytes\":" << received << "}";
+             << JsonEscape(WideToUtf8(destPath.wstring())) << "\",\"extractedPath\":\""
+             << JsonEscape(WideToUtf8(extractedDir.wstring())) << "\",\"unzipped\":"
+             << (unzipped ? "true" : "false") << ",\"extractedFiles\":" << extractedFiles
+             << ",\"bytes\":" << received << "}";
         DispatchJsonToWebView(done.str());
     }).detach();
 }
@@ -474,7 +521,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     g_hwnd = CreateWindowExW(
         0,
         CLASS_NAME,
-        L"FivePack — Gestionnaire de Packs FiveM",
+        L"Mikaz — Gestionnaire de Packs FiveM",
         WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU,
         x, y, width, height,
         nullptr, nullptr, hInstance, nullptr
@@ -546,15 +593,20 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                                 std::ofstream htmlOut(htmlPath, std::ios::binary | std::ios::trunc);
                                 htmlOut.write(reinterpret_cast<const char*>(APP_HTML), sizeof(APP_HTML));
                             }
+                            std::filesystem::path logoPath = uiDir / L"mikaz-logo.webp";
+                            {
+                                std::ofstream logoOut(logoPath, std::ios::binary | std::ios::trunc);
+                                logoOut.write(reinterpret_cast<const char*>(MIKAZ_LOGO_WEBP), sizeof(MIKAZ_LOGO_WEBP));
+                            }
 
                             ComPtr<ICoreWebView2_3> webview3;
                             if (SUCCEEDED(g_webview.As(&webview3)) && webview3) {
                                 webview3->SetVirtualHostNameToFolderMapping(
-                                    L"fivepack.local",
+                                    L"mikaz.local",
                                     uiDir.c_str(),
                                     COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
                                 );
-                                g_webview->Navigate(L"https://fivepack.local/index.html");
+                                g_webview->Navigate(L"https://mikaz.local/index.html");
                             } else {
                                 std::string htmlUtf8(reinterpret_cast<const char*>(APP_HTML), sizeof(APP_HTML));
                                 g_webview->NavigateToString(Utf8ToWide(htmlUtf8).c_str());

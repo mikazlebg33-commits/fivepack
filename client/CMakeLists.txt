@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
-project(FivePack LANGUAGES CXX)
+project(Mikaz LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-set(FIVEPACK_API_URL "https://fivepack-web-production.up.railway.app" CACHE STRING "Base URL of the FivePack server")
+set(FIVEPACK_API_URL "https://fivepack-web-production.up.railway.app" CACHE STRING "Base URL of the Mikaz server")
 set(WEBVIEW2_DIR "" CACHE PATH "Path to extracted Microsoft.Web.WebView2 NuGet package")
 
 if(NOT WEBVIEW2_DIR)
@@ -22,25 +22,39 @@ file(WRITE "${GENERATED_DIR}/app_config.h"
 add_custom_command(
   OUTPUT "${GENERATED_DIR}/ui_bundle.h"
   COMMAND "${CMAKE_COMMAND}"
-    -DINPUT_HTML=${CMAKE_CURRENT_SOURCE_DIR}/ui/app.html
+    -DINPUT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/ui/app.html
     -DOUTPUT_HEADER=${GENERATED_DIR}/ui_bundle.h
+    -DVAR_NAME=APP_HTML
     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_html.cmake"
   DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/app.html" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_html.cmake"
-  COMMENT "Embedding FivePack UI HTML into ui_bundle.h"
+  COMMENT "Embedding Mikaz UI HTML into ui_bundle.h"
 )
 
-add_executable(FivePack WIN32
+add_custom_command(
+  OUTPUT "${GENERATED_DIR}/logo_bundle.h"
+  COMMAND "${CMAKE_COMMAND}"
+    -DINPUT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/ui/mikaz-logo.webp
+    -DOUTPUT_HEADER=${GENERATED_DIR}/logo_bundle.h
+    -DVAR_NAME=MIKAZ_LOGO_WEBP
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_html.cmake"
+  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/mikaz-logo.webp" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_html.cmake"
+  COMMENT "Embedding Mikaz logo into logo_bundle.h"
+)
+
+add_executable(Mikaz WIN32
   src/main.cpp
+  src/resource.rc
   "${GENERATED_DIR}/ui_bundle.h"
+  "${GENERATED_DIR}/logo_bundle.h"
   "${GENERATED_DIR}/app_config.h"
 )
 
-target_include_directories(FivePack PRIVATE
+target_include_directories(Mikaz PRIVATE
   "${GENERATED_DIR}"
   "${WEBVIEW2_DIR}/build/native/include"
 )
 
-target_link_libraries(FivePack PRIVATE
+target_link_libraries(Mikaz PRIVATE
   "${WEBVIEW2_DIR}/build/native/x64/WebView2LoaderStatic.lib"
   winhttp
   shell32

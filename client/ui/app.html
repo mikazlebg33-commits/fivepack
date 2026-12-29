@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FivePack — Gestionnaire de Packs FiveM</title>
+  <title>Mikaz — Gestionnaire de Packs FiveM</title>
   <style>
     :root {
       --bg-app: #f7f5f5;
@@ -79,7 +79,6 @@
 
     .hidden { display: none !important; }
 
-    /* Festive animated accent strip matching Screenshot 2 */
     .garland-bar {
       height: 3px;
       width: 100%;
@@ -93,7 +92,6 @@
       100% { background-position: 200% 50%; }
     }
 
-    /* Custom Window Titlebar */
     .titlebar {
       height: 38px;
       background: var(--bg-sidebar);
@@ -103,33 +101,23 @@
       justify-content: space-between;
       padding: 0 12px 0 16px;
       flex-shrink: 0;
-      -webkit-app-region: drag;
     }
     .titlebar-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-size: 12px;
       font-weight: 700;
       color: var(--text-secondary);
       pointer-events: none;
     }
-    .title-badge {
+    .title-logo {
       width: 20px;
       height: 20px;
       border-radius: 6px;
-      background: linear-gradient(135deg, #ef4444, #991b1b);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-size: 10px;
-      font-weight: 800;
+      object-fit: cover;
     }
-    .win-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .win-controls { display: flex; align-items: center; gap: 6px; }
     .win-btn {
       width: 28px;
       height: 24px;
@@ -141,111 +129,140 @@
       cursor: pointer;
       display: grid;
       place-items: center;
-      transition: background 0.15s ease, color 0.15s ease;
     }
     .win-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
     .win-btn.close:hover { background: #e53935; color: #fff; }
 
-    /* ================= LOGIN SCREEN ================= */
+    /* ================= REDESIGNED SPLIT LOGIN SCREEN ================= */
     .login-view {
       flex: 1;
       position: relative;
       display: grid;
       place-items: center;
-      background: #0b090a;
+      background: radial-gradient(circle at 20% 20%, rgba(229, 57, 53, 0.16), transparent 45%),
+                  radial-gradient(circle at 80% 80%, rgba(185, 28, 28, 0.14), transparent 45%),
+                  #090708;
       color: #faf7f7;
       overflow: hidden;
     }
-    #loginParticles {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    .login-glow {
-      position: absolute;
-      top: -160px;
-      width: 560px;
-      height: 560px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(229, 57, 53, 0.2) 0%, rgba(229, 57, 53, 0) 70%);
-      pointer-events: none;
-    }
-    .login-card {
+    #loginParticles { position: absolute; inset: 0; pointer-events: none; }
+
+    .login-shell {
       position: relative;
       z-index: 2;
-      width: 410px;
-      background: rgba(21, 17, 19, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 20px;
-      padding: 32px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      width: 860px;
+      min-height: 490px;
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      background: rgba(19, 14, 16, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72), 0 0 80px rgba(229, 57, 53, 0.14);
       animation: cardEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @keyframes cardEnter {
       from { opacity: 0; transform: translateY(18px) scale(0.97); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
+
+    .login-brand-pane {
+      background: linear-gradient(155deg, rgba(229, 57, 53, 0.2), rgba(18, 12, 14, 0.95));
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .login-artwork-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 18px;
+    }
+    .login-logo-hero {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 18px 40px rgba(229, 57, 53, 0.38);
+    }
+    .login-brand-pane h2 {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .login-brand-pane p {
+      font-size: 13px;
+      color: #c2b7bb;
+      line-height: 1.5;
+    }
+    .login-perks {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .perk-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #ece6e8;
+    }
+    .perk-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    .login-form-pane {
+      padding: 38px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
     .req-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(229, 57, 53, 0.14);
+      align-self: flex-start;
+      background: rgba(229, 57, 53, 0.15);
       color: #ff6b6b;
       font-size: 10px;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       padding: 5px 11px;
       border-radius: 999px;
       margin-bottom: 14px;
     }
-    .req-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #e53935;
-      animation: pulse 1.6s infinite;
-    }
+    .req-dot { width: 6px; height: 6px; border-radius: 50%; background: #e53935; animation: pulse 1.6s infinite; }
     @keyframes pulse {
       0%, 100% { transform: scale(1); opacity: 1; }
       50% { transform: scale(1.45); opacity: 0.55; }
     }
-    .login-card h1 {
-      font-size: 23px;
-      font-weight: 800;
-      margin-bottom: 6px;
-    }
-    .login-sub {
-      font-size: 13px;
-      color: #a1969a;
-      margin-bottom: 22px;
-      line-height: 1.45;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .field span {
-      font-size: 12px;
-      font-weight: 600;
-      color: #b8afb3;
-    }
+    .login-form-pane h1 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+    .login-sub { font-size: 13px; color: #a1969a; margin-bottom: 22px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+    .field span { font-size: 12px; font-weight: 600; color: #c0b6ba; }
     .field input {
-      background: #1d171a;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 10px;
-      padding: 11px 14px;
+      background: #1a1417;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      padding: 12px 14px;
       color: #fff;
       font-size: 14px;
       outline: none;
       user-select: text;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .field input:focus {
-      border-color: #e53935;
-      box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.18);
-    }
+    .field input:focus { border-color: #e53935; box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.2); }
+
     .login-error {
       background: rgba(229, 57, 53, 0.16);
       border: 1px solid rgba(229, 57, 53, 0.35);
@@ -256,10 +273,11 @@
       border-radius: 9px;
       margin-bottom: 14px;
     }
+
     .btn-cta {
       width: 100%;
-      padding: 12px 18px;
-      border-radius: 10px;
+      padding: 13px 18px;
+      border-radius: 11px;
       border: none;
       background: linear-gradient(135deg, #ef4444, #c62828);
       color: #fff;
@@ -271,42 +289,25 @@
       justify-content: center;
       gap: 8px;
       box-shadow: 0 10px 26px var(--accent-glow);
-      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      transition: transform 0.18s ease, filter 0.2s ease;
     }
-    .btn-cta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-cta:hover { transform: translateY(-2px); filter: brightness(1.07); }
     .btn-cta:active { transform: scale(0.98); }
     .btn-cta:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-    .login-footer {
-      margin-top: 18px;
-      text-align: center;
-      font-size: 12px;
-      color: #9e9397;
-    }
-    .link-btn {
-      background: none;
-      border: none;
-      color: #ff5b57;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 12px;
-    }
+
+    .login-footer { margin-top: 18px; text-align: center; font-size: 12px; color: #9e9397; }
+    .link-btn { background: none; border: none; color: #ff5b57; font-weight: 700; cursor: pointer; font-size: 12px; }
     .link-btn:hover { text-decoration: underline; }
 
-    /* ================= MAIN APP SHELL (DA IMAGE 2) ================= */
-    .app-shell {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-      animation: fadeSlide 0.35s ease;
-    }
+    /* ================= MAIN APP SHELL ================= */
+    .app-shell { flex: 1; display: flex; min-height: 0; animation: fadeSlide 0.35s ease; }
     @keyframes fadeSlide {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Sidebar — ONLY "Changement de pack" */
     .sidebar {
-      width: 226px;
+      width: 228px;
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
       display: flex;
@@ -315,27 +316,16 @@
       padding: 18px 14px;
       flex-shrink: 0;
     }
-    .logo-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 22px;
-      padding: 0 4px;
-    }
-    .logo-icon {
-      width: 36px;
-      height: 36px;
+    .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 0 4px; }
+    .logo-img {
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #ef4444, #9f1239);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 14px;
+      object-fit: cover;
       box-shadow: 0 6px 18px var(--accent-glow);
     }
-    .logo-title { font-weight: 800; font-size: 14px; letter-spacing: 0.03em; }
-    .logo-sub { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+    .logo-title { font-weight: 800; font-size: 15px; letter-spacing: 0.04em; }
+    .logo-sub { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
 
     .nav-section-label {
       font-size: 10px;
@@ -358,34 +348,12 @@
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.2s ease;
     }
-    .nav-pill:hover { transform: translateX(2px); }
 
-    .sidebar-bottom {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .theme-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 4px;
-    }
-    .theme-dots {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .t-dot {
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition: transform 0.15s ease;
-    }
+    .sidebar-bottom { display: flex; flex-direction: column; gap: 12px; }
+    .theme-row { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+    .theme-dots { display: flex; align-items: center; gap: 6px; }
+    .t-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s ease; }
     .t-dot:hover { transform: scale(1.2); }
     .t-dot.active { border-color: var(--text-primary); }
 
@@ -412,110 +380,23 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .user-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-    .u-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: var(--accent);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 13px;
-      flex-shrink: 0;
-    }
-    .u-name {
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .u-badge {
-      display: inline-block;
-      margin-top: 2px;
-      font-size: 9px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: var(--green-soft);
-      color: var(--green);
-    }
-    .logout-btn {
-      background: none;
-      border: none;
-      color: var(--text-secondary);
-      cursor: pointer;
-      padding: 5px;
-      border-radius: 6px;
-    }
+    .user-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .u-avatar-img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .u-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .u-badge { display: inline-block; margin-top: 2px; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--green-soft); color: var(--green); }
+    .logout-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 5px; border-radius: 6px; }
     .logout-btn:hover { background: var(--bg-elevated); color: var(--accent); }
 
-    /* Main Content */
-    .main {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px 24px 26px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .status-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      margin-bottom: 2px;
-    }
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green);
-    }
+    .main { flex: 1; overflow-y: auto; padding: 20px 24px 26px; display: flex; flex-direction: column; gap: 18px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .status-line { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 2px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
     .greeting { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
 
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .search-box {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 220px;
-    }
-    .search-box input {
-      border: none;
-      background: transparent;
-      color: var(--text-primary);
-      font-size: 12px;
-      outline: none;
-      width: 100%;
-      user-select: text;
-    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .search-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; width: 220px; }
+    .search-box input { border: none; background: transparent; color: var(--text-primary); font-size: 12px; outline: none; width: 100%; user-select: text; }
+
     .btn-sync {
       background: var(--accent);
       color: #fff;
@@ -529,27 +410,10 @@
       align-items: center;
       gap: 7px;
       box-shadow: 0 6px 18px var(--accent-glow);
-      transition: transform 0.16s ease, filter 0.16s ease;
     }
-    .btn-sync:hover { transform: translateY(-1px); filter: brightness(1.07); }
-    .btn-admin-web {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-admin-web:hover { border-color: var(--accent-border); }
+    .btn-admin-web { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border); border-radius: 10px; padding: 9px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
-    /* Hero Row */
-    .hero-row {
-      display: grid;
-      grid-template-columns: 1.5fr 0.9fr;
-      gap: 16px;
-    }
+    .hero-row { display: grid; grid-template-columns: 1.5fr 0.9fr; gap: 16px; }
     .hero-banner {
       position: relative;
       border-radius: 18px;
@@ -562,67 +426,20 @@
       overflow: hidden;
       box-shadow: 0 14px 36px rgba(214, 48, 48, 0.25);
     }
-    .hero-banner::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.18), transparent 55%);
-      pointer-events: none;
-    }
-    .hero-tag {
-      display: inline-block;
-      background: rgba(255, 255, 255, 0.18);
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-    .hero-title {
-      font-size: 25px;
-      font-weight: 800;
-      line-height: 1.15;
-      margin-bottom: 16px;
-    }
-    .hero-stats {
-      display: flex;
-      gap: 24px;
-    }
+    .hero-tag { display: inline-block; background: rgba(255, 255, 255, 0.18); padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-bottom: 10px; }
+    .hero-title { font-size: 24px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+    .hero-stats { display: flex; gap: 24px; }
     .hero-stat strong { display: block; font-size: 18px; font-weight: 800; }
     .hero-stat span { font-size: 11px; opacity: 0.85; }
 
-    .ring-box {
-      position: relative;
-      width: 118px;
-      height: 118px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .ring-svg {
-      position: absolute;
-      inset: 0;
-      transform: rotate(-90deg);
-    }
-    .ring-track {
-      fill: rgba(0, 0, 0, 0.15);
-      stroke: rgba(255, 255, 255, 0.22);
-      stroke-width: 8;
-    }
-    .ring-prog {
-      fill: none;
-      stroke: #ffffff;
-      stroke-width: 8;
-      stroke-linecap: round;
-      stroke-dasharray: 314;
-      stroke-dashoffset: 0;
-      transition: stroke-dashoffset 0.35s ease;
-    }
+    .ring-box { position: relative; width: 114px; height: 114px; display: grid; place-items: center; flex-shrink: 0; }
+    .ring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .ring-track { fill: rgba(0, 0, 0, 0.15); stroke: rgba(255, 255, 255, 0.22); stroke-width: 8; }
+    .ring-prog { fill: none; stroke: #ffffff; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 314; stroke-dashoffset: 0; }
     .ring-text { text-align: center; z-index: 1; }
-    .ring-text strong { display: block; font-size: 21px; font-weight: 800; }
+    .ring-text strong { display: block; font-size: 20px; font-weight: 800; }
     .ring-text small { font-size: 10px; opacity: 0.85; }
 
-    /* Right Options Card */
     .options-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -636,46 +453,18 @@
     .options-card h3 { font-size: 14px; font-weight: 800; }
     .options-sub { font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; }
     .opt-list { display: flex; flex-direction: column; gap: 8px; }
-    .opt-row {
-      background: var(--bg-elevated);
-      border-radius: 10px;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 600;
-    }
+    .opt-row { background: var(--bg-elevated); border-radius: 10px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
     .opt-dot-wrap { display: flex; align-items: center; gap: 8px; }
-    .opt-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-    .opt-state {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 6px;
-    }
+    .opt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .opt-state { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
     .opt-state.yes { background: var(--green-soft); color: var(--green); }
     .opt-state.no { background: rgba(128, 128, 128, 0.14); color: var(--text-secondary); }
 
-    /* Packs Grid */
-    .section-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .section-row { display: flex; align-items: center; justify-content: space-between; }
     .section-row h2 { font-size: 16px; font-weight: 800; }
     .section-row span { font-size: 12px; color: var(--text-secondary); }
 
-    .packs-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
+    .packs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .pack-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -686,24 +475,17 @@
       flex-direction: column;
       gap: 11px;
       cursor: pointer;
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.22s ease;
+      transition: transform 0.22s ease, border-color 0.2s ease, box-shadow 0.22s ease;
       animation: cardPop 0.35s ease backwards;
     }
     @keyframes cardPop {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .pack-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--accent-border);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
-    }
-    .pack-card.selected {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent-soft);
-    }
+    .pack-card:hover { transform: translateY(-4px); border-color: var(--accent-border); }
+    .pack-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
     .pack-cover {
-      height: 102px;
+      height: 100px;
       border-radius: 12px;
       padding: 12px;
       display: flex;
@@ -713,69 +495,86 @@
       position: relative;
       overflow: hidden;
     }
-    .pack-cover::after {
-      content: '';
+    .pack-cover-logo {
       position: absolute;
-      right: -20px;
-      bottom: -25px;
-      width: 110px;
-      height: 110px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
+      right: 10px;
+      bottom: 8px;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      opacity: 0.92;
+      border: 1px solid rgba(255, 255, 255, 0.25);
     }
-    .cover-pill {
-      background: rgba(0, 0, 0, 0.45);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 6px;
-      backdrop-filter: blur(4px);
-    }
+    .cover-pill { background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; }
     .pack-name { font-size: 15px; font-weight: 800; }
-    .pack-desc {
-      font-size: 12px;
-      color: var(--text-secondary);
-      line-height: 1.4;
-      min-height: 34px;
-    }
-    .pack-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .p-badge {
-      background: var(--bg-elevated);
-      font-size: 10px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
-      color: var(--text-primary);
-    }
-    .p-badge.on { color: var(--accent); background: var(--accent-soft); }
+    .pack-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.4; min-height: 34px; }
+    .pack-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .p-badge { background: var(--bg-elevated); font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 6px; color: var(--text-secondary); }
+    .p-badge.on { color: var(--green); background: var(--green-soft); }
 
-    /* Install Modal (Animated Simulation + Real Download) */
+    /* USER OPTIONS & INSTALL MODAL */
     .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(7px);
       display: grid;
       place-items: center;
       z-index: 50;
     }
     .install-modal {
-      width: 440px;
+      width: 470px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 26px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
       animation: cardEnter 0.25s ease;
     }
     .install-modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
-    .install-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 18px; }
-    .step-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .install-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+
+    .user-opts-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
+    .u-opt-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      cursor: pointer;
+    }
+    .u-opt-card.disabled { opacity: 0.45; cursor: not-allowed; }
+    .u-opt-card input { display: none; }
+    .u-chk {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid var(--text-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .u-opt-card input:checked + .u-chk { background: var(--accent); border-color: var(--accent); }
+    .u-opt-card input:checked + .u-chk::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 800; }
+    .u-opt-text strong { display: block; font-size: 12.5px; font-weight: 700; }
+    .u-opt-text small { font-size: 11px; color: var(--text-secondary); }
+
+    .modal-actions-row { display: flex; gap: 10px; }
+    .btn-cancel {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .step-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
     .step-item {
       background: var(--bg-elevated);
       border-radius: 10px;
@@ -785,37 +584,20 @@
       justify-content: space-between;
       font-size: 12px;
       font-weight: 600;
-      transition: background 0.2s ease;
     }
     .step-item.active { border: 1px solid var(--accent-border); }
     .step-item.done { color: var(--green); }
-    .progress-bar-bg {
-      height: 8px;
-      background: var(--bg-elevated);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 12px;
-    }
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), #f59e0b);
-      transition: width 0.25s ease;
-    }
-    .install-log {
-      font-size: 11px;
-      color: var(--text-secondary);
-      min-height: 18px;
-      margin-bottom: 14px;
-    }
+    .progress-bar-bg { height: 8px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #f59e0b); transition: width 0.25s ease; }
+    .install-log { font-size: 11.5px; color: var(--text-secondary); min-height: 18px; margin-bottom: 14px; word-break: break-all; }
   </style>
 </head>
 <body>
   <div class="garland-bar"></div>
   <div class="titlebar" id="titlebar">
     <div class="titlebar-left">
-      <span class="title-badge">FP</span>
-      <span>FIVEPACK — Gestionnaire de Packs FiveM</span>
+      <img src="mikaz-logo.webp" alt="Mikaz" class="title-logo" />
+      <span>MIKAZ — Gestionnaire de Packs FiveM</span>
     </div>
     <div class="win-controls">
       <button class="win-btn" id="btnMinimize" title="Réduire">─</button>
@@ -823,48 +605,63 @@
     </div>
   </div>
 
-  <!-- LOGIN VIEW (MANDATORY) -->
+  <!-- REDESIGNED LOGIN VIEW -->
   <section class="login-view" id="loginView">
     <canvas id="loginParticles"></canvas>
-    <div class="login-glow"></div>
 
-    <form class="login-card" id="loginForm" onsubmit="return false;">
-      <div class="req-pill"><span class="req-dot"></span> CONNEXION OBLIGATOIRE</div>
-      <h1>Connexion à FivePack</h1>
-      <p class="login-sub">Connecte-toi avec le compte créé sur le site web pour accéder au catalogue des packs FiveM.</p>
+    <div class="login-shell">
+      <div class="login-brand-pane">
+        <div class="login-artwork-wrap">
+          <img src="mikaz-logo.webp" alt="Mikaz" class="login-logo-hero" />
+          <h2>Mikaz Pack Manager</h2>
+          <p>Télécharge et installe tes packs FiveM en un clic avec dézippage automatique et options personnalisées.</p>
+        </div>
 
-      <label class="field">
-        <span>Nom d'utilisateur</span>
-        <input type="text" id="loginUser" required placeholder="Ex: Mikaz" autocomplete="username" />
-      </label>
-
-      <label class="field">
-        <span>Mot de passe</span>
-        <input type="password" id="loginPass" required placeholder="••••••••" autocomplete="current-password" />
-      </label>
-
-      <div class="login-error hidden" id="loginError"></div>
-
-      <button type="submit" class="btn-cta" id="loginSubmitBtn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-        Se connecter
-      </button>
-
-      <div class="login-footer">
-        Pas encore de compte ? <button type="button" class="link-btn" id="openSiteRegister">Créer un compte sur le site →</button>
+        <div class="login-perks">
+          <div class="perk-item"><span class="perk-dot"></span> Décompression .zip automatique</div>
+          <div class="perk-item"><span class="perk-dot"></span> Choix des options avant installation</div>
+          <div class="perk-item"><span class="perk-dot"></span> Catalogue synchronisé en direct</div>
+        </div>
       </div>
-    </form>
+
+      <form class="login-form-pane" id="loginForm" onsubmit="return false;">
+        <div class="req-pill"><span class="req-dot"></span> CONNEXION OBLIGATOIRE</div>
+        <h1>Connexion à Mikaz</h1>
+        <p class="login-sub">Connecte-toi avec le compte créé sur le site web.</p>
+
+        <label class="field">
+          <span>Nom d'utilisateur</span>
+          <input type="text" id="loginUser" required placeholder="Ex: Mikaz" autocomplete="username" />
+        </label>
+
+        <label class="field">
+          <span>Mot de passe</span>
+          <input type="password" id="loginPass" required placeholder="••••••••" autocomplete="current-password" />
+        </label>
+
+        <div class="login-error hidden" id="loginError"></div>
+
+        <button type="submit" class="btn-cta" id="loginSubmitBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Se connecter
+        </button>
+
+        <div class="login-footer">
+          Pas encore de compte ? <button type="button" class="link-btn" id="openSiteRegister">Créer un compte sur le site →</button>
+        </div>
+      </form>
+    </div>
   </section>
 
-  <!-- MAIN APP VIEW (SIDEBAR ONLY HAS "Changement de pack") -->
+  <!-- MAIN APP VIEW (ONLY "Changement de pack") -->
   <section class="app-shell hidden" id="appView">
     <aside class="sidebar">
       <div>
         <div class="logo-row">
-          <div class="logo-icon">FP</div>
+          <img src="mikaz-logo.webp" alt="Mikaz" class="logo-img" />
           <div>
-            <div class="logo-title">FIVEPACK</div>
-            <div class="logo-sub">Gestionnaire FiveM</div>
+            <div class="logo-title">MIKAZ</div>
+            <div class="logo-sub">Packs FiveM</div>
           </div>
         </div>
 
@@ -883,12 +680,12 @@
             <button type="button" class="t-dot" data-accent="emerald" style="background:#10b981" title="Vert"></button>
             <button type="button" class="t-dot" data-accent="blue" style="background:#3b82f6" title="Bleu"></button>
           </div>
-          <button type="button" class="mode-toggle" id="themeToggleBtn" title="Changer thème clair/sombre">◐</button>
+          <button type="button" class="mode-toggle" id="themeToggleBtn" title="Thème clair/sombre">◐</button>
         </div>
 
         <div class="user-card">
           <div class="user-left">
-            <div class="u-avatar" id="appAvatar">M</div>
+            <img src="mikaz-logo.webp" alt="Avatar" class="u-avatar-img" />
             <div>
               <div class="u-name" id="appUsername">Mikaz</div>
               <span class="u-badge" id="appRoleBadge">CONNECTÉ</span>
@@ -923,42 +720,42 @@
       <div class="hero-row">
         <div class="hero-banner">
           <div>
-            <span class="hero-tag">Changement de pack FiveM</span>
-            <h2 class="hero-title" id="heroBannerTitle">Prêt à installer ton<br />pack en 1 clic.</h2>
+            <span class="hero-tag">Changement de pack • Mikaz</span>
+            <h2 class="hero-title">Dézippage auto &amp;<br />installation en 1 clic.</h2>
             <div class="hero-stats">
               <div class="hero-stat"><strong id="statPackCount">0</strong><span>packs disponibles</span></div>
-              <div class="hero-stat"><strong>3</strong><span>options supportées</span></div>
-              <div class="hero-stat"><strong>Aperçu</strong><span>options simulées</span></div>
+              <div class="hero-stat"><strong>Auto</strong><span>extraction .zip</span></div>
+              <div class="hero-stat"><strong>À la carte</strong><span>options joueur</span></div>
             </div>
           </div>
           <div class="ring-box">
             <svg class="ring-svg" viewBox="0 0 116 116">
               <circle class="ring-track" cx="58" cy="58" r="50"></circle>
-              <circle class="ring-prog" id="heroRingProg" cx="58" cy="58" r="50"></circle>
+              <circle class="ring-prog" cx="58" cy="58" r="50"></circle>
             </svg>
             <div class="ring-text">
-              <strong id="heroRingPct">100%</strong>
-              <small id="heroRingSub">prêt</small>
+              <strong>100%</strong>
+              <small>prêt</small>
             </div>
           </div>
         </div>
 
         <div class="options-card">
           <div>
-            <h3 id="selectedPackTitle">Options du pack</h3>
-            <div class="options-sub">Configuration définie sur le panel admin</div>
+            <h3 id="selectedPackTitle">Contenu du pack</h3>
+            <div class="options-sub">Tu choisiras quoi remplacer au téléchargement</div>
           </div>
           <div class="opt-list">
             <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Supprimer les mods actuels</span>
+              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient des Mods</span>
               <span class="opt-state yes" id="optPreviewMods">Oui</span>
             </div>
             <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Remplacer le data</span>
+              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient un dossier Data</span>
               <span class="opt-state yes" id="optPreviewData">Oui</span>
             </div>
             <div class="opt-row">
-              <span class="opt-dot-wrap"><span class="opt-dot"></span> Installer le ReShade</span>
+              <span class="opt-dot-wrap"><span class="opt-dot"></span> Contient un ReShade</span>
               <span class="opt-state no" id="optPreviewReshade">Non</span>
             </div>
           </div>
@@ -967,46 +764,88 @@
 
       <div class="section-row">
         <h2>Catalogue des packs FiveM</h2>
-        <span>Clique sur un pack pour voir ses options et le télécharger</span>
+        <span>Clique sur « Télécharger &amp; Appliquer » pour choisir tes options</span>
       </div>
 
       <div class="packs-grid" id="packsGrid"></div>
     </main>
   </section>
 
-  <!-- INSTALL / DOWNLOAD MODAL -->
+  <!-- USER OPTIONS + AUTO-UNZIP INSTALL MODAL -->
   <div class="modal-bg hidden" id="installModal">
     <div class="install-modal">
-      <h3 id="installTitle">Installation du pack</h3>
-      <p class="install-sub" id="installSub">Téléchargement et application animée (mode aperçu fictif)</p>
+      <h3 id="installTitle">Configurer le pack</h3>
+      <p class="install-sub" id="installSub">Choisis les éléments à remplacer : le .zip sera décompressé automatiquement.</p>
 
-      <div class="progress-bar-bg">
-        <div class="progress-bar-fill" id="installBar"></div>
+      <!-- Step 1: User picks options -->
+      <div id="installConfigPane">
+        <div class="user-opts-list">
+          <label class="u-opt-card">
+            <input type="checkbox" id="uOptAll" />
+            <span class="u-chk"></span>
+            <span class="u-opt-text">
+              <strong>Tout remplacer d'un coup</strong>
+              <small>Coche automatiquement tout ce que le pack contient</small>
+            </span>
+          </label>
+
+          <label class="u-opt-card" id="uCardMods">
+            <input type="checkbox" id="uOptMods" />
+            <span class="u-chk"></span>
+            <span class="u-opt-text">
+              <strong>Remplacer les mods actuels</strong>
+              <small>Supprime les anciens mods puis applique ceux du pack (simulé)</small>
+            </span>
+          </label>
+
+          <label class="u-opt-card" id="uCardData">
+            <input type="checkbox" id="uOptData" />
+            <span class="u-chk"></span>
+            <span class="u-opt-text">
+              <strong>Remplacer le data</strong>
+              <small>Remplace le dossier data de FiveM (simulé)</small>
+            </span>
+          </label>
+
+          <label class="u-opt-card" id="uCardReshade">
+            <input type="checkbox" id="uOptReshade" />
+            <span class="u-chk"></span>
+            <span class="u-opt-text">
+              <strong>Installer le ReShade</strong>
+              <small>Installe les shaders et presets du pack (simulé)</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="modal-actions-row">
+          <button type="button" class="btn-cancel" id="cancelConfigBtn">Annuler</button>
+          <button type="button" class="btn-cta" id="startInstallBtn">Télécharger, Dézipper &amp; Appliquer</button>
+        </div>
       </div>
-      <div class="install-log" id="installLog">Préparation...</div>
 
-      <div class="step-list" id="installSteps"></div>
-
-      <button type="button" class="btn-cta hidden" id="installCloseBtn">Terminer</button>
+      <!-- Step 2: Download + Auto-Unzip + Simulation progress -->
+      <div id="installProgressPane" class="hidden">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="installBar"></div>
+        </div>
+        <div class="install-log" id="installLog">Préparation...</div>
+        <div class="step-list" id="installSteps"></div>
+        <button type="button" class="btn-cta hidden" id="installCloseBtn">Terminer</button>
+      </div>
     </div>
   </div>
 
   <script>
-    function safeGetLS(k) {
-      try { return window.localStorage.getItem(k); } catch (_) { return null; }
-    }
-    function safeSetLS(k, v) {
-      try { window.localStorage.setItem(k, v); } catch (_) {}
-    }
-    function safeDelLS(k) {
-      try { window.localStorage.removeItem(k); } catch (_) {}
-    }
+    function safeGetLS(k) { try { return window.localStorage.getItem(k); } catch (_) { return null; } }
+    function safeSetLS(k, v) { try { window.localStorage.setItem(k, v); } catch (_) {} }
+    function safeDelLS(k) { try { window.localStorage.removeItem(k); } catch (_) {} }
 
     const state = {
-      token: safeGetLS('fp_client_token') || null,
+      token: safeGetLS('mikaz_client_token') || null,
       user: null,
       packs: [],
       selectedId: null,
+      activePack: null,
       pendingRequests: new Map(),
       reqSeq: 1,
       activeDownloadId: null,
@@ -1014,7 +853,6 @@
 
     const el = (id) => document.getElementById(id);
 
-    // Bridge to native C++ Win32 / WinHTTP host
     function postNative(payload) {
       if (window.chrome && window.chrome.webview) {
         window.chrome.webview.postMessage(JSON.stringify(payload));
@@ -1033,9 +871,14 @@
       window.chrome.webview.addEventListener('message', (ev) => {
         const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (msg.type === 'download_progress' && msg.id === state.activeDownloadId) {
-          const pct = Math.min(70, Math.round((msg.percent || 0) * 0.7));
-          el('installBar').style.width = `${pct}%`;
-          el('installLog').textContent = `Téléchargement de l'archive... ${msg.percent || 0}%`;
+          if (msg.phase === 'unzip') {
+            el('installBar').style.width = '68%';
+            el('installLog').textContent = 'Décompression automatique du .zip en cours...';
+          } else {
+            const pct = Math.min(55, Math.round((msg.percent || 0) * 0.55));
+            el('installBar').style.width = `${pct}%`;
+            el('installLog').textContent = `Téléchargement du pack... ${msg.percent || 0}%`;
+          }
           return;
         }
         const pending = state.pendingRequests.get(msg.id);
@@ -1046,7 +889,6 @@
       });
     }
 
-    // Window drag & controls
     el('titlebar').addEventListener('mousedown', (e) => {
       if (e.target.closest('button')) return;
       postNative({ action: 'window_drag' });
@@ -1056,7 +898,6 @@
     el('openSiteRegister').addEventListener('click', () => postNative({ action: 'open_external', path: '/' }));
     el('openAdminBtn').addEventListener('click', () => postNative({ action: 'open_external', path: '/' }));
 
-    // Particles on Login screen
     (function initParticles() {
       const c = el('loginParticles');
       const ctx = c.getContext('2d');
@@ -1085,7 +926,6 @@
       loop();
     })();
 
-    // Theme & Accent switcher
     document.querySelectorAll('.t-dot').forEach((dot) => {
       dot.addEventListener('click', () => {
         document.querySelectorAll('.t-dot').forEach((d) => d.classList.remove('active'));
@@ -1110,9 +950,9 @@
         node.textContent = val ? 'Oui' : 'Non';
         node.className = `opt-state ${val ? 'yes' : 'no'}`;
       };
-      setBadge(el('optPreviewMods'), pack.deleteCurrentMods);
-      setBadge(el('optPreviewData'), pack.replaceData);
-      setBadge(el('optPreviewReshade'), pack.installReshade);
+      setBadge(el('optPreviewMods'), pack.hasMods ?? pack.deleteCurrentMods);
+      setBadge(el('optPreviewData'), pack.hasData ?? pack.replaceData);
+      setBadge(el('optPreviewReshade'), pack.hasReshade ?? pack.installReshade);
 
       document.querySelectorAll('.pack-card').forEach((card) => {
         card.classList.toggle('selected', card.getAttribute('data-id') === pack.id);
@@ -1133,24 +973,30 @@
         return;
       }
 
-      grid.innerHTML = filtered.map((p, idx) => `
-        <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}" style="animation-delay:${idx * 0.05}s">
-          <div class="pack-cover">
-            <span class="cover-pill">${escapeHtml(p.version || 'v1.0')}</span>
-            <span class="cover-pill">${escapeHtml(p.sizeLabel || 'Pack')}</span>
+      grid.innerHTML = filtered.map((p, idx) => {
+        const hasM = p.hasMods ?? p.deleteCurrentMods;
+        const hasD = p.hasData ?? p.replaceData;
+        const hasR = p.hasReshade ?? p.installReshade;
+        return `
+          <div class="pack-card ${p.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(p.id)}" style="animation-delay:${idx * 0.05}s">
+            <div class="pack-cover">
+              <span class="cover-pill">${escapeHtml(p.category || 'PvP')} • ${escapeHtml(p.version || 'v1.0')}</span>
+              <span class="cover-pill">${escapeHtml(p.sizeLabel || 'Pack')}</span>
+              <img src="mikaz-logo.webp" alt="Mikaz" class="pack-cover-logo" />
+            </div>
+            <div class="pack-name">${escapeHtml(p.name)}</div>
+            <div class="pack-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement.')}</div>
+            <div class="pack-badges">
+              <span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span>
+              <span class="p-badge ${hasD ? 'on' : ''}">${hasD ? '✓ Data' : 'Sans Data'}</span>
+              <span class="p-badge ${hasR ? 'on' : ''}">${hasR ? '✓ ReShade' : 'Sans ReShade'}</span>
+            </div>
+            <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">
+              Télécharger &amp; Appliquer
+            </button>
           </div>
-          <div class="pack-name">${escapeHtml(p.name)}</div>
-          <div class="pack-desc">${escapeHtml(p.description || 'Pack FiveM prêt à être installé en 1 clic.')}</div>
-          <div class="pack-badges">
-            <span class="p-badge ${p.deleteCurrentMods ? 'on' : ''}">Mods: ${p.deleteCurrentMods ? 'Oui' : 'Non'}</span>
-            <span class="p-badge ${p.replaceData ? 'on' : ''}">Data: ${p.replaceData ? 'Oui' : 'Non'}</span>
-            <span class="p-badge ${p.installReshade ? 'on' : ''}">ReShade: ${p.installReshade ? 'Oui' : 'Non'}</span>
-          </div>
-          <button type="button" class="btn-cta pack-dl-btn" data-dl="${escapeHtml(p.id)}">
-            Télécharger &amp; Appliquer
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       grid.querySelectorAll('.pack-card').forEach((card) => {
         card.addEventListener('click', (e) => {
@@ -1163,7 +1009,7 @@
       grid.querySelectorAll('.pack-dl-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const pack = state.packs.find((x) => x.id === btn.getAttribute('data-dl'));
-          if (pack) startPackInstall(pack);
+          if (pack) openUserOptionsModal(pack);
         });
       });
 
@@ -1172,29 +1018,71 @@
       }
     }
 
+    function openUserOptionsModal(pack) {
+      updateSelectedPanel(pack);
+      state.activePack = pack;
+      const hasM = Boolean(pack.hasMods ?? pack.deleteCurrentMods);
+      const hasD = Boolean(pack.hasData ?? pack.replaceData);
+      const hasR = Boolean(pack.hasReshade ?? pack.installReshade);
+
+      el('installTitle').textContent = `Installer : ${pack.name}`;
+      el('installSub').textContent = 'Coche ce que tu veux appliquer — le .zip sera décompressé automatiquement.';
+      el('installConfigPane').classList.remove('hidden');
+      el('installProgressPane').classList.add('hidden');
+      el('installModal').classList.remove('hidden');
+
+      const setupOpt = (cardId, inputId, available) => {
+        const card = el(cardId);
+        const inp = el(inputId);
+        card.classList.toggle('disabled', !available);
+        inp.disabled = !available;
+        inp.checked = available;
+      };
+      setupOpt('uCardMods', 'uOptMods', hasM);
+      setupOpt('uCardData', 'uOptData', hasD);
+      setupOpt('uCardReshade', 'uOptReshade', hasR);
+      el('uOptAll').checked = hasM || hasD || hasR;
+    }
+
+    el('uOptAll').addEventListener('change', () => {
+      const checked = el('uOptAll').checked;
+      for (const id of ['uOptMods', 'uOptData', 'uOptReshade']) {
+        if (!el(id).disabled) el(id).checked = checked;
+      }
+    });
+
+    el('cancelConfigBtn').addEventListener('click', () => {
+      el('installModal').classList.add('hidden');
+    });
+
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-    async function startPackInstall(pack) {
-      updateSelectedPanel(pack);
-      const modal = el('installModal');
-      modal.classList.remove('hidden');
+    el('startInstallBtn').addEventListener('click', async () => {
+      const pack = state.activePack;
+      if (!pack) return;
+
+      const useMods = el('uOptMods').checked;
+      const useData = el('uOptData').checked;
+      const useReshade = el('uOptReshade').checked;
+
+      el('installConfigPane').classList.add('hidden');
+      el('installProgressPane').classList.remove('hidden');
       el('installCloseBtn').classList.add('hidden');
-      el('installTitle').textContent = `Installation : ${pack.name}`;
-      el('installSub').textContent = 'Téléchargement réel + simulation des options FiveM (mode aperçu)';
-      el('installBar').style.width = '8%';
-      el('installLog').textContent = 'Connexion au serveur FivePack...';
+      el('installBar').style.width = '6%';
+      el('installLog').textContent = 'Connexion au serveur Mikaz...';
 
       const steps = [
-        { key: 'dl', label: 'Téléchargement de l’archive du pack', enabled: true },
-        { key: 'mods', label: 'Supprimer les mods actuels (simulation)', enabled: pack.deleteCurrentMods },
-        { key: 'data', label: 'Remplacer le dossier data (simulation)', enabled: pack.replaceData },
-        { key: 'reshade', label: 'Installer le ReShade (simulation)', enabled: pack.installReshade },
+        { key: 'dl', label: 'Téléchargement de l’archive .zip', enabled: true },
+        { key: 'unzip', label: 'Décompression automatique (.zip)', enabled: true },
+        { key: 'mods', label: 'Remplacer les mods actuels (simulé)', enabled: useMods },
+        { key: 'data', label: 'Remplacer le data (simulé)', enabled: useData },
+        { key: 'reshade', label: 'Installer le ReShade (simulé)', enabled: useReshade },
       ];
 
       el('installSteps').innerHTML = steps.map((s) => `
         <div class="step-item" id="step_${s.key}">
           <span>${escapeHtml(s.label)}</span>
-          <span id="step_st_${s.key}">${s.enabled ? 'En attente' : 'Ignoré (Non)'}</span>
+          <span id="step_st_${s.key}">${s.enabled ? 'En attente' : 'Non coché'}</span>
         </div>
       `).join('');
 
@@ -1203,43 +1091,47 @@
         el('step_st_dl').textContent = 'En cours...';
         const reqId = String(state.reqSeq);
         state.activeDownloadId = reqId;
+
         const dlRes = await nativeCall('download_pack', {
           path: `/api/packs/${encodeURIComponent(pack.id)}/download`,
           token: state.token,
           fileName: pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip',
         });
         state.activeDownloadId = null;
+
         el('step_dl').classList.remove('active');
         el('step_dl').classList.add('done');
         el('step_st_dl').textContent = 'Terminé ✓';
+
+        el('step_unzip').classList.add('done');
+        el('step_st_unzip').textContent = dlRes.unzipped ? `${dlRes.extractedFiles} fichiers extraits ✓` : 'Extrait ✓';
         el('installBar').style.width = '75%';
 
-        // Simulate the 3 configured options smoothly without touching FiveM files
         const simSteps = [
-          { key: 'mods', enabled: pack.deleteCurrentMods, msg: 'Simulation : nettoyage des anciens mods...', pct: 84 },
-          { key: 'data', enabled: pack.replaceData, msg: 'Simulation : préparation du dossier data...', pct: 92 },
-          { key: 'reshade', enabled: pack.installReshade, msg: 'Simulation : configuration des shaders ReShade...', pct: 98 },
+          { key: 'mods', enabled: useMods, msg: 'Simulation : remplacement des mods actuels...', pct: 84 },
+          { key: 'data', enabled: useData, msg: 'Simulation : remplacement du dossier data...', pct: 92 },
+          { key: 'reshade', enabled: useReshade, msg: 'Simulation : installation des shaders ReShade...', pct: 98 },
         ];
         for (const s of simSteps) {
           if (!s.enabled) continue;
           el(`step_${s.key}`).classList.add('active');
-          el(`step_st_${s.key}`).textContent = 'Simulé...';
+          el(`step_st_${s.key}`).textContent = 'En cours...';
           el('installLog').textContent = s.msg;
           el('installBar').style.width = `${s.pct}%`;
-          await sleep(550);
+          await sleep(480);
           el(`step_${s.key}`).classList.remove('active');
           el(`step_${s.key}`).classList.add('done');
           el(`step_st_${s.key}`).textContent = 'OK (simulé) ✓';
         }
 
         el('installBar').style.width = '100%';
-        el('installLog').textContent = `Pack enregistré dans : ${dlRes.savedPath || '%LOCALAPPDATA%\\FivePack\\packs'}`;
+        el('installLog').textContent = `Pack dézippé dans : ${dlRes.extractedPath || '%LOCALAPPDATA%\\Mikaz\\extracted'}`;
       } catch (err) {
         el('installLog').textContent = `Erreur : ${err.message}`;
       } finally {
         el('installCloseBtn').classList.remove('hidden');
       }
-    }
+    });
 
     el('installCloseBtn').addEventListener('click', () => {
       el('installModal').classList.add('hidden');
@@ -1261,7 +1153,6 @@
       state.user = user;
       const name = user.displayName || user.username;
       el('appUsername').textContent = name;
-      el('appAvatar').textContent = name.charAt(0).toUpperCase();
       el('greetingTitle').textContent = `Bonjour, ${name}`;
       el('appRoleBadge').textContent = user.role === 'admin' ? 'ADMIN' : 'CONNECTÉ';
       el('openAdminBtn').classList.toggle('hidden', user.role !== 'admin');
@@ -1270,11 +1161,8 @@
     }
 
     async function saveSessionToken(token) {
-      if (token) {
-        safeSetLS('fp_client_token', token);
-      } else {
-        safeDelLS('fp_client_token');
-      }
+      if (token) safeSetLS('mikaz_client_token', token);
+      else safeDelLS('mikaz_client_token');
       try { await nativeCall('save_token', { token: token || '' }); } catch (_) {}
     }
 
@@ -1323,7 +1211,6 @@
       }
     });
 
-    // Try auto-restoring token if previously signed in
     window.addEventListener('DOMContentLoaded', async () => {
       if (!state.token) {
         try {
