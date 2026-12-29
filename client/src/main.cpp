@@ -394,6 +394,31 @@ static void HandleWebMessage(const std::string& json) {
             ExtractJsonString(json, "token"),
             ExtractJsonString(json, "fileName")
         );
+        return;
+    }
+    if (action == "save_token") {
+        std::string token = ExtractJsonString(json, "token");
+        std::filesystem::path tokPath = GetAppDataDir() / L"session.tok";
+        if (token.empty()) {
+            std::error_code ec;
+            std::filesystem::remove(tokPath, ec);
+        } else {
+            std::ofstream out(tokPath, std::ios::binary | std::ios::trunc);
+            out.write(token.data(), static_cast<std::streamsize>(token.size()));
+        }
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
+        return;
+    }
+    if (action == "load_token") {
+        std::filesystem::path tokPath = GetAppDataDir() / L"session.tok";
+        std::string token;
+        if (std::filesystem::exists(tokPath)) {
+            std::ifstream in(tokPath, std::ios::binary);
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            token = ss.str();
+        }
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"token\":\"" + JsonEscape(token) + "\"}");
     }
 }
 
@@ -513,8 +538,27 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
                                 nullptr
                             );
 
-                            std::string htmlUtf8(reinterpret_cast<const char*>(APP_HTML), sizeof(APP_HTML));
-                            g_webview->NavigateToString(Utf8ToWide(htmlUtf8).c_str());
+                            std::filesystem::path uiDir = GetAppDataDir() / L"ui";
+                            std::error_code ec;
+                            std::filesystem::create_directories(uiDir, ec);
+                            std::filesystem::path htmlPath = uiDir / L"index.html";
+                            {
+                                std::ofstream htmlOut(htmlPath, std::ios::binary | std::ios::trunc);
+                                htmlOut.write(reinterpret_cast<const char*>(APP_HTML), sizeof(APP_HTML));
+                            }
+
+                            ComPtr<ICoreWebView2_3> webview3;
+                            if (SUCCEEDED(g_webview.As(&webview3)) && webview3) {
+                                webview3->SetVirtualHostNameToFolderMapping(
+                                    L"fivepack.local",
+                                    uiDir.c_str(),
+                                    COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
+                                );
+                                g_webview->Navigate(L"https://fivepack.local/index.html");
+                            } else {
+                                std::string htmlUtf8(reinterpret_cast<const char*>(APP_HTML), sizeof(APP_HTML));
+                                g_webview->NavigateToString(Utf8ToWide(htmlUtf8).c_str());
+                            }
                             return S_OK;
                         }
                     ).Get()

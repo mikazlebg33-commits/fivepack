@@ -828,7 +828,7 @@
     <canvas id="loginParticles"></canvas>
     <div class="login-glow"></div>
 
-    <form class="login-card" id="loginForm">
+    <form class="login-card" id="loginForm" onsubmit="return false;">
       <div class="req-pill"><span class="req-dot"></span> CONNEXION OBLIGATOIRE</div>
       <h1>Connexion à FivePack</h1>
       <p class="login-sub">Connecte-toi avec le compte créé sur le site web pour accéder au catalogue des packs FiveM.</p>
@@ -992,8 +992,18 @@
   </div>
 
   <script>
+    function safeGetLS(k) {
+      try { return window.localStorage.getItem(k); } catch (_) { return null; }
+    }
+    function safeSetLS(k, v) {
+      try { window.localStorage.setItem(k, v); } catch (_) {}
+    }
+    function safeDelLS(k) {
+      try { window.localStorage.removeItem(k); } catch (_) {}
+    }
+
     const state = {
-      token: localStorage.getItem('fp_client_token') || null,
+      token: safeGetLS('fp_client_token') || null,
       user: null,
       packs: [],
       selectedId: null,
@@ -1259,10 +1269,19 @@
       el('appView').classList.remove('hidden');
     }
 
-    function logout() {
+    async function saveSessionToken(token) {
+      if (token) {
+        safeSetLS('fp_client_token', token);
+      } else {
+        safeDelLS('fp_client_token');
+      }
+      try { await nativeCall('save_token', { token: token || '' }); } catch (_) {}
+    }
+
+    async function logout() {
       state.token = null;
       state.user = null;
-      localStorage.removeItem('fp_client_token');
+      await saveSessionToken('');
       el('appView').classList.add('hidden');
       el('loginView').classList.remove('hidden');
     }
@@ -1293,7 +1312,7 @@
         if (res.status >= 400) throw new Error(data.error || 'Identifiants incorrects.');
 
         state.token = data.token;
-        localStorage.setItem('fp_client_token', data.token);
+        await saveSessionToken(data.token);
         enterApp(data.user);
         await loadPacks();
       } catch (err) {
@@ -1306,6 +1325,12 @@
 
     // Try auto-restoring token if previously signed in
     window.addEventListener('DOMContentLoaded', async () => {
+      if (!state.token) {
+        try {
+          const tokRes = await nativeCall('load_token');
+          if (tokRes && tokRes.token) state.token = tokRes.token;
+        } catch (_) {}
+      }
       if (!state.token) return;
       try {
         const res = await nativeCall('http_request', {
@@ -1318,10 +1343,10 @@
           enterApp(data.user);
           await loadPacks();
         } else {
-          logout();
+          await logout();
         }
       } catch {
-        logout();
+        await logout();
       }
     });
   </script>
