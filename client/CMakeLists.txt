@@ -76,6 +76,7 @@ target_link_libraries(Mikaz PRIVATE
   "${WEBVIEW2_DIR}/build/native/x64/WebView2LoaderStatic.lib"
   winhttp
   shell32
+  comdlg32
   ole32
   oleaut32
   shlwapi

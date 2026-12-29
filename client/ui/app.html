@@ -259,6 +259,31 @@
     .gallery-btn.next { right: 8px; }
     .gallery-count { position: absolute; bottom: 8px; right: 10px; background: rgba(0,0,0,0.72); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 
+    .nav-pill { margin-bottom: 6px; transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease; }
+    .nav-pill.inactive { background: transparent; border-color: transparent; color: var(--text-secondary); }
+    .nav-pill.inactive:hover { background: var(--bg-surface); color: var(--text-primary); }
+
+    .mp-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; }
+    .mp-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow-card); }
+    .mp-card h3 { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+    .mp-sub { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 12px; }
+    .mp-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .mp-field span { font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+    .mp-field input, .mp-field textarea { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; color: var(--text-primary); font-size: 12.5px; font-family: inherit; outline: none; user-select: text; }
+    .mp-field input:focus, .mp-field textarea:focus { border-color: var(--accent); }
+    .mp-pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .mp-pick-btn { background: var(--bg-elevated); border: 1px dashed var(--accent-border); color: var(--text-primary); border-radius: 10px; padding: 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: left; }
+    .mp-pick-btn small { display: block; color: var(--text-secondary); font-weight: 500; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mp-checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px; }
+    .mp-chk { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 9px; padding: 8px; font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .mp-tuto-pre { background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; font-family: Consolas, monospace; font-size: 11px; color: #e2e8f0; line-height: 1.5; white-space: pre-wrap; margin: 10px 0 0; }
+    .mp-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mp-step { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+    .mp-step strong { display: block; color: var(--text-primary); font-size: 11.5px; margin-bottom: 2px; }
+    .local-pill { background: rgba(59,130,246,0.2); color: #60a5fa; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+    .pending-pill { background: rgba(245,158,11,0.2); color: #fbbf24; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+    .pack-author { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: -4px; }
+
     /* ================= MODALS ================= */
     .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 60; }
     .install-modal { width: 470px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 22px; padding: 26px; box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55); animation: cardEnter 0.22s ease; color: var(--text-primary); }
@@ -361,9 +386,13 @@
         </div>
 
         <div class="nav-group-label">PRINCIPAL</div>
-        <button type="button" class="nav-pill">
+        <button type="button" class="nav-pill" id="navMikazPacksBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          Changement de pack
+          Mikaz Packs
+        </button>
+        <button type="button" class="nav-pill inactive" id="navMyPacksBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Mes Packs
         </button>
       </div>
 
@@ -419,52 +448,95 @@
         </div>
       </div>
 
-      <div class="hero-row">
-        <div class="hero-banner">
-          <div>
-            <span class="hero-tag">Changement de pack • Mikaz</span>
-            <h2 class="hero-title">Dézippage &amp; installation<br />FiveM en 1 clic.</h2>
-            <div class="hero-stats">
-              <div class="hero-stat"><strong id="statPackCount">0</strong><span>éléments dispo</span></div>
-              <div class="hero-stat"><strong>.zip / .rpf</strong><span>auto-installé</span></div>
-              <div class="hero-stat"><strong>Data/Mods/.ini</strong><span>détection auto</span></div>
+      <div id="mikazPacksSection">
+        <div class="hero-row" style="margin-bottom:15px;">
+          <div class="hero-banner">
+            <div>
+              <span class="hero-tag">Mikaz Packs • FiveM</span>
+              <h2 class="hero-title">Dézippage &amp; installation<br />FiveM en 1 clic.</h2>
+              <div class="hero-stats">
+                <div class="hero-stat"><strong id="statPackCount">0</strong><span>éléments dispo</span></div>
+                <div class="hero-stat"><strong>.zip / .rpf</strong><span>auto-installé</span></div>
+                <div class="hero-stat"><strong>Data/Mods/.ini</strong><span>détection auto</span></div>
+              </div>
+            </div>
+            <div class="ring-box">
+              <svg class="ring-svg" viewBox="0 0 116 116">
+                <circle class="ring-track" cx="58" cy="58" r="50"></circle>
+                <circle class="ring-prog" cx="58" cy="58" r="50"></circle>
+              </svg>
+              <div class="ring-text"><strong>100%</strong><small>prêt</small></div>
             </div>
           </div>
-          <div class="ring-box">
-            <svg class="ring-svg" viewBox="0 0 116 116">
-              <circle class="ring-track" cx="58" cy="58" r="50"></circle>
-              <circle class="ring-prog" cx="58" cy="58" r="50"></circle>
-            </svg>
-            <div class="ring-text"><strong>100%</strong><small>prêt</small></div>
+
+          <div class="options-card">
+            <div>
+              <h3 id="selectedPackTitle">Contenu du pack</h3>
+              <div class="options-sub">Tu choisis quoi remplacer avant l'installation</div>
+            </div>
+            <div class="opt-list">
+              <div class="opt-row"><span>Mods (FiveM.app\mods)</span><span class="opt-state yes" id="optPreviewMods">Oui</span></div>
+              <div class="opt-row"><span>Data (citizen\common\data)</span><span class="opt-state yes" id="optPreviewData">Oui</span></div>
+              <div class="opt-row"><span>.ini (FiveM.app\plugins)</span><span class="opt-state no" id="optPreviewReshade">Non</span></div>
+            </div>
           </div>
         </div>
 
-        <div class="options-card">
-          <div>
-            <h3 id="selectedPackTitle">Contenu du pack</h3>
-            <div class="options-sub">Tu choisis quoi remplacer avant l'installation</div>
+        <div class="cat-bar" id="catBar" style="margin-bottom:14px;">
+          <button type="button" class="cat-tab active" data-cat="pack-opti">Pack Opti</button>
+          <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
+          <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
+          <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
+          <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
+          <button type="button" class="cat-tab" data-cat="pack-realiste">Pack Réaliste</button>
+          <button type="button" class="cat-tab" data-cat="pack-communaute">Packs communauté</button>
+          <button type="button" class="cat-tab" data-cat="mods">Mods</button>
+          <button type="button" class="cat-tab" data-cat="favoris">★ Favoris</button>
+        </div>
+
+        <div class="packs-grid" id="packsGrid"></div>
+      </div>
+
+      <div id="myPacksSection" class="hidden">
+        <div class="mp-grid" style="margin-bottom:15px;">
+          <div class="mp-card">
+            <h3>Importer un pack depuis mon PC (Local)</h3>
+            <p class="mp-sub">Tes packs restent privés sur ton PC. Tu peux les installer en 1 clic ou cliquer sur <strong>Publier en ligne</strong> pour envoyer une demande aux admins.</p>
+            <div class="mp-pick-row">
+              <div class="mp-field" style="margin:0"><span>Nom du pack *</span><input type="text" id="mpName" placeholder="Ex: Mon Pack PvP" /></div>
+              <div class="mp-field" style="margin:0"><span>Version</span><input type="text" id="mpVersion" value="v1.0" /></div>
+            </div>
+            <div class="mp-field"><span>Description</span><textarea id="mpDesc" rows="2" placeholder="Décris ton pack..."></textarea></div>
+            <div class="mp-pick-row">
+              <button type="button" class="mp-pick-btn" id="mpPickFileBtn">Archive .zip / .rar / .rpf<small id="mpFileLabel">Aucun fichier choisi</small></button>
+              <button type="button" class="mp-pick-btn" id="mpPickImgsBtn">Screenshots (max 3)<small id="mpImgsLabel">Optionnel</small></button>
+            </div>
+            <div class="mp-checks">
+              <label class="mp-chk"><input type="checkbox" id="mpHasMods" checked /> Mods</label>
+              <label class="mp-chk"><input type="checkbox" id="mpHasData" /> Data</label>
+              <label class="mp-chk"><input type="checkbox" id="mpHasReshade" /> .ini ReShade</label>
+            </div>
+            <button type="button" class="btn-cta" id="mpSaveLocalBtn" style="width:100%">Enregistrer dans Mes Packs (Local)</button>
           </div>
-          <div class="opt-list">
-            <div class="opt-row"><span>Mods (FiveM.app\mods)</span><span class="opt-state yes" id="optPreviewMods">Oui</span></div>
-            <div class="opt-row"><span>Data (citizen\common\data)</span><span class="opt-state yes" id="optPreviewData">Oui</span></div>
-            <div class="opt-row"><span>.ini (FiveM.app\plugins)</span><span class="opt-state no" id="optPreviewReshade">Non</span></div>
+
+          <div class="mp-card">
+            <h3>Tuto : Comment préparer ton pack ?</h3>
+            <p class="mp-sub">Suis ces 4 étapes simples avant d'importer ton fichier :</p>
+            <div class="mp-steps">
+              <div class="mp-step"><strong>1. Crée un dossier</strong>Mets un dossier sur ton bureau (ex: <code>MonPack</code>).</div>
+              <div class="mp-step"><strong>2. Mets tes fichiers</strong>Glisse ton dossier <code>data</code>, ton dossier <code>mods</code> et ton <code>.ini</code> dedans.</div>
+              <div class="mp-step"><strong>3. Compresse (.zip/.rar)</strong>Clic droit → Ajouter à l'archive (<code>.zip</code> conseillé pour installer en 1 clic).</div>
+              <div class="mp-step"><strong>4. Publie si tu veux</strong>Clique sur <strong>Publier en ligne</strong> pour l'envoyer aux admins (catégorie <em>Packs communauté</em>).</div>
+            </div>
+            <pre class="mp-tuto-pre">📦 MonPack.zip (ou .rar)
+├── 📁 data/  (visualsettings, timecycle...)
+├── 📁 mods/  (fichiers .rpf)
+└── 📄 preset.ini</pre>
           </div>
         </div>
-      </div>
 
-      <div class="cat-bar" id="catBar">
-        <button type="button" class="cat-tab active" data-cat="pack-opti">Pack Opti</button>
-        <button type="button" class="cat-tab" data-cat="pack-alltime">Pack Alltime</button>
-        <button type="button" class="cat-tab" data-cat="pack-onetime">Pack Onetime</button>
-        <button type="button" class="cat-tab" data-cat="pack-neige">Pack Neige</button>
-        <button type="button" class="cat-tab" data-cat="pack-gf">Pack GF</button>
-        <button type="button" class="cat-tab" data-cat="pack-realiste">Pack Réaliste</button>
-        <button type="button" class="cat-tab" data-cat="pack-communaute">Packs communauté</button>
-        <button type="button" class="cat-tab" data-cat="mods">Mods</button>
-        <button type="button" class="cat-tab" data-cat="favoris">★ Favoris</button>
+        <div class="packs-grid" id="localPacksGrid"></div>
       </div>
-
-      <div class="packs-grid" id="packsGrid"></div>
     </main>
   </section>
 
@@ -581,8 +653,12 @@
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
       user: null,
-      appVersion: '4.2.0',
+      appVersion: '4.3.0',
       packs: [],
+      localPacks: [],
+      activeSection: 'packs',
+      pickedLocalFile: null,
+      pickedLocalImgs: [],
       selectedId: null,
       activePack: null,
       activeCategory: 'pack-opti',
@@ -684,10 +760,18 @@
     }
 
     function packBannerSrc(p) {
+      if (p && p.isLocal) {
+        return (p.images && p.images[0]) ? `https://mikaz.localpacks/${encodeURIComponent(p.id)}/${encodeURIComponent(p.images[0])}` : 'mikaz-banner.webp';
+      }
       return (p && p.hasPreviewImage && p.previewUrl) ? `${API_BASE}${p.previewUrl}` : 'mikaz-banner.webp';
     }
 
     function packGallerySrcs(p) {
+      if (p && p.isLocal) {
+        return (p.images && p.images.length)
+          ? p.images.map((im) => `https://mikaz.localpacks/${encodeURIComponent(p.id)}/${encodeURIComponent(im)}`)
+          : ['mikaz-banner.webp'];
+      }
       if (p && Array.isArray(p.previewUrls) && p.previewUrls.length && p.hasPreviewImage) {
         return p.previewUrls.map((u) => `${API_BASE}${u}`);
       }
@@ -806,6 +890,7 @@
               </div>
             </div>
             <div class="pack-name">${escapeHtml(p.name)}</div>
+            ${p.category === 'pack-communaute' && p.createdBy ? `<div class="pack-author">par @${escapeHtml(p.createdBy)}</div>` : ''}
             <div class="pack-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement.')}</div>
             <div class="pack-badges">
               <span class="p-badge ${hasM ? 'on' : ''}">${hasM ? '✓ Mods' : 'Sans Mods'}</span>
@@ -863,13 +948,20 @@
       el('installSteps').innerHTML = steps.map((s) => `<div class="step-item" id="step_${s.key}"><span>${escapeHtml(s.label)}</span><span id="step_st_${s.key}">${s.enabled ? 'En attente' : 'Non coché'}</span></div>`).join('');
       try {
         el('step_dl').classList.add('active'); el('step_st_dl').textContent = 'En cours...';
-        state.activeDownloadId = String(state.reqSeq);
-        const dlRes = await nativeCall('download_pack', {
-          path: `/api/packs/${encodeURIComponent(pack.id)}/download`, token: state.token,
-          fileName: pack.fileName || (pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip'),
-        });
-        state.activeDownloadId = null;
-        el('step_dl').classList.replace('active', 'done'); el('step_st_dl').textContent = 'Terminé ✓';
+        let dlRes;
+        if (pack.isLocal) {
+          el('step_st_dl').textContent = 'Fichier local ✓';
+          el('step_dl').classList.replace('active', 'done');
+          dlRes = await nativeCall('prepare_local_pack', { filePath: pack.filePath });
+        } else {
+          state.activeDownloadId = String(state.reqSeq);
+          dlRes = await nativeCall('download_pack', {
+            path: `/api/packs/${encodeURIComponent(pack.id)}/download`, token: state.token,
+            fileName: pack.fileName || (pack.name.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.zip'),
+          });
+          state.activeDownloadId = null;
+          el('step_dl').classList.replace('active', 'done'); el('step_st_dl').textContent = 'Terminé ✓';
+        }
         el('step_unzip').classList.add('done');
         el('step_st_unzip').textContent = dlRes.isRpfDirect ? '.rpf direct ✓' : `${dlRes.extractedFiles} fichiers ✓`;
         el('installBar').style.width = '78%'; el('installLog').textContent = 'Installation dans FiveM...';
@@ -1011,6 +1103,147 @@
       await saveSessionToken('');
       el('appView').classList.add('hidden'); el('loginView').classList.remove('hidden');
     }
+
+    function switchAppSection(sec) {
+      state.activeSection = sec;
+      el('mikazPacksSection').classList.toggle('hidden', sec !== 'packs');
+      el('myPacksSection').classList.toggle('hidden', sec !== 'mypacks');
+      el('navMikazPacksBtn').classList.toggle('inactive', sec !== 'packs');
+      el('navMyPacksBtn').classList.toggle('inactive', sec !== 'mypacks');
+      if (sec === 'mypacks') loadLocalPacks();
+    }
+    el('navMikazPacksBtn').addEventListener('click', () => switchAppSection('packs'));
+    el('navMyPacksBtn').addEventListener('click', () => switchAppSection('mypacks'));
+
+    async function loadLocalPacks() {
+      try {
+        const res = await nativeCall('list_local_packs');
+        state.localPacks = (res.packs || []).map((p) => ({ ...p, isLocal: true, category: 'pack-communaute' }));
+        renderLocalPacks();
+      } catch (_) {}
+    }
+
+    function renderLocalPacks() {
+      const grid = el('localPacksGrid');
+      if (!state.localPacks.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;opacity:0.65;padding:26px;text-align:center;">Aucun pack local sur ton PC pour le moment. Importe ton premier pack ci-dessus !</div>';
+        return;
+      }
+      grid.innerHTML = state.localPacks.map((p) => {
+        const isPending = p.publishedStatus === 'pending';
+        return `
+          <div class="pack-card">
+            <div class="pack-cover" style="background-image:url('${escapeHtml(packBannerSrc(p))}')">
+              <span class="${isPending ? 'pending-pill' : 'local-pill'}">${isPending ? 'DEMANDE ENVOYÉE' : 'LOCAL (PC)'}</span>
+              <span class="cover-pill">${escapeHtml(p.sizeLabel || 'Local')}</span>
+            </div>
+            <div class="pack-name">${escapeHtml(p.name)} <span style="opacity:0.55;font-size:11px;">${escapeHtml(p.version || 'v1.0')}</span></div>
+            <div class="pack-desc">${escapeHtml(p.description || 'Pack local stocké sur ton PC.')}</div>
+            <div class="pack-badges">
+              <span class="p-badge ${p.hasMods ? 'on' : ''}">${p.hasMods ? '✓ Mods' : 'Sans Mods'}</span>
+              <span class="p-badge ${p.hasData ? 'on' : ''}">${p.hasData ? '✓ Data' : 'Sans Data'}</span>
+              <span class="p-badge ${p.hasReshade ? 'on' : ''}">${p.hasReshade ? '✓ .ini' : 'Sans .ini'}</span>
+            </div>
+            <div class="pack-card-actions" style="grid-template-columns:1fr 1fr;">
+              <button type="button" class="btn-view" data-lp-view="${escapeHtml(p.id)}">Voir</button>
+              <button type="button" class="btn-cta" data-lp-install="${escapeHtml(p.id)}">Installer</button>
+            </div>
+            <div class="pack-card-actions" style="grid-template-columns:1fr auto;">
+              <button type="button" class="btn-view" data-lp-pub="${escapeHtml(p.id)}" ${isPending ? 'disabled' : ''}>${isPending ? 'En attente admin' : 'Publier en ligne'}</button>
+              <button type="button" class="btn-view" style="color:#f87171;" data-lp-del="${escapeHtml(p.id)}">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-lp-view]').forEach((b) => b.addEventListener('click', () => {
+        const p = state.localPacks.find((x) => x.id === b.getAttribute('data-lp-view'));
+        if (p) openViewPackModal(p);
+      }));
+      grid.querySelectorAll('[data-lp-install]').forEach((b) => b.addEventListener('click', () => {
+        const p = state.localPacks.find((x) => x.id === b.getAttribute('data-lp-install'));
+        if (p) openUserOptionsModal(p);
+      }));
+      grid.querySelectorAll('[data-lp-pub]').forEach((b) => b.addEventListener('click', async () => {
+        const p = state.localPacks.find((x) => x.id === b.getAttribute('data-lp-pub'));
+        if (!p) return;
+        b.disabled = true; b.textContent = 'Envoi...';
+        try {
+          await nativeCall('publish_local_pack', {
+            token: state.token,
+            localId: p.id,
+            name: p.name,
+            version: p.version || 'v1.0',
+            description: p.description || '',
+            filePath: p.filePath,
+            img0: (p.images && p.images[0]) || '',
+            img1: (p.images && p.images[1]) || '',
+            img2: (p.images && p.images[2]) || '',
+            hasMods: Boolean(p.hasMods),
+            hasData: Boolean(p.hasData),
+            hasReshade: Boolean(p.hasReshade),
+          });
+          p.publishedStatus = 'pending';
+          const clean = state.localPacks.map(({ isLocal, category, ...rest }) => rest);
+          await nativeCall('save_local_packs_index', { packsJson: JSON.stringify(clean) });
+          renderLocalPacks();
+          alert(`Demande envoyée aux admins par @${state.user?.displayName || state.user?.username} !`);
+        } catch (err) {
+          alert(err.message);
+          b.disabled = false; b.textContent = 'Publier en ligne';
+        }
+      }));
+      grid.querySelectorAll('[data-lp-del]').forEach((b) => b.addEventListener('click', async () => {
+        const id = b.getAttribute('data-lp-del');
+        state.localPacks = state.localPacks.filter((x) => x.id !== id);
+        const clean = state.localPacks.map(({ isLocal, category, ...rest }) => rest);
+        await nativeCall('save_local_packs_index', { packsJson: JSON.stringify(clean), deleteId: id });
+        renderLocalPacks();
+      }));
+    }
+
+    el('mpPickFileBtn').addEventListener('click', async () => {
+      const r = await nativeCall('pick_local_pack_file').catch(() => null);
+      if (r && r.path) {
+        state.pickedLocalFile = r.path;
+        el('mpFileLabel').textContent = r.name || r.path;
+      }
+    });
+    el('mpPickImgsBtn').addEventListener('click', async () => {
+      const r = await nativeCall('pick_local_images').catch(() => null);
+      if (r && Array.isArray(r.paths)) {
+        state.pickedLocalImgs = r.paths.slice(0, 3);
+        el('mpImgsLabel').textContent = `${state.pickedLocalImgs.length} image(s) sélectionnée(s)`;
+      }
+    });
+    el('mpSaveLocalBtn').addEventListener('click', async () => {
+      const name = el('mpName').value.trim();
+      if (!name || !state.pickedLocalFile) return alert('Choisis un nom et un fichier de pack.');
+      el('mpSaveLocalBtn').disabled = true;
+      try {
+        await nativeCall('save_local_pack', {
+          name,
+          version: el('mpVersion').value.trim() || 'v1.0',
+          description: el('mpDesc').value.trim(),
+          filePath: state.pickedLocalFile,
+          img0: state.pickedLocalImgs[0] || '',
+          img1: state.pickedLocalImgs[1] || '',
+          img2: state.pickedLocalImgs[2] || '',
+          hasMods: el('mpHasMods').checked,
+          hasData: el('mpHasData').checked,
+          hasReshade: el('mpHasReshade').checked,
+        });
+        el('mpName').value = ''; el('mpDesc').value = '';
+        state.pickedLocalFile = null; state.pickedLocalImgs = [];
+        el('mpFileLabel').textContent = 'Aucun fichier choisi';
+        el('mpImgsLabel').textContent = 'Optionnel';
+        await loadLocalPacks();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        el('mpSaveLocalBtn').disabled = false;
+      }
+    });
 
     el('logoutBtn').addEventListener('click', logout);
     el('searchInput').addEventListener('input', renderPacks);

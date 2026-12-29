@@ -220,6 +220,7 @@ function renderCatalogue() {
           <span class="cat-pill">${escapeHtml(p.sizeLabel)} • ↓ ${dlCount}</span>
         </div>
         <h3>${escapeHtml(p.name)}</h3>
+        ${p.category === 'pack-communaute' && p.createdBy ? `<div style="font-size:12px;color:var(--red);font-weight:700;margin-top:-6px;margin-bottom:4px;">par @${escapeHtml(p.createdBy)}</div>` : ''}
         <p class="cat-desc">${escapeHtml(p.description || 'Pack FiveM prêt à dézipper automatiquement dans Mikaz.exe.')}</p>
         <div class="cat-contents">
           <span class="content-chip ${p.hasMods ? 'present' : ''}">${p.hasMods ? '✓ Mods' : 'Sans Mods'}</span>
@@ -467,7 +468,7 @@ async function loadAdminData() {
       subsBox.innerHTML = subs.map((s) => `
         <div class="admin-pack-item">
           <div>
-            <div class="admin-pack-title">${escapeHtml(s.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(s.version)} • par @${escapeHtml(s.createdBy)}</span></div>
+            <div class="admin-pack-title">${escapeHtml(s.name)} <span style="opacity:0.55;font-size:12px;">${escapeHtml(s.version)}</span> <span class="status-badge pending">Demandé par @${escapeHtml(s.createdBy || 'Joueur')}</span></div>
             <div class="admin-pack-meta">${escapeHtml(s.sizeLabel)} • ${escapeHtml((s.previewUrls || []).length)} photo(s) • ${escapeHtml(s.fileName || 'Archive')}</div>
             <div class="admin-pack-opts">${escapeHtml(contentSummary(s))}</div>
           </div>

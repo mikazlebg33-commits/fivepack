@@ -8,6 +8,7 @@
 #define NOMINMAX
 
 #include <windows.h>
+#include <commdlg.h>
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -38,7 +39,7 @@
 #define FIVEPACK_API_URL "http://localhost:3000"
 #endif
 
-#define MIKAZ_APP_VERSION "4.2.0"
+#define MIKAZ_APP_VERSION "4.3.0"
 #define MIKAZ_COPYDATA_DEEPLINK 0x4D4B5A31
 
 #ifndef DWMWA_WINDOW_CORNER_PREFERENCE
@@ -1024,6 +1025,307 @@ static void HandleWebMessage(const std::string& json) {
         DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"prefs\":\"" + JsonEscape(prefs) + "\"}");
         return;
     }
+    if (action == "pick_local_pack_file") {
+        wchar_t buf[MAX_PATH] = {};
+        OPENFILENAMEW ofn = {};
+        ofn.lStructSize = sizeof(ofn);
+        ofn.hwndOwner = g_hwnd;
+        ofn.lpstrFilter = L"Packs FiveM (*.zip;*.rar;*.7z;*.rpf)\0*.zip;*.rar;*.7z;*.rpf\0Tous les fichiers\0*.*\0";
+        ofn.lpstrFile = buf;
+        ofn.nMaxFile = MAX_PATH;
+        ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+        if (GetOpenFileNameW(&ofn)) {
+            std::filesystem::path p(buf);
+            std::error_code ec;
+            uintmax_t sz = std::filesystem::file_size(p, ec);
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"path\":\"" + JsonEscape(WideToUtf8(p.wstring())) + "\",\"name\":\"" + JsonEscape(WideToUtf8(p.filename().wstring())) + "\",\"size\":" + std::to_string(sz) + "}");
+        } else {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"cancelled\":true}");
+        }
+        return;
+    }
+    if (action == "pick_local_images") {
+        std::vector<wchar_t> buf(32768, L'\0');
+        OPENFILENAMEW ofn = {};
+        ofn.lStructSize = sizeof(ofn);
+        ofn.hwndOwner = g_hwnd;
+        ofn.lpstrFilter = L"Images (*.png;*.jpg;*.jpeg;*.webp)\0*.png;*.jpg;*.jpeg;*.webp\0";
+        ofn.lpstrFile = buf.data();
+        ofn.nMaxFile = static_cast<DWORD>(buf.size());
+        ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_NOCHANGEDIR;
+        if (GetOpenFileNameW(&ofn)) {
+            std::vector<std::string> paths;
+            std::wstring first(buf.data());
+            const wchar_t* p = buf.data() + first.size() + 1;
+            if (*p == L'\0') {
+                paths.push_back(WideToUtf8(first));
+            } else {
+                while (*p != L'\0' && paths.size() < 3) {
+                    std::wstring fname(p);
+                    paths.push_back(WideToUtf8((std::filesystem::path(first) / fname).wstring()));
+                    p += fname.size() + 1;
+                }
+            }
+            std::ostringstream arr;
+            arr << "[";
+            for (size_t i = 0; i < paths.size(); i++) {
+                if (i > 0) arr << ",";
+                arr << "\"" << JsonEscape(paths[i]) << "\"";
+            }
+            arr << "]";
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"paths\":" + arr.str() + "}");
+        } else {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"cancelled\":true}");
+        }
+        return;
+    }
+    if (action == "save_local_pack") {
+        std::string localId = "lp_" + std::to_string(GetTickCount64());
+        std::string name = ExtractJsonString(json, "name");
+        std::string version = ExtractJsonString(json, "version");
+        std::string desc = ExtractJsonString(json, "description");
+        std::string filePathUtf8 = ExtractJsonString(json, "filePath");
+        std::string img0 = ExtractJsonString(json, "img0");
+        std::string img1 = ExtractJsonString(json, "img1");
+        std::string img2 = ExtractJsonString(json, "img2");
+        bool hasMods = ExtractJsonBool(json, "hasMods", true);
+        bool hasData = ExtractJsonBool(json, "hasData", false);
+        bool hasReshade = ExtractJsonBool(json, "hasReshade", false);
+
+        std::filesystem::path srcFile = Utf8ToWide(filePathUtf8);
+        std::error_code ec;
+        if (name.empty() || !std::filesystem::exists(srcFile, ec)) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Nom ou fichier invalide.\"}");
+            return;
+        }
+
+        std::filesystem::path baseDir = GetAppDataDir() / L"local_packs";
+        std::filesystem::path packDir = baseDir / Utf8ToWide(localId);
+        std::filesystem::create_directories(packDir, ec);
+
+        std::filesystem::path dstFile = packDir / srcFile.filename();
+        std::filesystem::copy_file(srcFile, dstFile, std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de copier le fichier en local.\"}");
+            return;
+        }
+
+        std::vector<std::string> savedImgs;
+        int imgIdx = 0;
+        for (const std::string& imgUtf8 : { img0, img1, img2 }) {
+            if (imgUtf8.empty()) continue;
+            std::filesystem::path srcImg = Utf8ToWide(imgUtf8);
+            if (std::filesystem::exists(srcImg, ec)) {
+                std::wstring outName = L"preview_" + std::to_wstring(imgIdx++) + srcImg.extension().wstring();
+                std::filesystem::copy_file(srcImg, packDir / outName, std::filesystem::copy_options::overwrite_existing, ec);
+                if (!ec) savedImgs.push_back(WideToUtf8(outName));
+            }
+        }
+
+        uintmax_t sz = std::filesystem::file_size(dstFile, ec);
+        double mb = static_cast<double>(sz) / (1024.0 * 1024.0);
+        char szBuf[32];
+        snprintf(szBuf, sizeof(szBuf), "%.2f Mo", mb);
+
+        std::ostringstream item;
+        item << "{\"id\":\"" << JsonEscape(localId) << "\""
+             << ",\"name\":\"" << JsonEscape(name) << "\""
+             << ",\"version\":\"" << JsonEscape(version.empty() ? "v1.0" : version) << "\""
+             << ",\"description\":\"" << JsonEscape(desc) << "\""
+             << ",\"fileName\":\"" << JsonEscape(WideToUtf8(srcFile.filename().wstring())) << "\""
+             << ",\"filePath\":\"" << JsonEscape(WideToUtf8(dstFile.wstring())) << "\""
+             << ",\"sizeLabel\":\"" << szBuf << "\""
+             << ",\"hasMods\":" << (hasMods ? "true" : "false")
+             << ",\"hasData\":" << (hasData ? "true" : "false")
+             << ",\"hasReshade\":" << (hasReshade ? "true" : "false")
+             << ",\"publishedStatus\":\"local\""
+             << ",\"images\":[";
+        for (size_t i = 0; i < savedImgs.size(); i++) {
+            if (i > 0) item << ",";
+            item << "\"" << JsonEscape(savedImgs[i]) << "\"";
+        }
+        item << "]}";
+
+        std::filesystem::path idxPath = baseDir / L"index.json";
+        std::string existing = "[]";
+        if (std::filesystem::exists(idxPath, ec)) {
+            std::ifstream in(idxPath, std::ios::binary);
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            if (!ss.str().empty() && ss.str()[0] == '[') existing = ss.str();
+        }
+        std::string updated;
+        if (existing == "[]" || existing.size() <= 2) {
+            updated = "[" + item.str() + "]";
+        } else {
+            updated = "[" + item.str() + "," + existing.substr(1);
+        }
+        std::ofstream out(idxPath, std::ios::binary | std::ios::trunc);
+        out.write(updated.data(), static_cast<std::streamsize>(updated.size()));
+
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
+        return;
+    }
+    if (action == "list_local_packs") {
+        std::filesystem::path idxPath = GetAppDataDir() / L"local_packs" / L"index.json";
+        std::error_code ec;
+        std::string content = "[]";
+        if (std::filesystem::exists(idxPath, ec)) {
+            std::ifstream in(idxPath, std::ios::binary);
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            if (!ss.str().empty() && ss.str()[0] == '[') content = ss.str();
+        }
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"packs\":" + content + "}");
+        return;
+    }
+    if (action == "save_local_packs_index") {
+        std::string packsJson = ExtractJsonString(json, "packsJson");
+        std::string delId = ExtractJsonString(json, "deleteId");
+        std::filesystem::path baseDir = GetAppDataDir() / L"local_packs";
+        std::error_code ec;
+        std::filesystem::create_directories(baseDir, ec);
+        if (!delId.empty()) {
+            std::filesystem::remove_all(baseDir / Utf8ToWide(delId), ec);
+        }
+        std::filesystem::path idxPath = baseDir / L"index.json";
+        std::ofstream out(idxPath, std::ios::binary | std::ios::trunc);
+        out.write(packsJson.data(), static_cast<std::streamsize>(packsJson.size()));
+        DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
+        return;
+    }
+    if (action == "prepare_local_pack") {
+        std::string filePathUtf8 = ExtractJsonString(json, "filePath");
+        std::thread([id, filePathUtf8]() {
+            std::filesystem::path src = Utf8ToWide(filePathUtf8);
+            std::error_code ec;
+            if (!std::filesystem::exists(src, ec)) {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Fichier local introuvable.\"}");
+                return;
+            }
+            std::wstring ext = ToLowerWide(src.extension().wstring());
+            if (ext == L".rpf") {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"extractedPath\":\"" + JsonEscape(filePathUtf8) + "\",\"isRpfDirect\":true,\"foundMods\":true,\"foundData\":false,\"foundIniCount\":0}");
+                return;
+            }
+            if (ext != L".zip") {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Pour installer en 1 clic sur ton PC, utilise un fichier .zip ou .rpf (le .rar est accepté pour publier en ligne).\"}");
+                return;
+            }
+            std::filesystem::path extractDir = GetAppDataDir() / L"temp_extract";
+            int count = 0;
+            if (!ExtractZipArchive(src, extractDir, count)) {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de décompresser l'archive .zip.\"}");
+                return;
+            }
+            std::filesystem::path packRoot = UnwrapPackRoot(extractDir);
+            bool foundData = !FindPackDataDir(packRoot).empty();
+            bool foundMods = !FindPackModsDir(packRoot).empty() || !FindRootRpfFiles(packRoot).empty();
+            auto inis = FindIniFiles(packRoot);
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true,\"extractedPath\":\"" + JsonEscape(WideToUtf8(extractDir.wstring())) + "\",\"extractedFiles\":" + std::to_string(count) + ",\"foundData\":" + (foundData ? "true" : "false") + ",\"foundMods\":" + (foundMods ? "true" : "false") + ",\"foundIniCount\":" + std::to_string(inis.size()) + "}");
+        }).detach();
+        return;
+    }
+    if (action == "publish_local_pack") {
+        std::string token = ExtractJsonString(json, "token");
+        std::string name = ExtractJsonString(json, "name");
+        std::string version = ExtractJsonString(json, "version");
+        std::string desc = ExtractJsonString(json, "description");
+        std::string filePathUtf8 = ExtractJsonString(json, "filePath");
+        std::string localId = ExtractJsonString(json, "localId");
+        std::string img0 = ExtractJsonString(json, "img0");
+        std::string img1 = ExtractJsonString(json, "img1");
+        std::string img2 = ExtractJsonString(json, "img2");
+        bool hasMods = ExtractJsonBool(json, "hasMods", true);
+        bool hasData = ExtractJsonBool(json, "hasData", false);
+        bool hasReshade = ExtractJsonBool(json, "hasReshade", false);
+
+        std::thread([id, token, name, version, desc, filePathUtf8, localId, img0, img1, img2, hasMods, hasData, hasReshade]() {
+            std::filesystem::path src = Utf8ToWide(filePathUtf8);
+            std::error_code ec;
+            if (!std::filesystem::exists(src, ec)) {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Fichier du pack introuvable.\"}");
+                return;
+            }
+
+            std::string boundary = "----MikazBoundary7d9e3f2a";
+            std::string body;
+            auto addField = [&](const std::string& k, const std::string& v) {
+                body += "--" + boundary + "\r\n";
+                body += "Content-Disposition: form-data; name=\"" + k + "\"\r\n\r\n" + v + "\r\n";
+            };
+            auto addFile = [&](const std::string& field, const std::filesystem::path& p, const std::string& mime) {
+                if (!std::filesystem::exists(p, ec)) return;
+                std::ifstream f(p, std::ios::binary);
+                std::ostringstream ss;
+                ss << f.rdbuf();
+                std::string bytes = ss.str();
+                body += "--" + boundary + "\r\n";
+                body += "Content-Disposition: form-data; name=\"" + field + "\"; filename=\"" + WideToUtf8(p.filename().wstring()) + "\"\r\n";
+                body += "Content-Type: " + mime + "\r\n\r\n";
+                body.append(bytes);
+                body += "\r\n";
+            };
+
+            addField("name", name);
+            addField("version", version.empty() ? "v1.0" : version);
+            addField("description", desc);
+            addField("hasMods", hasMods ? "true" : "false");
+            addField("hasData", hasData ? "true" : "false");
+            addField("hasReshade", hasReshade ? "true" : "false");
+            addField("submitNow", "true");
+            addFile("packFile", src, "application/octet-stream");
+
+            std::filesystem::path packDir = GetAppDataDir() / L"local_packs" / Utf8ToWide(localId);
+            for (const std::string& img : { img0, img1, img2 }) {
+                if (!img.empty()) addFile("previewImages", packDir / Utf8ToWide(img), "image/jpeg");
+            }
+            body += "--" + boundary + "--\r\n";
+
+            ParsedUrl base = ParseBaseUrl(FIVEPACK_API_URL);
+            std::wstring fullPath = base.basePath + L"/api/my-packs";
+            HINTERNET hSession = WinHttpOpen(L"Mikaz/4.3", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+            if (!hSession) { DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Erreur WinHTTP\"}"); return; }
+            HINTERNET hConnect = WinHttpConnect(hSession, base.host.c_str(), base.port, 0);
+            if (!hConnect) { WinHttpCloseHandle(hSession); DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Serveur inaccessible\"}"); return; }
+            DWORD flags = base.https ? WINHTTP_FLAG_SECURE : 0;
+            HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"POST", fullPath.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, flags);
+            std::wstring headers = L"Content-Type: multipart/form-data; boundary=" + Utf8ToWide(boundary) + L"\r\n";
+            if (!token.empty()) headers += L"Authorization: Bearer " + Utf8ToWide(token) + L"\r\n";
+
+            BOOL sent = hRequest && WinHttpSendRequest(
+                hRequest, headers.c_str(), static_cast<DWORD>(headers.size()),
+                const_cast<char*>(body.data()), static_cast<DWORD>(body.size()), static_cast<DWORD>(body.size()), 0
+            );
+            if (!sent || !WinHttpReceiveResponse(hRequest, nullptr)) {
+                if (hRequest) WinHttpCloseHandle(hRequest);
+                WinHttpCloseHandle(hConnect);
+                WinHttpCloseHandle(hSession);
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Échec de l'envoi vers le serveur.\"}");
+                return;
+            }
+            DWORD statusCode = 0, ssz = sizeof(statusCode);
+            WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &statusCode, &ssz, WINHTTP_NO_HEADER_INDEX);
+            std::string resp;
+            DWORD avail = 0;
+            while (WinHttpQueryDataAvailable(hRequest, &avail) && avail > 0) {
+                std::string chunk(avail, '\0');
+                DWORD read = 0;
+                if (WinHttpReadData(hRequest, chunk.data(), avail, &read) && read > 0) resp.append(chunk.data(), read);
+            }
+            WinHttpCloseHandle(hRequest);
+            WinHttpCloseHandle(hConnect);
+            WinHttpCloseHandle(hSession);
+
+            if (statusCode >= 200 && statusCode < 300) {
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
+            } else {
+                std::string err = ExtractJsonString(resp, "error");
+                DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"" + JsonEscape(err.empty() ? "Erreur lors de la publication." : err) + "\"}");
+            }
+        }).detach();
+        return;
+    }
     if (action == "choose_fivem_dir") {
         BROWSEINFOW bi = {};
         bi.hwndOwner = g_hwnd;
@@ -1261,11 +1563,19 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR lpCmdLine, int nCmdSho
                                 bannerOut.write(reinterpret_cast<const char*>(MIKAZ_BANNER_WEBP), sizeof(MIKAZ_BANNER_WEBP));
                             }
 
+                            std::filesystem::path localPacksDir = GetAppDataDir() / L"local_packs";
+                            std::filesystem::create_directories(localPacksDir, ec);
+
                             ComPtr<ICoreWebView2_3> webview3;
                             if (SUCCEEDED(g_webview.As(&webview3)) && webview3) {
                                 webview3->SetVirtualHostNameToFolderMapping(
                                     L"mikaz.local",
                                     uiDir.c_str(),
+                                    COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
+                                );
+                                webview3->SetVirtualHostNameToFolderMapping(
+                                    L"mikaz.localpacks",
+                                    localPacksDir.c_str(),
                                     COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW
                                 );
                                 g_webview->Navigate(L"https://mikaz.local/index.html");
