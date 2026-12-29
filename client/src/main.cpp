@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "ui_bundle.h"
+#include "miniz.h"
 #include "logo_bundle.h"
 #include "banner_bundle.h"
 #include "app_config.h"
@@ -36,7 +37,7 @@
 #define FIVEPACK_API_URL "http://localhost:3000"
 #endif
 
-#define MIKAZ_APP_VERSION "4.1.0"
+#define MIKAZ_APP_VERSION "4.1.1"
 
 #ifndef DWMWA_WINDOW_CORNER_PREFERENCE
 #define DWMWA_WINDOW_CORNER_PREFERENCE 33
@@ -353,32 +354,47 @@ static bool ExtractZipArchive(const std::filesystem::path& zipPath, const std::f
     std::filesystem::remove_all(destDir, ec);
     std::filesystem::create_directories(destDir, ec);
 
-    std::wstring cmd = L"tar.exe -xf \"" + zipPath.wstring() + L"\" -C \"" + destDir.wstring() + L"\"";
-    STARTUPINFOW si = {};
-    si.cb = sizeof(si);
-    si.dwFlags = STARTF_USESHOWWINDOW;
-    si.wShowWindow = SW_HIDE;
-    PROCESS_INFORMATION pi = {};
-
-    std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
-    cmdBuf.push_back(L'\0');
-
-    BOOL ok = CreateProcessW(nullptr, cmdBuf.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
-    if (!ok) return false;
-
-    WaitForSingleObject(pi.hProcess, 120000);
-    DWORD exitCode = 1;
-    GetExitCodeProcess(pi.hProcess, &exitCode);
-    CloseHandle(pi.hProcess);
-    CloseHandle(pi.hThread);
-
-    if (exitCode != 0) return false;
+    mz_zip_archive zip = {};
+    if (!mz_zip_reader_init_file(&zip, WideToUtf8(zipPath.wstring()).c_str(), 0)) {
+        return false;
+    }
 
     outFileCount = 0;
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(destDir, ec)) {
-        if (entry.is_regular_file()) outFileCount++;
+    mz_uint numFiles = mz_zip_reader_get_num_files(&zip);
+    std::filesystem::path canonicalDest = std::filesystem::weakly_canonical(destDir, ec);
+
+    for (mz_uint i = 0; i < numFiles; i++) {
+        mz_zip_archive_file_stat st = {};
+        if (!mz_zip_reader_file_stat(&zip, i, &st)) continue;
+
+        std::string entryName(st.m_filename);
+        if (entryName.empty()) continue;
+
+        std::filesystem::path relPath = std::filesystem::u8path(entryName).lexically_normal();
+        if (relPath.is_absolute()) continue;
+        bool hasParentRef = false;
+        for (const auto& part : relPath) {
+            if (part == L"..") {
+                hasParentRef = true;
+                break;
+            }
+        }
+        if (hasParentRef) continue;
+
+        std::filesystem::path targetPath = destDir / relPath;
+        if (mz_zip_reader_is_file_a_directory(&zip, i)) {
+            std::filesystem::create_directories(targetPath, ec);
+            continue;
+        }
+
+        std::filesystem::create_directories(targetPath.parent_path(), ec);
+        if (mz_zip_reader_extract_to_file(&zip, i, WideToUtf8(targetPath.wstring()).c_str(), 0)) {
+            outFileCount++;
+        }
     }
-    return true;
+
+    mz_zip_reader_end(&zip);
+    return outFileCount > 0;
 }
 
 static void HandleHttpRequest(const std::string& id, const std::string& method, const std::string& path,
@@ -388,7 +404,7 @@ static void HandleHttpRequest(const std::string& id, const std::string& method, 
         std::wstring fullPath = base.basePath + Utf8ToWide(path);
         std::wstring wMethod = Utf8ToWide(method.empty() ? "GET" : method);
 
-        HINTERNET hSession = WinHttpOpen(L"FivePack/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+        HINTERNET hSession = WinHttpOpen(L"Mikaz/4.1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!hSession) {
             DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible d'initialiser WinHTTP\"}");
             return;
@@ -465,7 +481,7 @@ static void HandleDownloadPack(const std::string& id, const std::string& path,
         ParsedUrl base = ParseBaseUrl(FIVEPACK_API_URL);
         std::wstring fullPath = base.basePath + Utf8ToWide(path);
 
-        HINTERNET hSession = WinHttpOpen(L"FivePack/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+        HINTERNET hSession = WinHttpOpen(L"Mikaz/4.1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!hSession) {
             DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Erreur WinHTTP\"}");
             return;
@@ -728,7 +744,7 @@ static void HandleSelfUpdate(const std::string& id) {
         ParsedUrl base = ParseBaseUrl(FIVEPACK_API_URL);
         std::wstring fullPath = base.basePath + L"/api/client/download";
 
-        HINTERNET hSession = WinHttpOpen(L"MikazUpdater/4.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+        HINTERNET hSession = WinHttpOpen(L"Mikaz/4.1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
         if (!hSession) {
             DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"WinHTTP init error\"}");
             return;
@@ -786,26 +802,21 @@ static void HandleSelfUpdate(const std::string& id) {
 
         wchar_t curPath[MAX_PATH] = {};
         GetModuleFileNameW(nullptr, curPath, MAX_PATH);
-        DWORD pid = GetCurrentProcessId();
+        std::wstring oldPath = std::wstring(curPath) + L".old";
 
-        std::filesystem::path batPath = GetAppDataDir() / L"apply_update.bat";
-        {
-            std::ofstream bat(batPath, std::ios::binary | std::ios::trunc);
-            bat << "@echo off\r\n"
-                << ":waitloop\r\n"
-                << "tasklist /FI \"PID eq " << pid << "\" 2>NUL | find /I \"" << pid << "\" >NUL\r\n"
-                << "if %ERRORLEVEL%==0 (\r\n"
-                << "  timeout /t 1 /nobreak >NUL\r\n"
-                << "  goto waitloop\r\n"
-                << ")\r\n"
-                << "move /Y \"" << WideToUtf8(updateExe.wstring()) << "\" \"" << WideToUtf8(curPath) << "\" >NUL 2>&1\r\n"
-                << "start \"\" \"" << WideToUtf8(curPath) << "\"\r\n"
-                << "del \"%~f0\"\r\n";
+        if (!MoveFileExW(curPath, oldPath.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de préparer le remplacement de Mikaz.exe.\"}");
+            return;
+        }
+        if (!MoveFileExW(updateExe.c_str(), curPath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED)) {
+            MoveFileExW(oldPath.c_str(), curPath, MOVEFILE_REPLACE_EXISTING);
+            DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":false,\"error\":\"Impossible de copier la mise à jour.\"}");
+            return;
         }
 
         DispatchJsonToWebView("{\"id\":\"" + JsonEscape(id) + "\",\"ok\":true}");
         Sleep(250);
-        ShellExecuteW(nullptr, L"open", batPath.c_str(), nullptr, nullptr, SW_HIDE);
+        ShellExecuteW(nullptr, L"open", curPath, nullptr, nullptr, SW_SHOWNORMAL);
         PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
     }).detach();
 }
@@ -964,6 +975,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int nCmdShow) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
+    wchar_t selfPath[MAX_PATH] = {};
+    if (GetModuleFileNameW(nullptr, selfPath, MAX_PATH) > 0) {
+        DeleteFileW((std::wstring(selfPath) + L".old").c_str());
+    }
 
     const wchar_t* CLASS_NAME = L"FivePackWindowClass";
     WNDCLASSEXW wc = {};

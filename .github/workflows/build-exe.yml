@@ -19,12 +19,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download Microsoft.Web.WebView2 SDK
+      - name: Download WebView2 SDK & miniz
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path webview2 | Out-Null
           Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2792.45" -OutFile "webview2.zip"
           Expand-Archive -Path "webview2.zip" -DestinationPath "webview2" -Force
+          New-Item -ItemType Directory -Force -Path miniz | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip" -OutFile "miniz.zip"
+          Expand-Archive -Path "miniz.zip" -DestinationPath "miniz" -Force
 
       - name: Configure and Build Mikaz.exe
         shell: pwsh
@@ -38,6 +41,7 @@ jobs:
           }
           cmake -S client -B build -A x64 `
             -DWEBVIEW2_DIR="$PWD/webview2" `
+            -DMINIZ_DIR="$PWD/miniz" `
             -DFIVEPACK_API_URL="$apiUrl"
           cmake --build build --config Release --parallel
 
@@ -50,7 +54,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.1.0
-          name: Mikaz v4.1.0 (Windows x64)
+          tag_name: v4.1.1
+          name: Mikaz v4.1.1 (Windows x64)
           files: build/Release/Mikaz.exe
           make_latest: true

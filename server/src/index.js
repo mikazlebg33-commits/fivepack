@@ -10,7 +10,7 @@ const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
-const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.1.0';
+const CLIENT_LATEST_VERSION = process.env.CLIENT_LATEST_VERSION || '4.1.1';
 const CLIENT_DOWNLOAD_URL = process.env.CLIENT_DOWNLOAD_URL ||
   'https://github.com/mikazlebg33-commits/fivepack/releases/latest/download/Mikaz.exe';
 
