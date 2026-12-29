@@ -54,7 +54,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v4.4.1
-          name: Mikaz v4.4.1 (Windows x64)
+          tag_name: v4.4.2
+          name: Mikaz v4.4.2 (Windows x64)
           files: build/Release/Mikaz.exe
           make_latest: true

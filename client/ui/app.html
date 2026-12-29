@@ -739,7 +739,7 @@
     const state = {
       token: safeGetLS('mikaz_client_token') || null,
       user: null,
-      appVersion: '4.4.0',
+      appVersion: '4.4.2',
       packs: [],
       localPacks: [],
       leaderboard: null,
@@ -822,16 +822,31 @@
       loop();
     })();
 
+    function applyTheme(theme, accent) {
+      if (theme === 'dark' || theme === 'light') {
+        document.documentElement.setAttribute('data-theme', theme);
+        safeSetLS('mikaz_theme', theme);
+      }
+      if (accent) {
+        document.documentElement.setAttribute('data-accent', accent);
+        safeSetLS('mikaz_accent', accent);
+        document.querySelectorAll('.t-dot').forEach((d) => {
+          d.classList.toggle('active', d.getAttribute('data-accent') === accent);
+        });
+      }
+    }
+
     document.querySelectorAll('.t-dot').forEach((dot) => {
       dot.addEventListener('click', () => {
-        document.querySelectorAll('.t-dot').forEach((d) => d.classList.remove('active'));
-        dot.classList.add('active');
-        document.documentElement.setAttribute('data-accent', dot.getAttribute('data-accent'));
+        const accent = dot.getAttribute('data-accent');
+        applyTheme(null, accent);
+        savePrefs();
       });
     });
     el('themeToggleBtn').addEventListener('click', () => {
       const cur = document.documentElement.getAttribute('data-theme');
-      document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+      applyTheme(cur === 'dark' ? 'light' : 'dark', null);
+      savePrefs();
     });
 
     function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -897,13 +912,16 @@
         const p = JSON.parse(res.prefs || '{}');
         state.favorites = Array.isArray(p.favorites) ? p.favorites : [];
         state.installedPackId = p.installedPackId || null;
+        if (p.theme || p.accent) applyTheme(p.theme || null, p.accent || null);
       } catch (_) {}
     }
 
     async function savePrefs() {
       try {
+        const theme = document.documentElement.getAttribute('data-theme') || 'light';
+        const accent = document.documentElement.getAttribute('data-accent') || 'crimson';
         await nativeCall('save_prefs', {
-          prefs: JSON.stringify({ favorites: state.favorites, installedPackId: state.installedPackId }),
+          prefs: JSON.stringify({ favorites: state.favorites, installedPackId: state.installedPackId, theme, accent }),
         });
       } catch (_) {}
     }
@@ -1523,6 +1541,10 @@
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
+      const savedTheme = safeGetLS('mikaz_theme');
+      const savedAccent = safeGetLS('mikaz_accent');
+      if (savedTheme || savedAccent) applyTheme(savedTheme, savedAccent);
+      loadPrefs();
       checkAppUpdates();
       if (!state.token) {
         try { const tokRes = await nativeCall('load_token'); if (tokRes?.token) state.token = tokRes.token; } catch (_) {}
